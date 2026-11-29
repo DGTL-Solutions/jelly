@@ -190,6 +190,12 @@ struct CoreChecks {
         precondition(Access.state(entitled: true, trialEnds: nil, everSubscribed: true, now: now) == .subscribed)
         precondition(Access.state(entitled: false, trialEnds: nil, everSubscribed: true, now: now) == .expired)
         precondition(!Access.expired.canPlay && !Access.notSubscribed.canPlay && Access.trial(daysLeft: 3).canPlay && Access.subscribed.canPlay && Access.checking.canPlay)
+        // The one-time purchase outranks the subscription's state: expired, running trial or never subscribed.
+        precondition(Access.state(entitled: false, trialEnds: nil, everSubscribed: true, lifetime: true, now: now) == .lifetime)
+        precondition(Access.state(entitled: true, trialEnds: now.addingTimeInterval(86_400), everSubscribed: true, lifetime: true, now: now) == .lifetime)
+        precondition(Access.state(entitled: false, trialEnds: nil, everSubscribed: false, lifetime: true, now: now) == .lifetime)
+        precondition(Access.lifetime.canPlay && Access.lifetime.isActive && !Access.lifetime.isSubscription)
+        precondition(Access.trial(daysLeft: 3).isSubscription && Access.subscribed.isSubscription && !Access.expired.isSubscription && !Access.expired.isActive)
         // Downloads: a converted copy only appears when it saves at least half; "Besser" is recommended when it fits.
         let film = MediaSource(id: "d", container: "mkv", size: 40_000_000_000, bitrate: 60_000_000, mediaStreams: [
             MediaStream(type: "Video", index: 0, codec: "hevc", width: 3840, height: 2160, bitRate: 58_000_000),

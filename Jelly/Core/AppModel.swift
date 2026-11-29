@@ -445,6 +445,10 @@ final class AppModel: ObservableObject {
 
     /// Right after the first sign-in, the App Store version presents its subscription offer once; later playback asks again.
     func offerTrialIfNeeded() async {
+        #if DEBUG
+        // Screens of the offer in every state (with JELLY_ACCESS): JELLY_PAYWALL opens it after signing in.
+        if ProcessInfo.processInfo.environment["JELLY_PAYWALL"] != nil, session != nil { showsPaywall = true; return }
+        #endif
         guard purchases.isActive, session != nil, !UserDefaults.standard.bool(forKey: "trialOffered") else { return }
         for _ in 0..<20 where purchases.access == .checking { try? await Task.sleep(for: .milliseconds(250)) }
         guard purchases.access == .notSubscribed else { return }

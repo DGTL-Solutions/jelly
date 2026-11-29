@@ -1,20 +1,21 @@
 import SwiftUI
 import CoreImage.CIFilterBuiltins
 
-/// The App Store version's offer: the yearly subscription with its free weeks. Before anything is bought it states
-/// what App Review asks for subscriptions (Guideline 3.1.2): name, length and price per period, the trial and what
-/// follows it, automatic renewal and how to cancel, plus the terms of use and the privacy policy.
+/// The App Store version's offer: the yearly subscription with its free weeks, and the one-time purchase next to it.
+/// Before anything is bought it states what App Review asks for subscriptions (Guideline 3.1.2): name, length and price
+/// per period, the trial and what follows it, automatic renewal and how to cancel, plus the terms of use and the
+/// privacy policy.
 struct PaywallView: View {
     @EnvironmentObject private var purchases: Purchases
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Choice?
     @State private var document: LegalDocument?
 
-    private enum Choice: Hashable { case subscribe, restore, later, terms, privacy }
+    private enum Choice: Hashable { case subscribe, lifetime, restore, later, terms, privacy }
 
     var body: some View {
-        VStack(spacing: 28) {
-            AppMark(size: 150)
+        VStack(spacing: 22) {
+            AppMark(size: 110)
             Text(title).font(.system(size: 50, weight: .bold)).multilineTextAlignment(.center)
             // The whole offer has to be readable before subscribing: never truncated.
             Text(offersPurchase ? purchases.offerSummary : explanation)
@@ -30,10 +31,13 @@ struct PaywallView: View {
                         Label(subscribeTitle, systemImage: purchases.trialAvailable ? "gift" : "star").frame(width: 720)
                     }
                     .focused($focused, equals: .subscribe)
-                    Button { Task { await purchases.restore() } } label: {
-                        Label("Käufe wiederherstellen", systemImage: "arrow.clockwise").frame(width: 720)
+                }
+                // Subscribers and trial users may switch to the one-time purchase too.
+                if purchases.offersLifetime, purchases.access != .lifetime, purchases.access != .unlocked {
+                    Button { Task { await purchases.buyLifetime() } } label: {
+                        Label(purchases.lifetimeTitle, systemImage: "infinity").frame(width: 720)
                     }
-                    .focused($focused, equals: .restore)
+                    .focused($focused, equals: .lifetime)
                 }
                 Button { dismiss() } label: {
                     Text(purchases.access.canPlay ? "Fertig" : "Später").frame(width: 720)
@@ -47,8 +51,9 @@ struct PaywallView: View {
                 } else if let message = purchases.message {
                     Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                 } else {
-                    (Text("Jelly Jahresabo · 1 Jahr · \(purchases.price) pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf Apple TV, iPhone und iPad mit dieser Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
-                        + Text(offersPurchase ? " " + purchases.renewalTerms : ""))
+                    (Text("Jelly Jahresabo · 1 Jahr · \(purchases.price) pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf Apple TV, iPhone, iPad und Mac mit dieser Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+                        + Text(offersPurchase ? " " + purchases.renewalTerms : "")
+                        + Text(purchases.offersLifetime ? " " + purchases.lifetimeTerms : ""))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -56,7 +61,11 @@ struct PaywallView: View {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 1250)
+            // Restoring sits with the small print, so the offer with two purchases is no taller than the screen.
             HStack(spacing: 30) {
+                if offersPurchase {
+                    Button("Käufe wiederherstellen") { Task { await purchases.restore() } }.focused($focused, equals: .restore)
+                }
                 Button("Nutzungsbedingungen") { document = .terms }.focused($focused, equals: .terms)
                 Button("Datenschutz") { document = .privacy }.focused($focused, equals: .privacy)
             }
@@ -73,8 +82,9 @@ struct PaywallView: View {
         }
         .defaultFocus($focused, purchases.access.isActive || purchases.access == .unlocked ? .later : .subscribe)
         .onChange(of: purchases.access) { _, access in
-            // Subscribed (trial included): straight back to where the viewer was.
-            if access.isActive { dismiss() }
+            // Bought (trial included): straight back to where the viewer was – unless a subscription still has to be
+            // cancelled, which this page says.
+            if access.isActive, !purchases.subscriptionRenews { dismiss() }
         }
         .sheet(item: $document) { LegalDocumentView(document: $0) }
     }
@@ -95,6 +105,7 @@ struct PaywallView: View {
         case .trial(let days): return days == 1 ? String(localized: "Noch 1 Tag kostenlos") : String(localized: "Noch \(days) Tage kostenlos")
         case .subscribed: return String(localized: "Dein Jahresabo ist aktiv")
         case .expired: return String(localized: "Dein Abo ist abgelaufen")
+        case .lifetime: return String(localized: "Jelly gehört dir – für immer")
         case .unlocked: return String(localized: "Jelly ist freigeschaltet")
         }
     }
@@ -113,6 +124,9 @@ struct PaywallView: View {
             return [start, renewal].joined(separator: " ")
         case .subscribed:
             return renewal
+        case .lifetime:
+            guard purchases.subscriptionRenews else { return purchases.lifetimeExplanation }
+            return purchases.lifetimeExplanation + " " + String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
         case .unlocked:
             return String(localized: "Viel Spaß mit deinen Filmen und Serien.")
         }

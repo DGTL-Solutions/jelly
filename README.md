@@ -150,7 +150,7 @@ Nur in Debug-Builds steuern Startparameter (`SIMCTL_CHILD_…` bei `simctl launc
 
 ## App Store
 
-Die App-Store-Fassung wird mit einem Jahresabo freigeschaltet: 9,99 € pro Jahr, die ersten 2 Wochen gratis (StoreKit 2, `Jelly/Core/Purchases.swift`, Angebot mit allen Pflichtangaben für Abos in `PaywallView`). Kaufsperre und IMDb-freie Bewertungen gibt es nur mit dem Build-Schalter `APPSTORE` (`SWIFT_ACTIVE_COMPILATION_CONDITIONS`), den nur der Store-Build setzt; Builds aus dem Quellcode laufen ohne Sperre. Zum Testen der Oberfläche in Debug-Builds: `JELLY_ACCESS=none|trial|active|expired`.
+Die App-Store-Fassung wird mit einem Jahresabo freigeschaltet (14,99 € pro Jahr, die ersten 2 Wochen gratis) oder mit dem Einmalkauf „Jelly für immer“ (49,99 €, keine Verlängerung); beides gilt per Familienfreigabe für die ganze Familie (StoreKit 2, `Jelly/Core/Purchases.swift`, Angebot mit allen Pflichtangaben für Abos in `PaywallView` und `MobilePaywall`). Wer „Jelly für immer“ kauft, während sein Abo noch läuft, bekommt den Hinweis, das Abo zu kündigen – Apple beendet es nicht von selbst. Kaufsperre und IMDb-freie Bewertungen gibt es nur mit dem Build-Schalter `APPSTORE` (`SWIFT_ACTIVE_COMPILATION_CONDITIONS`), den nur der Store-Build setzt; Builds aus dem Quellcode laufen ohne Sperre. Zum Testen der Oberfläche in Debug-Builds: `JELLY_ACCESS=none|trial|active|expired|lifetime|lifetime-renews`, mit `JELLY_PAYWALL=1` öffnet sich das Angebot nach der Anmeldung.
 
 Lizenzen: AetherEngine und FFmpeg unter LGPL, ohne Lizenzkosten. Store-Texte, Screenshots und die Skripte für die Veröffentlichung gehören nicht zu diesem Repository. In der App: Einstellungen › Info › Open-Source-Lizenzen und Datenschutz.
 

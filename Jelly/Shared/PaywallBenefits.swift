@@ -20,7 +20,7 @@ struct PaywallBenefits: View {
         #endif
         list.append(Benefit(icon: "forward.end", text: String(localized: "Intros überspringen, nächste Folge automatisch")))
         list.append(Benefit(icon: "captions.bubble", text: String(localized: "Untertitel wie gestaltet, Jellyseerr eingebaut")))
-        list.append(Benefit(icon: "rectangle.on.rectangle", text: String(localized: "Ein Abo für Apple TV, iPhone und iPad")))
+        list.append(Benefit(icon: "person.2", text: String(localized: "Für alle deine Geräte und mit der Familienfreigabe für die ganze Familie")))
         return list
     }
 
@@ -46,6 +46,19 @@ extension Purchases {
         trialAvailable
             ? String(localized: "Danach \(price) pro Jahr. Jederzeit kündbar.")
             : String(localized: "Alle Funktionen für \(price) pro Jahr. Jederzeit kündbar.")
+    }
+
+    /// The button of the one-time purchase.
+    var lifetimeTitle: String { String(localized: "Einmal kaufen – \(lifetimePrice), für immer") }
+
+    /// The one-time purchase in the fine print: its name, that it is paid once, its price and that nothing renews.
+    var lifetimeTerms: String {
+        String(localized: "Jelly für immer · Einmalkauf · \(lifetimePrice), keine Verlängerung.")
+    }
+
+    /// Shown to the owner of the one-time purchase.
+    var lifetimeExplanation: String {
+        String(localized: "Du hast Jelly einmal gekauft. Es verlängert sich nichts, und es kommen keine weiteren Kosten.")
     }
 
     /// The renewal terms App Review asks for, below the buttons.

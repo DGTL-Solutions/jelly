@@ -73,8 +73,9 @@ def call(method, path, body=None, fatal=True):
 
 
 def find(path):
-    """The resource a to-one link points to, or None while it doesn't exist yet (404 or `"data": null`)."""
-    request = urllib.request.Request(API + path)
+    """The resource a to-one link points to, or None while it doesn't exist yet (404 or `"data": null`); `path` may also
+    be a full URL (the v2 endpoints)."""
+    request = urllib.request.Request(path if path.startswith("http") else API + path)
     request.add_header("Authorization", f"Bearer {token()}")
     try:
         with urllib.request.urlopen(request, timeout=60) as response:

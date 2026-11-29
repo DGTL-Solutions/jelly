@@ -382,11 +382,12 @@ struct SettingsScreen: View {
         Section {
             LabeledContent("Jelly", value: purchaseStatus)
             Button { model.showsPaywall = true } label: {
-                Label(purchases.access.isActive ? String(localized: "Abo, Nutzungsbedingungen & Datenschutz")
+                Label(purchases.access == .lifetime ? String(localized: "Kauf, Nutzungsbedingungen & Datenschutz")
+                      : purchases.access.isActive ? String(localized: "Abo, Nutzungsbedingungen & Datenschutz")
                       : purchases.trialAvailable ? String(localized: "Kostenlos testen") : String(localized: "Jahresabo abschließen"),
                       systemImage: purchases.access.isActive ? "doc.text" : "star")
             }
-            if purchases.access.isActive || purchases.access == .expired {
+            if purchases.access.isSubscription || purchases.access == .expired || purchases.subscriptionRenews {
                 Button { managingSubscription = true } label: { Label("Abo verwalten", systemImage: "creditcard") }
             }
             if !purchases.access.isActive {
@@ -402,8 +403,16 @@ struct SettingsScreen: View {
         } header: {
             Text("Jahresabo")
         } footer: {
-            Text(purchases.message ?? String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch – gilt auf iPhone, iPad und Apple TV mit deiner Apple-ID. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements."))
+            Text(purchases.message ?? purchaseFooter)
         }
+    }
+
+    private var purchaseFooter: String {
+        guard purchases.access == .lifetime else {
+            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch – gilt auf iPhone, iPad, Mac und Apple TV mit deiner Apple-ID. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements.")
+        }
+        guard purchases.subscriptionRenews else { return purchases.lifetimeExplanation }
+        return String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es über „Abo verwalten“, damit du nicht doppelt zahlst.")
     }
 
     private var purchaseStatus: String {
@@ -413,6 +422,7 @@ struct SettingsScreen: View {
         case .trial(let days): return days == 1 ? String(localized: "Probezeit: noch 1 Tag") : String(localized: "Probezeit: noch \(days) Tage")
         case .subscribed: return String(localized: "Abo aktiv")
         case .expired: return String(localized: "Abo abgelaufen")
+        case .lifetime: return String(localized: "Für immer freigeschaltet")
         case .unlocked: return String(localized: "Freigeschaltet")
         }
     }

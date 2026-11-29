@@ -300,10 +300,11 @@ private struct PurchaseSettingsPage: View {
     }
 
     private var purchase: some View {
-        SettingsSection(String(localized: "Jahresabo"), footer: purchases.message ?? String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch – gilt auf Apple TV, iPhone und iPad mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")) {
+        SettingsSection(String(localized: "Jahresabo"), footer: purchases.message ?? footer) {
             SettingsInfo("Jelly", value: Self.status(purchases.access))
             Button { model.showsPaywall = true } label: {
-                SettingsRowLabel(purchases.access.isActive ? String(localized: "Abo, Nutzungsbedingungen & Datenschutz")
+                SettingsRowLabel(purchases.access == .lifetime ? String(localized: "Kauf, Nutzungsbedingungen & Datenschutz")
+                                 : purchases.access.isActive ? String(localized: "Abo, Nutzungsbedingungen & Datenschutz")
                                  : purchases.trialAvailable ? String(localized: "Kostenlos testen") : String(localized: "Jahresabo abschließen"),
                                  icon: purchases.access.isActive ? "doc.text" : "star", chevron: true)
             }
@@ -315,6 +316,14 @@ private struct PurchaseSettingsPage: View {
         }
     }
 
+    private var footer: String {
+        guard purchases.access == .lifetime else {
+            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch – gilt auf Apple TV, iPhone, iPad und Mac mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+        }
+        guard purchases.subscriptionRenews else { return purchases.lifetimeExplanation }
+        return String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+    }
+
     static func status(_ access: Access) -> String {
         switch access {
         case .checking: return String(localized: "Wird geprüft …")
@@ -322,6 +331,7 @@ private struct PurchaseSettingsPage: View {
         case .trial(let days): return days == 1 ? String(localized: "Probezeit: noch 1 Tag") : String(localized: "Probezeit: noch \(days) Tage")
         case .subscribed: return String(localized: "Abo aktiv")
         case .expired: return String(localized: "Abo abgelaufen")
+        case .lifetime: return String(localized: "Für immer freigeschaltet")
         case .unlocked: return String(localized: "Freigeschaltet")
         }
     }
