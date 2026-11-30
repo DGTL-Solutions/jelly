@@ -72,7 +72,7 @@ struct MobilePaywall: View {
             // Subscribers and trial users may switch to the one-time purchase too.
             if purchases.offersLifetime, purchases.access != .lifetime, purchases.access != .unlocked {
                 Button { Task { await purchases.buyLifetime() } } label: {
-                    offerLabel("infinity", String(localized: "Einmal kaufen"), String(localized: "\(purchases.lifetimePrice) – für immer"))
+                    offerLabel("infinity", String(localized: "Einmal kaufen"), String(localized: "\(purchases.lifetimePrice), für immer"))
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -160,7 +160,7 @@ struct MobilePaywall: View {
         case .trial(let days): return days == 1 ? String(localized: "Noch 1 Tag kostenlos") : String(localized: "Noch \(days) Tage kostenlos")
         case .subscribed: return String(localized: "Dein Jahresabo ist aktiv")
         case .expired: return String(localized: "Dein Abo ist abgelaufen")
-        case .lifetime: return String(localized: "Jelly gehört dir – für immer")
+        case .lifetime: return String(localized: "Jelly gehört dir für immer")
         case .unlocked: return String(localized: "Jelly ist freigeschaltet")
         }
     }

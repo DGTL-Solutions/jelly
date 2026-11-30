@@ -318,7 +318,7 @@ private struct PurchaseSettingsPage: View {
 
     private var footer: String {
         guard purchases.access == .lifetime else {
-            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch – gilt auf Apple TV, iPhone, iPad und Mac mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch. Gilt auf Apple TV, iPhone, iPad und Mac mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
         }
         guard purchases.subscriptionRenews else { return purchases.lifetimeExplanation }
         return String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")

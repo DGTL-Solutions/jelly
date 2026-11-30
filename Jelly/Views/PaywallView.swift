@@ -94,7 +94,7 @@ struct PaywallView: View {
     private var subscribeTitle: String {
         purchases.trialAvailable
             ? String(localized: "\(Access.trialDays / 7) Wochen gratis, dann \(purchases.price) pro Jahr")
-            : String(localized: "Jahresabo abschließen – \(purchases.price) pro Jahr")
+            : String(localized: "Jahresabo abschließen für \(purchases.price) pro Jahr")
     }
 
     private var title: String {
@@ -105,7 +105,7 @@ struct PaywallView: View {
         case .trial(let days): return days == 1 ? String(localized: "Noch 1 Tag kostenlos") : String(localized: "Noch \(days) Tage kostenlos")
         case .subscribed: return String(localized: "Dein Jahresabo ist aktiv")
         case .expired: return String(localized: "Dein Abo ist abgelaufen")
-        case .lifetime: return String(localized: "Jelly gehört dir – für immer")
+        case .lifetime: return String(localized: "Jelly gehört dir für immer")
         case .unlocked: return String(localized: "Jelly ist freigeschaltet")
         }
     }
@@ -196,7 +196,7 @@ struct RateAppView: View {
             QRCode(text: AppInfo.reviewURL).frame(width: 320, height: 320)
             VStack(alignment: .leading, spacing: 20) {
                 Text("Gefällt dir Jelly?").font(.title2.weight(.bold))
-                Text("Eine Bewertung im App Store hilft anderen, Jelly zu finden. Code mit der Kamera des iPhone scannen – die Seite zum Bewerten öffnet sich direkt.")
+                Text("Eine Bewertung im App Store hilft anderen, Jelly zu finden. Code mit der Kamera des iPhone scannen, dann öffnet sich die Seite zum Bewerten.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 if let onClose {

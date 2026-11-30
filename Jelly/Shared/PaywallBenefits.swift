@@ -14,13 +14,13 @@ struct PaywallBenefits: View {
     }
 
     private var benefits: [Benefit] {
-        var list = [Benefit(icon: "sparkles.tv", text: String(localized: "Originalqualität mit Dolby Vision, HDR10+ und Atmos – ohne Umrechnen"))]
+        var list = [Benefit(icon: "sparkles.tv", text: String(localized: "Originalqualität mit Dolby Vision, HDR10+ und Atmos, ohne Umrechnen"))]
         #if os(iOS)
-        list.append(Benefit(icon: "arrow.down.circle", text: String(localized: "Downloads für unterwegs – auch ohne Verbindung")))
+        list.append(Benefit(icon: "arrow.down.circle", text: String(localized: "Downloads für unterwegs, auch ohne Verbindung")))
         #endif
         list.append(Benefit(icon: "forward.end", text: String(localized: "Intros überspringen, nächste Folge automatisch")))
         list.append(Benefit(icon: "captions.bubble", text: String(localized: "Untertitel wie gestaltet, Jellyseerr eingebaut")))
-        list.append(Benefit(icon: "person.2", text: String(localized: "Für Apple TV, iPhone, iPad und Mac – mit der Familienfreigabe für die ganze Familie")))
+        list.append(Benefit(icon: "person.2", text: String(localized: "Für Apple TV, iPhone, iPad und Mac, mit Familienfreigabe für die ganze Familie")))
         return list
     }
 
@@ -49,7 +49,7 @@ extension Purchases {
     }
 
     /// The button of the one-time purchase.
-    var lifetimeTitle: String { String(localized: "Einmal kaufen – \(lifetimePrice), für immer") }
+    var lifetimeTitle: String { String(localized: "Einmal kaufen: \(lifetimePrice), für immer") }
 
     /// The one-time purchase in the fine print: its name, that it is paid once, its price and that nothing renews.
     var lifetimeTerms: String {
