@@ -20,7 +20,7 @@ struct PaywallBenefits: View {
         #endif
         list.append(Benefit(icon: "forward.end", text: String(localized: "Intros überspringen, nächste Folge automatisch")))
         list.append(Benefit(icon: "captions.bubble", text: String(localized: "Untertitel wie gestaltet, Jellyseerr eingebaut")))
-        list.append(Benefit(icon: "person.2", text: String(localized: "Für alle deine Geräte und mit der Familienfreigabe für die ganze Familie")))
+        list.append(Benefit(icon: "person.2", text: String(localized: "Für Apple TV, iPhone, iPad und Mac – mit der Familienfreigabe für die ganze Familie")))
         return list
     }
 

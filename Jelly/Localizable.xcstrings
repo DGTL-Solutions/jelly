@@ -1,7 +1,9 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
     "%.0f Mbit/s benötigt" : {
       "localizations" : {
         "da" : {
@@ -941,6 +943,180 @@
         }
       }
     },
+    "%@ pro Jahr" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ om året"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per year"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al año"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par an"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ all'anno"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per jaar"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rocznie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por ano"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per år"
+          }
+        }
+      }
+    },
+    "%@ pro Jahr, verlängert sich automatisch – gilt auf Apple TV, iPhone, iPad und Mac mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ om året, fornyes automatisk – gælder på Apple TV, iPhone, iPad og Mac med din Apple-konto. Opsig: Indstillinger på Apple TV › Brugere og konti › Abonnementer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per year, renews automatically—applies to Apple TV, iPhone, iPad, and Mac using your Apple ID. To cancel: Apple TV Settings › Users and Accounts › Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al año, con renovación automática; válida en Apple TV, iPhone, iPad y Mac con tu cuenta de Apple. Para cancelar: Ajustes del Apple TV › Usuarios y cuentas › Suscripciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par an, renouvellement automatique – valable sur Apple TV, iPhone, iPad et Mac avec ton compte Apple. Pour résilier : Réglages de l'Apple TV › Utilisateurs et comptes › Abonnements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ all'anno, rinnovo automatico: vale su Apple TV, iPhone, iPad e Mac con il tuo Account Apple. Per annullare: Impostazioni di Apple TV › Utenti e account › Abbonamenti."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per jaar, wordt automatisch verlengd – geldt op Apple TV, iPhone, iPad en Mac met je Apple Account. Opzeggen: Apple TV-instellingen › Gebruikers en accounts › Abonnementen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rocznie, odnawia się automatycznie – obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z twojego konta Apple. Aby anulować: Ustawienia Apple TV › Użytkownicy i konta › Subskrypcje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por ano, renovação automática – vale para Apple TV, iPhone, iPad e Mac com a sua Conta Apple. Para cancelar: Ajustes do Apple TV › Usuários e Contas › Assinaturas."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per år, förnyas automatiskt – gäller för Apple TV, iPhone, iPad och Mac med ditt Apple-konto. Avsluta: Inställningar på Apple TV › Användare och konton › Prenumerationer."
+          }
+        }
+      }
+    },
+    "%@ pro Jahr, verlängert sich automatisch – gilt auf iPhone, iPad, Mac und Apple TV mit deiner Apple-ID. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ om året, fornyes automatisk – gælder på iPhone, iPad, Mac og Apple TV med din Apple-konto. Opsig: “Administrer abonnement” eller Indstillinger › dit navn › Abonnementer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per year, renews automatically—applies to iPhone, iPad, Mac, and Apple TV using your Apple ID. To cancel: “Manage Subscription” or Settings › your name › Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al año, con renovación automática; válida en iPhone, iPad, Mac y Apple TV con tu cuenta de Apple. Para cancelar: “Gestionar suscripción” o Ajustes › tu nombre › Suscripciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par an, renouvellement automatique – valable sur iPhone, iPad, Mac et Apple TV avec ton compte Apple. Pour résilier : « Gérer l'abonnement » ou Réglages › ton nom › Abonnements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ all'anno, rinnovo automatico: vale su iPhone, iPad, Mac e Apple TV con il tuo Account Apple. Per annullare: «Gestisci abbonamento» oppure Impostazioni › il tuo nome › Abbonamenti."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per jaar, wordt automatisch verlengd – geldt op iPhone, iPad, Mac en Apple TV met je Apple Account. Opzeggen: ‘Beheer abonnement’ of Instellingen › je naam › Abonnementen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rocznie, odnawia się automatycznie – obejmuje iPhone’a, iPada, Maca i Apple TV korzystające z twojego konta Apple. Aby anulować: „Zarządzaj subskrypcją” lub Ustawienia › twoje imię i nazwisko › Subskrypcje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por ano, renovação automática – vale para iPhone, iPad, Mac e Apple TV com a sua Conta Apple. Para cancelar: “Gerenciar assinatura” ou Ajustes › seu nome › Assinaturas."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per år, förnyas automatiskt – gäller för iPhone, iPad, Mac och Apple TV med ditt Apple-konto. Avsluta: ”Hantera prenumeration” eller Inställningar › ditt namn › Prenumerationer."
+          }
+        }
+      }
+    },
     "%@ schaut jetzt mit" : {
       "localizations" : {
         "da" : {
@@ -1311,6 +1487,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · klart i morgon runt %@"
+          }
+        }
+      }
+    },
+    "%@ – für immer" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – for altid"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – yours forever"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, para siempre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – pour toujours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – per sempre"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – voor altijd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – na zawsze"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – para sempre"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – för alltid"
           }
         }
       }
@@ -15357,6 +15591,64 @@
         }
       }
     },
+    "Einmal kaufen" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Køb én gang"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy Once"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprar una vez"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acheter une fois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acquista una volta"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koop eenmalig"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kup raz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprar uma vez"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Köp en gång"
+          }
+        }
+      }
+    },
     "Einmal kaufen – %@, für immer" : {
       "localizations" : {
         "da" : {
@@ -18276,6 +18568,64 @@
         }
       }
     },
+    "Für Apple TV, iPhone, iPad und Mac – mit der Familienfreigabe für die ganze Familie" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til Apple TV, iPhone, iPad og Mac – og med Familiedeling til hele familien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For Apple TV, iPhone, iPad and Mac – and with Family Sharing for the whole family"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para Apple TV, iPhone, iPad y Mac y, con En familia, para toda la familia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour Apple TV, iPhone, iPad et Mac – et avec le Partage familial pour toute la famille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per Apple TV, iPhone, iPad e Mac e, con In famiglia, per tutta la famiglia"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor Apple TV, iPhone, iPad en Mac – en met Delen met gezin voor het hele gezin"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na Apple TV, iPhone’a, iPada i Maca – a z Chmurą rodzinną dla całej rodziny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para Apple TV, iPhone, iPad e Mac e, com o Compartilhamento Familiar, para toda a família"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För Apple TV, iPhone, iPad och Mac – och med Familjedelning för hela familjen"
+          }
+        }
+      }
+    },
     "Für IMDb-Bewertungen lädt Jelly einmal pro Woche IMDbs öffentlichen Bewertungs-Datensatz direkt von IMDb und schickt dabei keine Angaben über dich mit. Abschaltbar unter Einstellungen › Bewertungen." : {
       "comment" : "Privacy notice, part 2 of 3 (only with IMDb ratings)",
       "localizations" : {
@@ -18389,64 +18739,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly och Jelly årsprenumeration omfattas av Apples standardlicensavtal för App Store-appar (EULA). Om du vill läsa det på telefonen skannar du koden eller öppnar den här adressen:\n\n%@"
-          }
-        }
-      }
-    },
-    "Für alle deine Geräte und mit der Familienfreigabe für die ganze Familie" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Til alle dine enheder – og med Familiedeling til hele familien"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For all your devices – and with Family Sharing for the whole family"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para todos tus dispositivos y, con En familia, para toda la familia"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour tous tes appareils – et avec le Partage familial pour toute la famille"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per tutti i tuoi dispositivi e, con In famiglia, per tutta la famiglia"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voor al je apparaten – en met Delen met gezin voor het hele gezin"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na wszystkie twoje urządzenia – a z Chmurą rodzinną dla całej rodziny"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para todos os seus dispositivos e, com o Compartilhamento Familiar, para toda a família"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "För alla dina enheter – och med Familjedelning för hela familjen"
           }
         }
       }
@@ -22942,6 +23234,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly årsprenumeration"
+          }
+        }
+      }
+    },
+    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf Apple TV, iPhone, iPad und Mac mit dieser Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-årsabonnement · 1 år · %@ om året. Betalingen opkræves via din Apple-konto; abonnementet gælder på Apple TV, iPhone, iPad og Mac med denne Apple-konto. Opsig: Indstillinger på Apple TV › Brugere og konti › Abonnementer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple ID; the subscription applies to Apple TV, iPhone, iPad, and Mac using this Apple ID. To cancel: Apple TV Settings › Users and Accounts › Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción anual de Jelly · 1 año · %@ al año. El pago se carga en tu cuenta de Apple; la suscripción es válida en Apple TV, iPhone, iPad y Mac con esta cuenta de Apple. Para cancelar: Ajustes del Apple TV › Usuarios y cuentas › Suscripciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'Apple TV, l'iPhone, l'iPad et le Mac utilisant ce compte Apple. Pour résilier : Réglages de l'Apple TV › Utilisateurs et comptes › Abonnements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbonamento annuale Jelly · 1 anno · %@ all'anno. Il pagamento viene addebitato sul tuo Account Apple; l'abbonamento vale per Apple TV, iPhone, iPad e Mac che usano questo Account Apple. Per annullare: Impostazioni di Apple TV › Utenti e account › Abbonamenti."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-jaarabonnement · 1 jaar · %@ per jaar. De betaling wordt in rekening gebracht via je Apple Account; het abonnement geldt op Apple TV, iPhone, iPad en Mac met dit Apple Account. Opzeggen: Apple TV-instellingen › Gebruikers en accounts › Abonnementen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roczna subskrypcja Jelly · 1 rok · %@ rocznie. Płatność zostanie pobrana z twojego konta Apple; subskrypcja obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z tego konta Apple. Aby anulować: Ustawienia Apple TV › Użytkownicy i konta › Subskrypcje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assinatura Anual do Jelly · 1 ano · %@ por ano. O pagamento é cobrado na sua Conta Apple; a assinatura vale para Apple TV, iPhone, iPad e Mac com esta Conta Apple. Para cancelar: Ajustes do Apple TV › Usuários e Contas › Assinaturas."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly årsprenumeration · 1 år · %@ per år. Betalningen debiteras ditt Apple-konto; prenumerationen gäller för Apple TV, iPhone, iPad och Mac med det här Apple-kontot. Avsluta: Inställningar på Apple TV › Användare och konton › Prenumerationer."
+          }
+        }
+      }
+    },
+    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit dieser Apple-ID. Kündigen: Einstellungen › dein Name › Abonnements." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-årsabonnement · 1 år · %@ om året. Betalingen opkræves via din Apple-konto; abonnementet gælder på iPhone, iPad, Mac og Apple TV med denne Apple-konto. Opsig: Indstillinger › dit navn › Abonnementer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple ID; the subscription applies to iPhone, iPad, Mac, and Apple TV using this Apple ID. To cancel: Settings › your name › Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción anual de Jelly · 1 año · %@ al año. El pago se carga en tu cuenta de Apple; la suscripción es válida en iPhone, iPad, Mac y Apple TV con esta cuenta de Apple. Para cancelar: Ajustes › tu nombre › Suscripciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'iPhone, l'iPad, le Mac et l'Apple TV utilisant ce compte Apple. Pour résilier : Réglages › ton nom › Abonnements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbonamento annuale Jelly · 1 anno · %@ all'anno. Il pagamento viene addebitato sul tuo Account Apple; l'abbonamento vale per iPhone, iPad, Mac e Apple TV che usano questo Account Apple. Per annullare: Impostazioni › il tuo nome › Abbonamenti."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-jaarabonnement · 1 jaar · %@ per jaar. De betaling wordt in rekening gebracht via je Apple Account; het abonnement geldt op iPhone, iPad, Mac en Apple TV met dit Apple Account. Opzeggen: Instellingen › je naam › Abonnementen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roczna subskrypcja Jelly · 1 rok · %@ rocznie. Płatność zostanie pobrana z twojego konta Apple; subskrypcja obejmuje iPhone’a, iPada, Maca i Apple TV korzystające z tego konta Apple. Aby anulować: Ustawienia › twoje imię i nazwisko › Subskrypcje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assinatura Anual do Jelly · 1 ano · %@ por ano. O pagamento é cobrado na sua Conta Apple; a assinatura vale para iPhone, iPad, Mac e Apple TV com esta Conta Apple. Para cancelar: Ajustes › seu nome › Assinaturas."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly årsprenumeration · 1 år · %@ per år. Betalningen debiteras ditt Apple-konto; prenumerationen gäller för iPhone, iPad, Mac och Apple TV med det här Apple-kontot. Avsluta: Inställningar › ditt namn › Prenumerationer."
           }
         }
       }
@@ -43576,412 +43984,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "−%@"
-          }
-        }
-      }
-    },
-    "%@ pro Jahr, verlängert sich automatisch – gilt auf Apple TV, iPhone, iPad und Mac mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ om året, fornyes automatisk – gælder på Apple TV, iPhone, iPad og Mac med din Apple-konto. Opsig: Indstillinger på Apple TV › Brugere og konti › Abonnementer."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per year, renews automatically—applies to Apple TV, iPhone, iPad, and Mac using your Apple ID. To cancel: Apple TV Settings › Users and Accounts › Subscriptions."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ al año, con renovación automática; válida en Apple TV, iPhone, iPad y Mac con tu cuenta de Apple. Para cancelar: Ajustes del Apple TV › Usuarios y cuentas › Suscripciones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ par an, renouvellement automatique – valable sur Apple TV, iPhone, iPad et Mac avec ton compte Apple. Pour résilier : Réglages de l'Apple TV › Utilisateurs et comptes › Abonnements."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ all'anno, rinnovo automatico: vale su Apple TV, iPhone, iPad e Mac con il tuo Account Apple. Per annullare: Impostazioni di Apple TV › Utenti e account › Abbonamenti."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per jaar, wordt automatisch verlengd – geldt op Apple TV, iPhone, iPad en Mac met je Apple Account. Opzeggen: Apple TV-instellingen › Gebruikers en accounts › Abonnementen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ rocznie, odnawia się automatycznie – obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z twojego konta Apple. Aby anulować: Ustawienia Apple TV › Użytkownicy i konta › Subskrypcje."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ por ano, renovação automática – vale para Apple TV, iPhone, iPad e Mac com a sua Conta Apple. Para cancelar: Ajustes do Apple TV › Usuários e Contas › Assinaturas."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per år, förnyas automatiskt – gäller för Apple TV, iPhone, iPad och Mac med ditt Apple-konto. Avsluta: Inställningar på Apple TV › Användare och konton › Prenumerationer."
-          }
-        }
-      }
-    },
-    "%@ pro Jahr, verlängert sich automatisch – gilt auf iPhone, iPad, Mac und Apple TV mit deiner Apple-ID. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ om året, fornyes automatisk – gælder på iPhone, iPad, Mac og Apple TV med din Apple-konto. Opsig: “Administrer abonnement” eller Indstillinger › dit navn › Abonnementer."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per year, renews automatically—applies to iPhone, iPad, Mac, and Apple TV using your Apple ID. To cancel: “Manage Subscription” or Settings › your name › Subscriptions."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ al año, con renovación automática; válida en iPhone, iPad, Mac y Apple TV con tu cuenta de Apple. Para cancelar: “Gestionar suscripción” o Ajustes › tu nombre › Suscripciones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ par an, renouvellement automatique – valable sur iPhone, iPad, Mac et Apple TV avec ton compte Apple. Pour résilier : « Gérer l'abonnement » ou Réglages › ton nom › Abonnements."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ all'anno, rinnovo automatico: vale su iPhone, iPad, Mac e Apple TV con il tuo Account Apple. Per annullare: «Gestisci abbonamento» oppure Impostazioni › il tuo nome › Abbonamenti."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per jaar, wordt automatisch verlengd – geldt op iPhone, iPad, Mac en Apple TV met je Apple Account. Opzeggen: ‘Beheer abonnement’ of Instellingen › je naam › Abonnementen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ rocznie, odnawia się automatycznie – obejmuje iPhone’a, iPada, Maca i Apple TV korzystające z twojego konta Apple. Aby anulować: „Zarządzaj subskrypcją” lub Ustawienia › twoje imię i nazwisko › Subskrypcje."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ por ano, renovação automática – vale para iPhone, iPad, Mac e Apple TV com a sua Conta Apple. Para cancelar: “Gerenciar assinatura” ou Ajustes › seu nome › Assinaturas."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per år, förnyas automatiskt – gäller för iPhone, iPad, Mac och Apple TV med ditt Apple-konto. Avsluta: ”Hantera prenumeration” eller Inställningar › ditt namn › Prenumerationer."
-          }
-        }
-      }
-    },
-    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf Apple TV, iPhone, iPad und Mac mit dieser Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly-årsabonnement · 1 år · %@ om året. Betalingen opkræves via din Apple-konto; abonnementet gælder på Apple TV, iPhone, iPad og Mac med denne Apple-konto. Opsig: Indstillinger på Apple TV › Brugere og konti › Abonnementer."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple ID; the subscription applies to Apple TV, iPhone, iPad, and Mac using this Apple ID. To cancel: Apple TV Settings › Users and Accounts › Subscriptions."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suscripción anual de Jelly · 1 año · %@ al año. El pago se carga en tu cuenta de Apple; la suscripción es válida en Apple TV, iPhone, iPad y Mac con esta cuenta de Apple. Para cancelar: Ajustes del Apple TV › Usuarios y cuentas › Suscripciones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'Apple TV, l'iPhone, l'iPad et le Mac utilisant ce compte Apple. Pour résilier : Réglages de l'Apple TV › Utilisateurs et comptes › Abonnements."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abbonamento annuale Jelly · 1 anno · %@ all'anno. Il pagamento viene addebitato sul tuo Account Apple; l'abbonamento vale per Apple TV, iPhone, iPad e Mac che usano questo Account Apple. Per annullare: Impostazioni di Apple TV › Utenti e account › Abbonamenti."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly-jaarabonnement · 1 jaar · %@ per jaar. De betaling wordt in rekening gebracht via je Apple Account; het abonnement geldt op Apple TV, iPhone, iPad en Mac met dit Apple Account. Opzeggen: Apple TV-instellingen › Gebruikers en accounts › Abonnementen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Roczna subskrypcja Jelly · 1 rok · %@ rocznie. Płatność zostanie pobrana z twojego konta Apple; subskrypcja obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z tego konta Apple. Aby anulować: Ustawienia Apple TV › Użytkownicy i konta › Subskrypcje."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Assinatura Anual do Jelly · 1 ano · %@ por ano. O pagamento é cobrado na sua Conta Apple; a assinatura vale para Apple TV, iPhone, iPad e Mac com esta Conta Apple. Para cancelar: Ajustes do Apple TV › Usuários e Contas › Assinaturas."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly årsprenumeration · 1 år · %@ per år. Betalningen debiteras ditt Apple-konto; prenumerationen gäller för Apple TV, iPhone, iPad och Mac med det här Apple-kontot. Avsluta: Inställningar på Apple TV › Användare och konton › Prenumerationer."
-          }
-        }
-      }
-    },
-    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit dieser Apple-ID. Kündigen: Einstellungen › dein Name › Abonnements." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly-årsabonnement · 1 år · %@ om året. Betalingen opkræves via din Apple-konto; abonnementet gælder på iPhone, iPad, Mac og Apple TV med denne Apple-konto. Opsig: Indstillinger › dit navn › Abonnementer."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple ID; the subscription applies to iPhone, iPad, Mac, and Apple TV using this Apple ID. To cancel: Settings › your name › Subscriptions."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suscripción anual de Jelly · 1 año · %@ al año. El pago se carga en tu cuenta de Apple; la suscripción es válida en iPhone, iPad, Mac y Apple TV con esta cuenta de Apple. Para cancelar: Ajustes › tu nombre › Suscripciones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'iPhone, l'iPad, le Mac et l'Apple TV utilisant ce compte Apple. Pour résilier : Réglages › ton nom › Abonnements."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abbonamento annuale Jelly · 1 anno · %@ all'anno. Il pagamento viene addebitato sul tuo Account Apple; l'abbonamento vale per iPhone, iPad, Mac e Apple TV che usano questo Account Apple. Per annullare: Impostazioni › il tuo nome › Abbonamenti."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly-jaarabonnement · 1 jaar · %@ per jaar. De betaling wordt in rekening gebracht via je Apple Account; het abonnement geldt op iPhone, iPad, Mac en Apple TV met dit Apple Account. Opzeggen: Instellingen › je naam › Abonnementen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Roczna subskrypcja Jelly · 1 rok · %@ rocznie. Płatność zostanie pobrana z twojego konta Apple; subskrypcja obejmuje iPhone’a, iPada, Maca i Apple TV korzystające z tego konta Apple. Aby anulować: Ustawienia › twoje imię i nazwisko › Subskrypcje."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Assinatura Anual do Jelly · 1 ano · %@ por ano. O pagamento é cobrado na sua Conta Apple; a assinatura vale para iPhone, iPad, Mac e Apple TV com esta Conta Apple. Para cancelar: Ajustes › seu nome › Assinaturas."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly årsprenumeration · 1 år · %@ per år. Betalningen debiteras ditt Apple-konto; prenumerationen gäller för iPhone, iPad, Mac och Apple TV med det här Apple-kontot. Avsluta: Inställningar › ditt namn › Prenumerationer."
-          }
-        }
-      }
-    },
-    "%@ pro Jahr" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ om året"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per year"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ al año"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ par an"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ all'anno"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per jaar"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ rocznie"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ por ano"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ per år"
-          }
-        }
-      }
-    },
-    "Einmal kaufen" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Køb én gang"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buy Once"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprar una vez"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acheter une fois"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acquista una volta"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Koop eenmalig"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kup raz"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprar uma vez"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Köp en gång"
-          }
-        }
-      }
-    },
-    "%@ – für immer" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – for altid"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – yours forever"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, para siempre"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – pour toujours"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – per sempre"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – voor altijd"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – na zawsze"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – para sempre"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – för alltid"
           }
         }
       }
