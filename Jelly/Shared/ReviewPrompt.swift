@@ -15,6 +15,9 @@ enum ReviewPrompt {
         UserDefaults.standard.set(UserDefaults.standard.integer(forKey: watchedKey) + 1, forKey: watchedKey)
     }
 
+    /// How many films and episodes ran to the end on this device; the Apple TV's page names the number.
+    static var finishedTitles: Int { UserDefaults.standard.integer(forKey: watchedKey) }
+
     /// Whether to ask now; remembers the version it asked in. The Apple TV has no system request, so Jelly shows its own
     /// page there – only once ever, not with every update.
     static func shouldAsk() -> Bool {

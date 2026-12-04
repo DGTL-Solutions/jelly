@@ -71,6 +71,14 @@ struct RootView: View {
             }
         }
         .fullScreenCover(isPresented: $asksForRating) { RateAppView(onClose: { asksForRating = false }) }
+        #if DEBUG
+        // Tests: JELLY_RATE=<finished titles> opens the rating page as after that many films and episodes.
+        .task {
+            guard let count = Int(ProcessInfo.processInfo.environment["JELLY_RATE"] ?? "") else { return }
+            UserDefaults.standard.set(count, forKey: "watchedToEnd")
+            asksForRating = true
+        }
+        #endif
     }
 }
 

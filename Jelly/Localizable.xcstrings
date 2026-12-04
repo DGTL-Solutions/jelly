@@ -43928,60 +43928,350 @@
         }
       }
     },
-    "Eine Bewertung im App Store hilft anderen, Jelly zu finden. Code mit der Kamera des iPhone scannen, dann öffnet sich die Seite zum Bewerten." : {
+    "Dein erster Abspann mit Jelly" : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En bedømmelse i App Store hjælper andre med at finde Jelly. Scan koden med kameraet på din iPhone. Siden med anmeldelser åbner med det samme."
+            "value" : "Dine første rulletekster med Jelly"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A rating in the App Store helps others find Jelly. Scan the code with your iPhone's camera. The review page opens right away."
+            "value" : "Your first end credits with Jelly"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una valoración en el App Store ayuda a otras personas a encontrar Jelly. Escanea el código con la cámara de tu iPhone y se abrirá directamente la página de valoración."
+            "value" : "Tus primeros créditos finales con Jelly"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une note sur l'App Store aide d'autres personnes à découvrir Jelly. Scanne le code avec l'appareil photo de ton iPhone. La page d'évaluation s'ouvre directement."
+            "value" : "Ton premier générique de fin avec Jelly"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una valutazione nell'App Store aiuta altre persone a scoprire Jelly. Scansiona il codice con la fotocamera di iPhone: la pagina delle recensioni si apre subito."
+            "value" : "I tuoi primi titoli di coda con Jelly"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een beoordeling in de App Store helpt anderen Jelly te vinden. Scan de code met de camera van je iPhone. De beoordelingspagina opent meteen."
+            "value" : "Je eerste aftiteling met Jelly"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocena w App Store pomaga innym znaleźć Jelly. Zeskanuj kod aparatem iPhone’a. Strona oceny otworzy się od razu."
+            "value" : "Twoje pierwsze napisy końcowe z Jelly"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma avaliação na App Store ajuda outras pessoas a encontrar o Jelly. Escaneie o código com a câmera do iPhone. A página de avaliação abre na hora."
+            "value" : "Seus primeiros créditos finais com o Jelly"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ett betyg i App Store hjälper andra att hitta Jelly. Skanna koden med kameran på din iPhone. Recensionssidan öppnas direkt."
+            "value" : "Dina första eftertexter med Jelly"
+          }
+        }
+      }
+    },
+    "Abspann Nummer %lld mit Jelly" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulletekster nummer %lld med Jelly"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End credits number %lld with Jelly"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créditos finales número %lld con Jelly"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générique de fin numéro %lld avec Jelly"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titoli di coda numero %lld con Jelly"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aftiteling nummer %lld met Jelly"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napisy końcowe numer %lld z Jelly"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créditos finais número %lld com o Jelly"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eftertexter nummer %lld med Jelly"
+          }
+        }
+      }
+    },
+    "Ich würde mich riesig über deine Bewertung freuen." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din anmeldelse ville gøre mig rigtig glad."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your review would mean the world to me."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu reseña me haría muchísima ilusión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton avis me ferait énormément plaisir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua recensione mi farebbe un piacere enorme."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ik zou ontzettend blij zijn met je beoordeling."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja opinia sprawi mi ogromną radość."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua avaliação me deixaria feliz demais."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din recension skulle göra mig jätteglad."
+          }
+        }
+      }
+    },
+    "Ich baue Jelly allein, als einzelner Entwickler. Jede Bewertung im App Store hilft mir enorm weiter, und ich lese sie alle selbst. Danke dir!" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeg bygger Jelly alene, som eneste udvikler. Hver anmeldelse i App Store hjælper mig enormt, og jeg læser dem alle selv. Tak!"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I build Jelly on my own, as a solo developer. Every App Store review helps me enormously, and I read them all myself. Thank you!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarrollo Jelly por mi cuenta, sin equipo detrás. Cada reseña en el App Store me ayuda muchísimo, y las leo todas en persona. ¡Gracias!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je développe Jelly en solo, sans équipe derrière moi. Chaque avis sur l'App Store m'aide énormément, et je les lis tous moi-même. Merci !"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sviluppo Jelly per conto mio, senza un team alle spalle. Ogni recensione nell'App Store mi aiuta tantissimo, e le leggo tutte di persona. Grazie!"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ik bouw Jelly in mijn eentje, als enige ontwikkelaar. Elke beoordeling in de App Store helpt mij enorm, en ik lees ze allemaal zelf. Bedankt!"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tworzę Jelly w pojedynkę, bez zespołu. Każda opinia w App Store ogromnie mi pomaga, a wszystkie czytam osobiście. Dziękuję!"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eu desenvolvo o Jelly por conta própria, sem uma equipe por trás. Cada avaliação na App Store me ajuda demais, e eu leio todas pessoalmente. Agradeço de coração!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jag bygger Jelly på egen hand, som ensam utvecklare. Varje recension i App Store hjälper mig enormt, och jag läser alla själv. Tack!"
+          }
+        }
+      }
+    },
+    "Code mit der Kamera des iPhone scannen. Bewerten dauert keine Minute." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan koden med kameraet på din iPhone. Det tager under et minut at bedømme."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan the code with your iPhone's camera. Rating takes less than a minute."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanea el código con la cámara de tu iPhone. Valorar lleva menos de un minuto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne le code avec l'appareil photo de ton iPhone. Noter prend moins d'une minute."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansiona il codice con la fotocamera di iPhone. Per valutare basta meno di un minuto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan de code met de camera van je iPhone. Beoordelen kost nog geen minuut."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeskanuj kod aparatem iPhone’a. Ocena zajmie mniej niż minutę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escaneie o código com a câmera do iPhone. Avaliar leva menos de um minuto."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skanna koden med kameran på din iPhone. Det tar mindre än en minut att betygsätta."
+          }
+        }
+      }
+    },
+    "Diese Meldung zeige ich dir nie wieder. Versprochen." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeg viser dig aldrig denne besked igen. Det lover jeg."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'll never show you this message again. Promise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volveré a mostrarte este mensaje. Prometido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je ne t'afficherai plus jamais ce message. Promis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ti mostrerò mai più questo messaggio. Promesso."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ik laat je deze melding nooit meer zien. Beloofd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nigdy więcej nie pokażę ci tej wiadomości. Obiecuję."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca mais vou mostrar esta mensagem. Prometo."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jag visar aldrig det här meddelandet igen. Jag lovar."
           }
         }
       }

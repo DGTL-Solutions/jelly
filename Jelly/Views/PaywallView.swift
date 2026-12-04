@@ -186,27 +186,97 @@ struct QRCode: View {
     }
 }
 
-/// "Jelly bewerten": the App Store's review page as a code for the phone. Shown once on its own after a finished title,
-/// then with a button to close it.
+/// "Jelly bewerten": the App Store's review page as a code for the phone. Shown on its own after a finished title,
+/// then with a button to close it. It has to win someone over in a few seconds, so it names what they just did with
+/// Jelly (their first credits, or how many by now) and lights five stars before it asks.
 struct RateAppView: View {
     var onClose: (() -> Void)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var litStars = 0
+    @State private var floats = false
+
+    private static let gold = LinearGradient(colors: [Color(red: 1.0, green: 0.87, blue: 0.45), Color(red: 1.0, green: 0.66, blue: 0.18)],
+                                             startPoint: .top, endPoint: .bottom)
+    private static let glow = Color(red: 1.0, green: 0.72, blue: 0.25)
+
+    private var occasion: String {
+        switch ReviewPrompt.finishedTitles {
+        case 0: String(localized: "Gefällt dir Jelly?")
+        case 1: String(localized: "Dein erster Abspann mit Jelly")
+        case let count: String(localized: "Abspann Nummer \(count) mit Jelly")
+        }
+    }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 60) {
-            QRCode(text: AppInfo.reviewURL).frame(width: 320, height: 320)
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Gefällt dir Jelly?").font(.title2.weight(.bold))
-                Text("Eine Bewertung im App Store hilft anderen, Jelly zu finden. Code mit der Kamera des iPhone scannen, dann öffnet sich die Seite zum Bewerten.")
+        HStack(alignment: .center, spacing: 110) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 36) {
+                    JellyMark(size: 130).offset(y: floats ? -9 : 9)
+                    HStack(spacing: 14) { ForEach(0..<5, id: \.self) { star($0) } }
+                }
+                .accessibilityHidden(true)
+                Text(occasion).font(.headline).foregroundStyle(Self.gold).padding(.top, 50)
+                Text("Ich würde mich riesig über deine Bewertung freuen.")
+                    .font(.system(size: 60, weight: .bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+                Text("Ich baue Jelly allein, als einzelner Entwickler. Jede Bewertung im App Store hilft mir enorm weiter, und ich lese sie alle selbst. Danke dir!")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 22)
                 if let onClose {
-                    Button("Schließen", action: onClose).padding(.top, 20)
+                    // The page comes once and never again; saying so makes this the moment to do it.
+                    HStack(spacing: 30) {
+                        Button("Schließen", action: onClose).fixedSize()
+                        Text("Diese Meldung zeige ich dir nie wieder. Versprochen.").font(.callout.weight(.medium))
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .padding(.top, 46)
                 }
             }
-            .frame(maxWidth: 700, alignment: .leading)
+            .frame(maxWidth: 880, alignment: .leading)
+            VStack(spacing: 28) {
+                QRCode(text: AppInfo.reviewURL).frame(width: 360, height: 360)
+                    .shadow(color: Self.glow.opacity(0.35), radius: 60)
+                Text("Code mit der Kamera des iPhone scannen. Bewerten dauert keine Minute.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 420)
+            }
         }
         .padding(80)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background.ignoresSafeArea())
+        .background {
+            ZStack {
+                Theme.background
+                RadialGradient(colors: [Color(red: 0.36, green: 0.22, blue: 0.62).opacity(0.5), .clear],
+                               center: .topLeading, startRadius: 20, endRadius: 1300)
+                RadialGradient(colors: [Self.glow.opacity(0.16), .clear], center: .trailing, startRadius: 20, endRadius: 900)
+            }
+            .ignoresSafeArea()
+        }
+        .task {
+            guard !reduceMotion else { litStars = 5; return }
+            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) { floats = true }
+            try? await Task.sleep(for: .milliseconds(450))
+            for count in 1...5 {
+                litStars = count
+                try? await Task.sleep(for: .milliseconds(170))
+            }
+        }
+    }
+
+    private func star(_ index: Int) -> some View {
+        let lit = index < litStars
+        return Image(systemName: "star.fill")
+            .font(.system(size: 56))
+            .foregroundStyle(Self.gold)
+            .shadow(color: Self.glow.opacity(lit ? 0.7 : 0), radius: 22)
+            .scaleEffect(lit ? 1 : 0.4)
+            .opacity(lit ? 1 : 0.12)
+            .animation(.spring(response: 0.42, dampingFraction: 0.48), value: lit)
     }
 }
