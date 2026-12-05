@@ -44,7 +44,8 @@ else
   [[ -d "$APP" ]] || { echo "Build fehlgeschlagen." >&2; exit 1; }
 
   echo "Signieren …"
-  # entitlements <file> <bundle ID>: the extension shares the app's keychain group to read the active profile.
+  # entitlements <file> <bundle ID> <profile>: the extension shares the app's keychain group to read the active
+  # profile; the app group that keeps the sign-ins across an app transfer only where the profile grants it.
   entitlements() {
     /usr/libexec/PlistBuddy -c "Clear dict" \
       -c "Add :application-identifier string $TEAM.$2" \
@@ -52,9 +53,16 @@ else
       -c "Add :get-task-allow bool true" \
       -c "Add :keychain-access-groups array" -c "Add :keychain-access-groups:0 string $TEAM.$BUNDLE_ID" \
       "$1" >/dev/null
+    openssl smime -inform der -verify -noverify -in "$3" -out "$WORK/profile.plist" 2>/dev/null
+    if [[ "$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.security.application-groups" "$WORK/profile.plist" 2>/dev/null)" == *"group.$BUNDLE_ID"* ]]; then
+      /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups array" \
+        -c "Add :com.apple.security.application-groups:0 string group.$BUNDLE_ID" "$1" >/dev/null
+    else
+      echo "Hinweis: Das Profil für $2 enthält die App Group group.$BUNDLE_ID nicht – ohne sie signiert."
+    fi
   }
-  entitlements "$WORK/app.plist" "$BUNDLE_ID"
-  entitlements "$WORK/topshelf.plist" "$BUNDLE_ID.topshelf"
+  entitlements "$WORK/app.plist" "$BUNDLE_ID" "$WORK/jelly.mobileprovision"
+  entitlements "$WORK/topshelf.plist" "$BUNDLE_ID.topshelf" "$WORK/topshelf.mobileprovision"
   # Prebuilt frameworks (AetherEngine's FFmpeg) arrive read-only; rcodesign signs in place.
   chmod -R u+w "$APP"
   keys=(--pem-file "$SIGNING_CERT_DIR/dev.key" --pem-file "$SIGNING_CERT_DIR/dev.pem")

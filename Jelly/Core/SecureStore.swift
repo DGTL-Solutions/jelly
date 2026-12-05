@@ -23,8 +23,15 @@ enum SecureStore {
     /// kept per person by tvOS. The sign-ins themselves live in the keychain all users share, so nobody signs in twice.
     /// `shared: false` is each person's own keychain – and where everything was before Jelly 2.0.
     private static func query(_ account: String, shared: Bool = true) -> [String: Any] {
-        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "de.jelly.tv",
-                                    kSecAttrAccount as String: account]
+        var query = keychain(shared: shared)
+        query[kSecAttrAccount as String] = account
+        if let group = group(shared: shared) { query[kSecAttrAccessGroup as String] = group }
+        return query
+    }
+
+    /// Which keychain, without account or access group.
+    private static func keychain(shared: Bool) -> [String: Any] {
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "de.jelly.tv"]
         #if os(tvOS)
         if shared && sharedKeychainWorks { query[kSecUseUserIndependentKeychain as String] = true }
         #elseif os(macOS)
@@ -34,11 +41,84 @@ enum SecureStore {
         return query
     }
 
+    // MARK: App group
+
+    /// Since 2.3.1 the sign-ins live in the app group `group.<bundle ID>` (Info.plist key JellyAppGroup). Until then
+    /// they sat in the keychain group named after the team, "<Team ID>.<bundle ID>". An app transfer to another
+    /// developer account changes the team ID and with it that group, so everybody would have to sign in again. The app
+    /// group moves along with the app instead, and the sign-ins stay.
+    /// Builds whose signature has no app group (from source, the simulator) keep the team group, as before.
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "JellyAppGroup") as? String
+
+    private static let sharedGroup = usableGroup(shared: true)
+    #if os(tvOS)
+    /// Each Apple TV user's own keychain has its own answer.
+    private static let ownGroup = usableGroup(shared: false)
+    #endif
+
+    private static func group(shared: Bool) -> String? {
+        #if os(tvOS)
+        return shared ? sharedGroup : ownGroup
+        #else
+        return sharedGroup
+        #endif
+    }
+
+    /// The app group if the signature grants it, after moving what earlier versions left in the team group into it.
+    private static func usableGroup(shared: Bool) -> String? {
+        guard let appGroup, !appGroup.isEmpty else { return nil }
+        #if os(macOS)
+        if fileFolder != nil { return nil }
+        #endif
+        var probe = keychain(shared: shared)
+        probe[kSecAttrAccount as String] = "group-probe"
+        probe[kSecAttrAccessGroup as String] = appGroup
+        var attributes = probe
+        attributes[kSecValueData as String] = Data()
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let status = SecItemAdd(attributes as CFDictionary, nil)
+        guard status == errSecSuccess || status == errSecDuplicateItem else { return nil }
+        SecItemDelete(probe as CFDictionary)
+        moveIntoGroup(appGroup, shared: shared)
+        return appGroup
+    }
+
+    /// Copies every Jelly item outside the app group into it and deletes the original once the copy is there. Safe to
+    /// run twice at the same time (app and Top Shelf or widget): an item that is already in the group counts as copied.
+    private static func moveIntoGroup(_ appGroup: String, shared: Bool) {
+        var list = keychain(shared: shared)
+        list[kSecMatchLimit as String] = kSecMatchLimitAll
+        list[kSecReturnAttributes as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(list as CFDictionary, &result) == errSecSuccess,
+              let items = result as? [[String: Any]] else { return }
+        for item in items {
+            guard let account = item[kSecAttrAccount as String] as? String,
+                  let old = item[kSecAttrAccessGroup as String] as? String, old != appGroup else { continue }
+            var original = keychain(shared: shared)
+            original[kSecAttrAccount as String] = account
+            original[kSecAttrAccessGroup as String] = old
+            var read = original
+            read[kSecReturnData as String] = true
+            read[kSecMatchLimit as String] = kSecMatchLimitOne
+            var value: CFTypeRef?
+            guard SecItemCopyMatching(read as CFDictionary, &value) == errSecSuccess, let data = value as? Data else { continue }
+            var copy = keychain(shared: shared)
+            copy[kSecAttrAccount as String] = account
+            copy[kSecAttrAccessGroup as String] = appGroup
+            copy[kSecValueData as String] = data
+            copy[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let status = SecItemAdd(copy as CFDictionary, nil)
+            if status == errSecSuccess || status == errSecDuplicateItem { SecItemDelete(original as CFDictionary) }
+        }
+    }
+
     #if os(macOS)
     /// The modern keychain needs an app signed for a team. A build from source without one keeps its secrets in files
     /// inside the app's own sandbox container instead of asking the login keychain (which would prompt at every build).
     private static let fileFolder: URL? = {
-        var probe = query("probe")
+        var probe = keychain(shared: true)
+        probe[kSecAttrAccount as String] = "probe"
         probe[kSecReturnData as String] = true
         probe[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?

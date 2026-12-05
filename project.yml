@@ -55,6 +55,8 @@ targets:
         # German, English, French, Spanish, Italian, Dutch, Portuguese, Danish, Swedish and Polish; any other device language gets English.
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
+        JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         CFBundleURLTypes:
           - CFBundleURLName: de.jelly.tv
             CFBundleURLSchemes: [jelly]
@@ -84,6 +86,8 @@ targets:
           NSAllowsArbitraryLoads: true
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
+        JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.tv-top-shelf
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider
@@ -129,6 +133,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
+        JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         # Sound keeps playing in the background and in Picture in Picture.
         UIBackgroundModes: [audio, fetch]
         # "Dein Wunsch ist da": asking Jellyseerr now and then while Jelly is closed.
@@ -195,6 +201,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
+        JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         NSUserActivityTypes: [de.jelly.item]
         CFBundleURLTypes:
           - CFBundleURLName: de.jelly.tv
@@ -230,6 +238,8 @@ targets:
           NSAllowsArbitraryLoads: true
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
+        JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
