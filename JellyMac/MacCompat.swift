@@ -166,11 +166,30 @@ final class PlayerSystemBridge: ObservableObject {
     func tearDown() {}
 }
 
-/// The system's AirPlay picker.
-struct PlayerAirPlayButton: NSViewRepresentable {
+/// The system's AirPlay picker under a symbol drawn like the player's other glass buttons. The picker's own AppKit
+/// symbol kept its white under the pointer while the glass turned the others dark; now it is invisible and only
+/// takes the clicks.
+struct PlayerAirPlayButton: View {
+    var body: some View {
+        ZStack {
+            RoutePicker()
+            Image(systemName: "airplayvideo")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Circle())
+    }
+}
+
+private struct RoutePicker: NSViewRepresentable {
     func makeNSView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
         view.isRoutePickerButtonBordered = false
+        for state in [AVRoutePickerView.ButtonState.normal, .normalHighlighted, .active, .activeHighlighted] {
+            view.setRoutePickerButtonColor(.clear, for: state)
+        }
         return view
     }
     func updateNSView(_ nsView: AVRoutePickerView, context: Context) {}
