@@ -860,6 +860,8 @@ struct LibraryScreen: View {
     let types: [String]
     var parentID: String?
     var personID: String?
+    /// Only these items: the films of a series Jelly grouped itself.
+    var ids: [String] = []
 
     init(title: String, types: [String], parentID: String? = nil, personID: String? = nil) {
         self.title = title
@@ -882,11 +884,16 @@ struct LibraryScreen: View {
             default: types = ["Movie", "Series", "Video"]
             }
         }
-        self.init(title: library.name, types: types, parentID: library.id)
+        if let series = library.filmSeries {
+            self.init(title: library.name, types: ["Movie"])
+            ids = series.memberIDs
+        } else {
+            self.init(title: library.name, types: types, parentID: library.id)
+        }
     }
 
     var body: some View {
-        LibraryPosterGrid(title: title, types: types, parentID: parentID, personID: personID) { _ in EmptyView() }
+        LibraryPosterGrid(title: title, types: types, parentID: parentID, personID: personID, ids: ids) { _ in EmptyView() }
     }
 }
 
@@ -896,6 +903,8 @@ private struct LibraryPosterGrid<Header: View>: View {
     let types: [String]
     var parentID: String?
     var personID: String?
+    /// Only these items: the films of a series Jelly grouped itself.
+    var ids: [String] = []
     /// People pages: a section heading above the grid instead of a large navigation title.
     var sectionTitle: String?
     var initialSort = LibrarySort.name
@@ -904,8 +913,8 @@ private struct LibraryPosterGrid<Header: View>: View {
     @ViewBuilder let header: (LibraryLayout) -> Header
 
     @EnvironmentObject private var model: AppModel
-    @State private var items: [BaseItem] = []
-    @State private var total = 0
+    @State private var entries = FilmSeriesGrid()
+    @State private var serverTotal = 0
     @State private var loading = false
     @State private var loadedOnce = false
     @State private var generation = 0
@@ -919,6 +928,10 @@ private struct LibraryPosterGrid<Header: View>: View {
     @AppStorage(LibraryFilters.groupingKey) private var groupsCollections = true
 
     private var activeSort: LibrarySort { sort ?? initialSort }
+    private var items: [BaseItem] { entries.items }
+    private var total: Int { serverTotal - entries.merged }
+    /// A film list that may show series as one entry; never the films of a series itself.
+    private var canGroup: Bool { ids.isEmpty && LibraryFilters.canGroup(types: types, personID: personID) }
     private var showsControls: Bool { personID == nil }
     private var countText: String? { total > 0 ? String(localized: "\(total) Titel") : nil }
 
@@ -950,7 +963,7 @@ private struct LibraryPosterGrid<Header: View>: View {
                 header(layout)
                 titleRow
                 grid
-                if let footer, loadedOnce, !loading, items.count >= total { footer(layout) }
+                if let footer, loadedOnce, !loading, entries.loaded >= serverTotal { footer(layout) }
             }
             .padding(.horizontal, layout.edge)
             .padding(.bottom, 32)
@@ -1043,36 +1056,36 @@ private struct LibraryPosterGrid<Header: View>: View {
     }
 
     private var filterMenu: some View {
-        LibraryFilterMenu(filters: $filter, genres: genres, grouping: LibraryFilters.canGroup(types: types, personID: personID) ? $groupsCollections : nil)
+        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil)
     }
 
     private func loadMoreIfNeeded(after item: BaseItem) {
-        guard !loading, items.count < total else { return }
+        guard !loading, entries.loaded < serverTotal else { return }
         guard let index = items.lastIndex(where: { $0.id == item.id }), index >= items.count - 12 else { return }
         Task { await load(reset: false) }
     }
 
     private func load(reset: Bool) async {
         guard let client = model.client, let session = model.session else { return }
-        if !reset && (loading || items.count >= total) { return }
+        if !reset && (loading || entries.loaded >= serverTotal) { return }
         if reset { generation += 1 }
         let run = generation
         loading = true
         var query = JellyfinClient.ItemQuery(types: types, parentID: parentID, sortBy: activeSort.fields.0, sortOrder: activeSort.fields.1,
-                                            start: reset ? 0 : items.count, limit: 60)
+                                            start: reset ? 0 : entries.loaded, limit: 60)
         filter.apply(to: &query)
         query.personID = personID
-        query.groupsCollections = filter.groups(types: types, personID: personID, enabled: groupsCollections)
+        query.ids = ids
+        let grouping = canGroup && filter.groups(types: types, personID: personID, enabled: groupsCollections)
+        query.groupsCollections = grouping
+        var pageAddedNothing = false
         do {
             let page = try await client.items(user: session.userID, query)
             guard run == generation else { return }
-            if reset {
-                items = page.items
-            } else {
-                let known = Set(items.map(\.id))
-                items += page.items.filter { !known.contains($0.id) }
-            }
-            total = page.totalRecordCount ?? items.count
+            let shown = entries.items.count
+            if reset { entries.replace(with: page.items, grouping: grouping) } else { entries.append(page.items, grouping: grouping) }
+            serverTotal = page.totalRecordCount ?? entries.loaded
+            pageAddedNothing = !reset && entries.items.count == shown && entries.loaded < serverTotal
             error = nil
         } catch {
             guard run == generation else { return }
@@ -1080,6 +1093,8 @@ private struct LibraryPosterGrid<Header: View>: View {
         }
         loading = false
         loadedOnce = true
+        // A page that went entirely into series adds no card whose appearance would ask for the next one.
+        if pageAddedNothing { await load(reset: false) }
     }
 }
 

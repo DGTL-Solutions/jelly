@@ -233,6 +233,37 @@ struct CoreChecks {
         precondition(JellyError.connection(code: URLError.cannotFindHost.rawValue, host: "jf.example.com", seconds: 0).errorDescription?
             .contains("jf.example.com") == true)
         precondition(JellyError.connection(code: -9999, host: "h", seconds: 1).errorDescription == "Keine Verbindung zum Server h (Fehler -9999).")
-        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads.")
+        // Film series: films of one TMDB collection become one entry, across pages, in the server's order.
+        func movie(_ id: String, _ name: String, _ year: Int, _ collection: String?) throws -> BaseItem {
+            let ids = collection.map { #"{"Tmdb":"1","TmdbCollection":"\#($0)"}"# } ?? #"{"Tmdb":"1"}"#
+            return try JSONDecoder.jellyfin.decode(BaseItem.self, from: Data(#"{"Id":"\#(id)","Name":"\#(name)","Type":"Movie","ProductionYear":\#(year),"ImageTags":{"Primary":"t\#(id)"},"ProviderIds":\#(ids)}"#.utf8))
+        }
+        var films = FilmSeriesGrid()
+        films.replace(with: [try movie("hp4", "Harry Potter und der Feuerkelch", 2005, "1241"), try movie("heat", "Heat", 1995, nil),
+                             try movie("hp2", "Harry Potter und die Kammer des Schreckens", 2002, "1241"),
+                             try movie("hog", "Rückkehr nach Hogwarts", 2022, nil)], grouping: true)
+        films.append([try movie("z2", "Zoomania 2", 2025, "1084247"), try movie("z1", "Zoomania", 2016, "1084247"),
+                      try movie("hp4", "Harry Potter und der Feuerkelch", 2005, "1241"), try movie("solo", "Solo", 2018, "999")], grouping: true)
+        precondition(films.items.map(\.name) == ["Harry Potter", "Heat", "Rückkehr nach Hogwarts", "Zoomania", "Solo"], "\(films.items.map(\.name))")
+        precondition(films.loaded == 8 && films.merged == 2)
+        let potter = films.items[0]
+        precondition(potter.isFolder && potter.filmSeries?.memberIDs == ["hp2", "hp4"] && potter.filmSeries?.artworkID == "hp2")
+        precondition(JellyfinClient(server: URL(string: "https://example.com")!, token: "t", deviceID: "d")
+            .artworkURL(potter, .poster, width: 300)?.path == "/Items/hp2/Images/Primary")
+        var plain = FilmSeriesGrid()
+        let zoo = [try movie("z1", "Zoomania", 2016, "1084247"), try movie("z2", "Zoomania 2", 2025, "1084247")]
+        plain.replace(with: zoo, grouping: false)
+        precondition(plain.items.count == 2 && plain.merged == 0)
+        let rings = [try movie("a", "Der Herr der Ringe: Die Gefährten", 2001, "1"), try movie("b", "Der Herr der Ringe: Die zwei Türme", 2002, "1")]
+        precondition(FilmSeriesGrid.name(of: rings) == "Der Herr der Ringe", FilmSeriesGrid.name(of: rings))
+        let aliens = [try movie("a", "Alien", 1979, "1"), try movie("b", "Aliens", 1986, "1")]
+        precondition(FilmSeriesGrid.name(of: aliens) == "Alien", FilmSeriesGrid.name(of: aliens))
+        let avatar = [try movie("a", "Avatar - Aufbruch nach Pandora", 2009, "1"), try movie("b", "Avatar: Fire and Ash", 2025, "1")]
+        precondition(FilmSeriesGrid.name(of: avatar) == "Avatar", FilmSeriesGrid.name(of: avatar))
+        let knight = [try movie("a", "Batman Begins", 2005, "1"), try movie("b", "The Dark Knight", 2008, "1"), try movie("c", "The Dark Knight Rises", 2012, "1")]
+        precondition(FilmSeriesGrid.name(of: knight) == "The Dark Knight", FilmSeriesGrid.name(of: knight))
+        let guardians = [try movie("a", "Guardians of the Galaxy", 2014, "1"), try movie("b", "Guardians of the Galaxy Vol. 3", 2023, "1")]
+        precondition(FilmSeriesGrid.name(of: guardians) == "Guardians of the Galaxy", FilmSeriesGrid.name(of: guardians))
+        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series.")
     }
 }

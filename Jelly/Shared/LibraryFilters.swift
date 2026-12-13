@@ -92,3 +92,100 @@ struct LibraryFilterMenu: View {
         }
     }
 }
+
+/// A grid's entries as the server pages them in, with the films of one series shown as one entry.
+/// Jellyfin only collapses series it keeps as collections (BoxSets), and it creates those only when a library has
+/// "Automatically add to collection" switched on, which most servers don't. Every film still carries its TMDB
+/// collection in its provider IDs, so Jelly groups by that and leaves the server's own collections as they are.
+struct FilmSeriesGrid {
+    private(set) var items: [BaseItem] = []
+    /// Entries as the server counts them: where the next page starts.
+    private(set) var loaded = 0
+    /// How many films went into a series instead of getting an entry of their own.
+    private(set) var merged = 0
+    private var films: [String: [BaseItem]] = [:]
+    private var seen: Set<String> = []
+
+    mutating func replace(with page: [BaseItem], grouping: Bool) {
+        self = FilmSeriesGrid()
+        append(page, grouping: grouping)
+    }
+
+    mutating func append(_ page: [BaseItem], grouping: Bool) {
+        loaded += page.count
+        for item in page where seen.insert(item.id).inserted {
+            guard grouping, item.isMovie, let collection = item.providerIds?["TmdbCollection"]?.nonEmpty else {
+                items.append(item)
+                continue
+            }
+            films[collection, default: []].append(item)
+            let members = films[collection] ?? []
+            guard members.count > 1 else {
+                items.append(item)
+                continue
+            }
+            merged += 1
+            // The series takes the place of its first film in the server's order.
+            if let index = items.firstIndex(where: { $0.id == members[0].id || $0.filmSeries?.collectionID == collection }) {
+                items[index] = Self.series(collection, members)
+            }
+        }
+    }
+
+    static func series(_ collection: String, _ members: [BaseItem]) -> BaseItem {
+        let ordered = members.sorted { ($0.productionYear ?? .max, $0.premiereDate ?? "") < ($1.productionYear ?? .max, $1.premiereDate ?? "") }
+        let first = ordered[0]
+        var series = BaseItem(id: "filmseries-\(collection)", name: name(of: ordered), type: "BoxSet")
+        series.imageTags = first.imageTags
+        series.backdropImageTags = first.backdropImageTags
+        series.primaryImageAspectRatio = first.primaryImageAspectRatio
+        series.productionYear = first.productionYear
+        series.childCount = ordered.count
+        series.filmSeries = FilmSeries(collectionID: collection, memberIDs: ordered.map(\.id), artworkID: first.id)
+        return series
+    }
+
+    /// The words all titles start with, without a joining word at the end: "Harry Potter und der Feuerkelch" and
+    /// "Harry Potter und die Kammer des Schreckens" give "Harry Potter", "Avatar - Aufbruch nach Pandora" and
+    /// "Avatar: Fire and Ash" give "Avatar". Without a start all of them share, the longest one that two share:
+    /// "Batman Begins", "The Dark Knight" and "The Dark Knight Rises" give "The Dark Knight". Failing that, the first
+    /// film's title.
+    static func name(of films: [BaseItem]) -> String {
+        let titles = films.map { $0.name.split(separator: " ").map(String.init) }
+        if let shared = commonStart(titles) { return shared }
+        var best = ""
+        for (index, title) in titles.enumerated() {
+            for other in titles[(index + 1)...] {
+                if let shared = commonStart([title, other]), shared.count > best.count { best = shared }
+            }
+        }
+        return best.isEmpty ? films.first?.name ?? "" : best
+    }
+
+    private static let joining: Set<String> = [
+        "und", "der", "die", "das", "the", "and", "of", "a", "an", "le", "la", "les", "l'", "el", "los", "las", "de", "des", "du",
+        "del", "et", "y", "il", "lo", "gli", "e", "och", "og", "i", "en", "het", "van", "o", "os", "as", "do", "da", "dos", "w", "z",
+        "teil", "part", "partie", "parte", "chapter", "kapitel", "vol", "vol."
+    ]
+
+    /// The words the titles start with, compared without punctuation at a word's end ("Avatar:" is "Avatar").
+    private static func commonStart(_ titles: [[String]]) -> String? {
+        func plain(_ word: String) -> String {
+            var word = word.lowercased()
+            while let end = word.last, !end.isLetter && !end.isNumber { word.removeLast() }
+            return word
+        }
+        var words: [String] = []
+        for (index, word) in (titles.first ?? []).enumerated() {
+            guard titles.allSatisfy({ $0.count > index && plain($0[index]) == plain(word) }) else { break }
+            words.append(word)
+        }
+        while let last = words.last, joining.contains(plain(last)) || plain(last).isEmpty { words.removeLast() }
+        if var last = words.popLast() {
+            while let end = last.last, !end.isLetter && !end.isNumber { last.removeLast() }
+            words.append(last)
+        }
+        let name = words.joined(separator: " ")
+        return name.count >= 2 ? name : nil
+    }
+}

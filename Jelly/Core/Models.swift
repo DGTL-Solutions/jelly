@@ -119,6 +119,15 @@ struct Person: Decodable, Hashable, Identifiable {
     var primaryImageTag: String?
 }
 
+/// A film series Jelly put together itself: the films that TMDB puts in one collection.
+struct FilmSeries: Decodable, Hashable {
+    let collectionID: String
+    /// Oldest film first.
+    var memberIDs: [String]
+    /// The film whose poster and backdrop the series shows: the first one.
+    var artworkID: String
+}
+
 struct BaseItem: Decodable, Identifiable, Hashable {
     let id: String
     let name: String
@@ -159,6 +168,8 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     var providerIds: [String: String]?
     /// Jellyfin 10.9+ scrubbing thumbnails: media source ID → tile width → layout.
     var trickplay: [String: [String: TrickplayInfo]]?
+    /// Set only on a film series Jelly put together itself (see `FilmSeriesGrid`); the server never sends it.
+    var filmSeries: FilmSeries?
 
     static func == (lhs: BaseItem, rhs: BaseItem) -> Bool {
         lhs.id == rhs.id && lhs.userData == rhs.userData && lhs.name == rhs.name

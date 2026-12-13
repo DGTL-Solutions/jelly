@@ -112,6 +112,7 @@ struct MediaCard: View {
             return [item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ")
         }
         if item.progress > 0, let remaining = item.remainingText { return remaining }
+        if let series = item.filmSeries { return String(localized: "\(series.memberIDs.count) Titel") }
         if item.isFolder { return nil }
         return item.subtitleLine.nonEmpty
     }

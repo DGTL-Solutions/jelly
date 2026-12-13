@@ -233,6 +233,8 @@ struct JellyfinClient: Sendable {
         var personID: String?
         /// Film series as one entry each (the server's collections) instead of their films one by one.
         var groupsCollections = false
+        /// Only these items, e.g. the films of a series Jelly grouped itself.
+        var ids: [String] = []
         /// Overrides the default list fields, e.g. "MediaSources" for bitrates.
         var fields: String?
     }
@@ -250,6 +252,7 @@ struct JellyfinClient: Sendable {
         if let rating = q.minRating { query["MinCommunityRating"] = "\(rating)" }
         if let person = q.personID { query["PersonIds"] = person }
         if q.groupsCollections { query["CollapseBoxSetItems"] = "true" }
+        if !q.ids.isEmpty { query["Ids"] = q.ids.joined(separator: ",") }
         if let fields = q.fields { query["Fields"] = fields }
         var page: ItemsResponse = try await get("Items", query: query)
         page.items = kidsSafe(page.items)

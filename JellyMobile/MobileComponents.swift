@@ -113,7 +113,9 @@ struct PosterCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text(item.isEpisode ? item.seriesName ?? item.name : item.name)
                     .font(.footnote.weight(.semibold)).lineLimit(1)
-                if let year = item.productionYear {
+                if let series = item.filmSeries {
+                    Text("\(series.memberIDs.count) Titel").font(.caption).foregroundStyle(.secondary)
+                } else if let year = item.productionYear {
                     Text(String(year)).font(.caption).foregroundStyle(.secondary)
                 }
             }

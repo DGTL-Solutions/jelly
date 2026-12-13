@@ -120,7 +120,7 @@ Ziel `JellyMac`: die Bildschirme der iPhone- und iPad-App in einem Mac-Fenster. 
 ```sh
 # Kernlogik ohne tvOS-Runtime
 xcrun swiftc -parse-as-library Jelly/Core/Models.swift Jelly/Core/JellyfinClient.swift Jelly/Core/PlaybackSupport.swift \
-  Jelly/Core/ServerDiscovery.swift Jelly/Core/IMDbRatings.swift Jelly/Core/NetworkProbe.swift Jelly/Core/Diagnostics.swift Jelly/Core/IntroDetector.swift Jelly/Core/Seerr.swift Jelly/Core/Access.swift Jelly/Core/Downloads.swift Jelly/Core/KidsPIN.swift Jelly/Core/SecureStore.swift Jelly/Core/EpisodeWatcher.swift Scripts/CoreChecks.swift -o /tmp/jelly-core-checks && /tmp/jelly-core-checks
+  Jelly/Core/ServerDiscovery.swift Jelly/Core/IMDbRatings.swift Jelly/Core/NetworkProbe.swift Jelly/Core/Diagnostics.swift Jelly/Core/IntroDetector.swift Jelly/Core/Seerr.swift Jelly/Core/Access.swift Jelly/Core/Downloads.swift Jelly/Core/KidsPIN.swift Jelly/Core/SecureStore.swift Jelly/Core/EpisodeWatcher.swift Jelly/Core/Artwork.swift Jelly/Shared/LibraryFilters.swift Scripts/CoreChecks.swift -o /tmp/jelly-core-checks && /tmp/jelly-core-checks
 
 # Gerätebuild ohne Signierung
 xcodebuild -project Jelly.xcodeproj -scheme Jelly -configuration Release -destination 'generic/platform=tvOS' CODE_SIGNING_ALLOWED=NO build

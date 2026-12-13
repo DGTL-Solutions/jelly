@@ -29,10 +29,12 @@ struct LibraryGridView: View {
     var header: AnyView?
     /// Shown under the grid once all of it is loaded.
     var footer: AnyView?
+    /// Only these items: the films of a series Jelly grouped itself.
+    var ids: [String] = []
 
     @EnvironmentObject private var model: AppModel
-    @State private var items: [BaseItem] = []
-    @State private var total = 0
+    @State private var grid = FilmSeriesGrid()
+    @State private var serverTotal = 0
     @State private var loading = false
     @State private var error: String?
     @State private var sort = LibrarySort.name
@@ -41,6 +43,10 @@ struct LibraryGridView: View {
     @AppStorage(LibraryFilters.groupingKey) private var groupsCollections = true
 
     private let columns = Array(repeating: GridItem(.fixed(250), spacing: 50, alignment: .top), count: 6)
+    private var items: [BaseItem] { grid.items }
+    private var total: Int { serverTotal - grid.merged }
+    /// A film list that may show series as one entry; never the films of a series itself.
+    private var canGroup: Bool { ids.isEmpty && LibraryFilters.canGroup(types: types, personID: personID) }
 
     init(title: String, types: [String], parentID: String? = nil, personID: String? = nil, header: AnyView? = nil, footer: AnyView? = nil) {
         self.title = title
@@ -65,7 +71,12 @@ struct LibraryGridView: View {
             default: types = ["Movie", "Series", "Video"]
             }
         }
-        self.init(title: library.name, types: types, parentID: library.id)
+        if let series = library.filmSeries {
+            self.init(title: library.name, types: ["Movie"])
+            ids = series.memberIDs
+        } else {
+            self.init(title: library.name, types: types, parentID: library.id)
+        }
     }
 
     var body: some View {
@@ -80,7 +91,7 @@ struct LibraryGridView: View {
                         Menu {
                             Picker("Sortieren", selection: $sort) { ForEach(LibrarySort.allCases) { Text($0.title).tag($0) } }
                         } label: { Label(sort.title, systemImage: "arrow.up.arrow.down") }
-                        LibraryFilterMenu(filters: $filter, genres: genres, grouping: LibraryFilters.canGroup(types: types, personID: personID) ? $groupsCollections : nil)
+                        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil)
                     }
                 }
                 .focusSection()
@@ -100,7 +111,7 @@ struct LibraryGridView: View {
                     }
                 }
                 if loading { ProgressView().frame(maxWidth: .infinity).padding(40) }
-                if let footer, !loading, items.count >= total { footer.padding(.horizontal, -Theme.edge).padding(.top, 20) }
+                if let footer, !loading, grid.loaded >= serverTotal { footer.padding(.horizontal, -Theme.edge).padding(.top, 20) }
             }
             .padding(.horizontal, Theme.edge)
             .padding(.vertical, 40)
@@ -117,18 +128,23 @@ struct LibraryGridView: View {
 
     private func load(reset: Bool) async {
         guard let client = model.client, let session = model.session else { return }
-        if !reset && (loading || items.count >= total) { return }
+        if !reset && (loading || grid.loaded >= serverTotal) { return }
         loading = true
         defer { loading = false }
         var query = JellyfinClient.ItemQuery(types: types, parentID: parentID, sortBy: sort.fields.0, sortOrder: sort.fields.1,
-                                            start: reset ? 0 : items.count, limit: 60)
+                                            start: reset ? 0 : grid.loaded, limit: 60)
         filter.apply(to: &query)
         query.personID = personID
-        query.groupsCollections = filter.groups(types: types, personID: personID, enabled: groupsCollections)
+        query.ids = ids
+        let grouping = canGroup && filter.groups(types: types, personID: personID, enabled: groupsCollections)
+        query.groupsCollections = grouping
         do {
             let page = try await client.items(user: session.userID, query)
-            if reset { items = page.items } else { items += page.items.filter { new in !items.contains { $0.id == new.id } } }
-            total = page.totalRecordCount ?? items.count
+            let shown = grid.items.count
+            if reset { grid.replace(with: page.items, grouping: grouping) } else { grid.append(page.items, grouping: grouping) }
+            serverTotal = page.totalRecordCount ?? grid.loaded
+            // A page that went entirely into series adds no card whose appearance would ask for the next one.
+            if !reset, grid.items.count == shown, grid.loaded < serverTotal { Task { await load(reset: false) } }
             error = nil
         } catch is CancellationError {
         } catch let failure as URLError where failure.code == .cancelled {
