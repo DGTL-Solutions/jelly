@@ -77,7 +77,10 @@ enum SecureStore {
         attributes[kSecValueData as String] = Data()
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(attributes as CFDictionary, nil)
-        guard status == errSecSuccess || status == errSecDuplicateItem else { return nil }
+        guard status == errSecSuccess || status == errSecDuplicateItem else {
+            Diagnostics.log("keychain app group not usable (\(status)), shared=\(shared)")
+            return nil
+        }
         SecItemDelete(probe as CFDictionary)
         moveIntoGroup(appGroup, shared: shared)
         return appGroup
@@ -92,6 +95,8 @@ enum SecureStore {
         var result: CFTypeRef?
         guard SecItemCopyMatching(list as CFDictionary, &result) == errSecSuccess,
               let items = result as? [[String: Any]] else { return }
+        var moved = 0, left = 0
+        defer { if moved + left > 0 { Diagnostics.log("keychain app group: moved \(moved), left \(left), shared=\(shared)") } }
         for item in items {
             guard let account = item[kSecAttrAccount as String] as? String,
                   let old = item[kSecAttrAccessGroup as String] as? String, old != appGroup else { continue }
@@ -102,14 +107,19 @@ enum SecureStore {
             read[kSecReturnData as String] = true
             read[kSecMatchLimit as String] = kSecMatchLimitOne
             var value: CFTypeRef?
-            guard SecItemCopyMatching(read as CFDictionary, &value) == errSecSuccess, let data = value as? Data else { continue }
+            guard SecItemCopyMatching(read as CFDictionary, &value) == errSecSuccess, let data = value as? Data else { left += 1; continue }
             var copy = keychain(shared: shared)
             copy[kSecAttrAccount as String] = account
             copy[kSecAttrAccessGroup as String] = appGroup
             copy[kSecValueData as String] = data
             copy[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             let status = SecItemAdd(copy as CFDictionary, nil)
-            if status == errSecSuccess || status == errSecDuplicateItem { SecItemDelete(original as CFDictionary) }
+            if status == errSecSuccess || status == errSecDuplicateItem {
+                SecItemDelete(original as CFDictionary)
+                moved += 1
+            } else {
+                left += 1
+            }
         }
     }
 
