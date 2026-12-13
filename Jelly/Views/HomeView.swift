@@ -11,7 +11,11 @@ struct MainView: View {
         TabView(selection: $tab) {
             Tab("Start", systemImage: "house", value: 0) { BrowseStack { HomeView() } }
             Tab("Filme", systemImage: "film", value: 1) { BrowseStack { LibraryGridView(title: String(localized: "Filme"), types: ["Movie"]) } }
-            Tab("Serien", systemImage: "tv", value: 2) { BrowseStack { LibraryGridView(title: String(localized: "Serien"), types: ["Series"]) } }
+            // "tv" brings colours of its own (white frame, grey screen) that stayed light on the light selection: one colour
+            // like the other tabs.
+            Tab(value: 2) { BrowseStack { LibraryGridView(title: String(localized: "Serien"), types: ["Series"]) } } label: {
+                Label { Text("Serien") } icon: { Image(systemName: "tv").symbolRenderingMode(.monochrome).renderingMode(.template) }
+            }
             if !model.isKids {
                 Tab("Erkunden", systemImage: "sparkles", value: 5) { DiscoverView() }
             }
