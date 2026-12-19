@@ -967,16 +967,22 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				cs,
 				da,
 				de,
 				en,
 				es,
+				fi,
 				fr,
+				hu,
 				it,
+				nb,
 				nl,
 				pl,
 				"pt-BR",
 				sv,
+				tr,
+				uk,
 			);
 			mainGroup = D0CF8B29FFB557297F21054D;
 			minimizedProjectReferenceProxies = 1;

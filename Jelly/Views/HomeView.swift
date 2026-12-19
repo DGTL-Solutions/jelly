@@ -20,7 +20,10 @@ struct MainView: View {
                 Tab("Erkunden", systemImage: "sparkles", value: 5) { DiscoverView() }
             }
             Tab("Suche", systemImage: "magnifyingglass", value: 3, role: .search) { BrowseStack { SearchView() } }
-            Tab("Einstellungen", systemImage: "gearshape", value: 4) { ParentLocked { SettingsView() } }
+            // Only the gear: with the word, the bar ran out of room in Hungarian and Ukrainian and cut off the last tab.
+            Tab(value: 4) { ParentLocked { SettingsView() } } label: {
+                Image(systemName: "gearshape").accessibilityLabel(Text("Einstellungen"))
+            }
         }
         .onChange(of: model.pendingOpen) { _, item in if item != nil { tab = 0 } }
         // Back from the home screen the line to the server (remote control, SyncPlay) may have dropped.

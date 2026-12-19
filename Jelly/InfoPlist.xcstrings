@@ -4,6 +4,18 @@
     "CFBundleDisplayName" : {
       "extractionState" : "manual",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16,13 +28,25 @@
             "value" : "Jelly"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
           }
         },
-        "es" : {
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
@@ -34,7 +58,19 @@
             "value" : "Jelly"
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
         "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
@@ -46,19 +82,19 @@
             "value" : "Jelly"
           }
         },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly"
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
           }
         },
-        "pl" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
@@ -70,6 +106,18 @@
       "comment" : "Bundle name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "new",
@@ -82,13 +130,25 @@
             "value" : "Jelly"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
           }
         },
-        "es" : {
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
@@ -100,7 +160,19 @@
             "value" : "Jelly"
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
         "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
@@ -112,19 +184,19 @@
             "value" : "Jelly"
           }
         },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly"
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
           }
         },
-        "pl" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly"
@@ -135,6 +207,18 @@
     "NSLocalNetworkUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly se připojuje k vašemu serveru Jellyfin v domácí síti."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly opretter forbindelse til din Jellyfin-server på dit hjemmenetværk."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -147,16 +231,28 @@
             "value" : "Jelly connects to your Jellyfin server on your home network."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly se conecta a tu servidor Jellyfin a través de tu red doméstica."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly yhdistää Jellyfin-palvelimeesi kotiverkossa."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly se connecte à ton serveur Jellyfin sur ton réseau local."
           }
         },
-        "es" : {
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly se conecta a tu servidor Jellyfin a través de tu red doméstica."
+            "value" : "A Jelly az otthoni hálózaton csatlakozik a Jellyfin-szerveréhez."
           }
         },
         "it" : {
@@ -165,10 +261,22 @@
             "value" : "Jelly si connette al tuo server Jellyfin nella tua rete domestica."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly kobler seg til Jellyfin-serveren din i hjemmenettverket."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly maakt verbinding met je Jellyfin-server in je thuisnetwerk."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly łączy się z twoim serwerem Jellyfin w twojej sieci domowej."
           }
         },
         "pt-BR" : {
@@ -177,22 +285,22 @@
             "value" : "O Jelly se conecta ao seu servidor Jellyfin na sua rede doméstica."
           }
         },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly opretter forbindelse til din Jellyfin-server på dit hjemmenetværk."
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly ansluter till din Jellyfin-server i ditt hemnätverk."
           }
         },
-        "pl" : {
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly łączy się z twoim serwerem Jellyfin w twojej sieci domowej."
+            "value" : "Jelly, ev ağınızdaki Jellyfin sunucunuza bağlanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly з’єднується з вашим сервером Jellyfin у домашній мережі."
           }
         }
       }
@@ -200,6 +308,18 @@
     "NSHomeKitUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly může během přehrávání spustit scénu z vaší domácnosti, například ztlumit světla."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly kan starte en scene fra dit hjem under afspilning, for eksempel dæmpe lyset."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -212,16 +332,28 @@
             "value" : "Jelly can run a scene from your home during playback, for example to dim the lights."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly puede activar una escena de tu casa durante la reproducción, por ejemplo para atenuar la luz."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly voi käynnistää kotisi tilanteen toiston aikana, esimerkiksi himmentääkseen valot."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly peut lancer une scène de ton domicile pendant la lecture, par exemple pour tamiser la lumière."
           }
         },
-        "es" : {
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly puede activar una escena de tu casa durante la reproducción, por ejemplo para atenuar la luz."
+            "value" : "A Jelly lejátszás közben elindíthat egy jelenetet az otthonában, például hogy letompítsa a fényeket."
           }
         },
         "it" : {
@@ -230,10 +362,22 @@
             "value" : "Jelly può avviare una scena della tua casa durante la riproduzione, ad esempio per abbassare le luci."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly kan kjøre en scene fra hjemmet ditt under avspilling, for eksempel for å dempe lyset."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly kan tijdens het afspelen een scène uit je woning starten, bijvoorbeeld om het licht te dimmen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly może uruchomić scenę z twojego domu podczas odtwarzania, na przykład przyciemnić światło."
           }
         },
         "pt-BR" : {
@@ -242,22 +386,22 @@
             "value" : "O Jelly pode iniciar uma cena da sua casa durante a reprodução, por exemplo para diminuir a luz."
           }
         },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelly kan starte en scene fra dit hjem under afspilning, for eksempel dæmpe lyset."
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelly kan starta en scen från ditt hem under uppspelning, till exempel dämpa ljuset."
           }
         },
-        "pl" : {
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly może uruchomić scenę z twojego domu podczas odtwarzania, na przykład przyciemnić światło."
+            "value" : "Jelly oynatma sırasında evinizden bir sahneyi çalıştırabilir, örneğin ışıkları kısmak için."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Під час відтворення Jelly може запускати сцену вашого дому, наприклад щоб приглушити світло."
           }
         }
       }

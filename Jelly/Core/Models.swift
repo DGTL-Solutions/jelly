@@ -361,7 +361,9 @@ struct MediaStream: Decodable, Hashable, Identifiable {
     var languageCode: String? {
         guard let language = language?.lowercased(), !language.isEmpty, language != "und" else { return nil }
         let bibliographic = ["ger": "de", "deu": "de", "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "dut": "nl",
-                             "nld": "nl", "por": "pt", "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh"]
+                             "nld": "nl", "por": "pt", "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh",
+                             "dan": "da", "swe": "sv", "nor": "nb", "nob": "nb", "cze": "cs", "ces": "cs", "hun": "hu", "ukr": "uk",
+                             "fin": "fi"]
         return bibliographic[language] ?? (language.count == 2 ? language : nil)
     }
 }

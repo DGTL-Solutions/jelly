@@ -156,7 +156,7 @@ Lizenzen: AetherEngine und FFmpeg unter LGPL, ohne Lizenzkosten. Store-Texte, Sc
 
 ## Sprachen
 
-Jelly ist auf Deutsch, Englisch, Französisch, Spanisch, Italienisch und Niederländisch und folgt der Sprache des Geräts; jede andere Sprache bekommt Englisch. Deutsch ist die Ausgangssprache: Die Texte stehen deutsch im Code (`Text("…")`, `String(localized: "…")`), die Übersetzungen in `Jelly/Localizable.xcstrings` und `JellyTopShelf/Localizable.xcstrings` (Mehrzahl als Plural-Varianten), die Info.plist-Texte in den `InfoPlist.xcstrings`. Neue oder geänderte Texte holt man so heraus und wieder hinein:
+Jelly ist auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Portugiesisch (Brasilien), Dänisch, Schwedisch, Polnisch, Türkisch, Tschechisch, Norwegisch, Ungarisch, Ukrainisch und Finnisch und folgt der Sprache des Geräts; jede andere Sprache bekommt Englisch. Deutsch ist die Ausgangssprache: Die Texte stehen deutsch im Code (`Text("…")`, `String(localized: "…")`), die Übersetzungen in `Jelly/Localizable.xcstrings` und `JellyTopShelf/Localizable.xcstrings` (Mehrzahl als Plural-Varianten), die Info.plist-Texte in den `InfoPlist.xcstrings`. Neue oder geänderte Texte holt man so heraus und wieder hinein:
 
 ```sh
 xcodebuild -exportLocalizations -project Jelly.xcodeproj -scheme Jelly -localizationPath /tmp/jelly-loc -exportLanguage en \
