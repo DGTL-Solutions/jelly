@@ -19,7 +19,7 @@ struct PlayElsewhereMenu: View {
                 Menu {
                     ForEach(sessions) { session in
                         Button { play(on: session) } label: {
-                            Label("Auf \(session.deviceName ?? session.client ?? "Gerät") abspielen", systemImage: session.symbol)
+                            Label("Auf \(session.deviceName ?? session.client ?? String(localized: "Gerät")) abspielen", systemImage: session.symbol)
                         }
                     }
                     if showsSyncPlay {
@@ -97,7 +97,10 @@ struct RemoteSheet: View {
             } else {
                 Spacer(minLength: 10)
                 ProgressView()
-                Text("Wartet auf \(current.deviceName ?? "das Gerät") …").foregroundStyle(.secondary)
+                Group {
+                    if let name = current.deviceName { Text("Wartet auf \(name) …") } else { Text("Wartet auf das Gerät …") }
+                }
+                .foregroundStyle(.secondary)
                 Spacer(minLength: 10)
             }
         }

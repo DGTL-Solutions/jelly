@@ -1506,7 +1506,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ şu anda erişilemiyor."
+            "value" : "%@ adresine şu anda erişilemiyor."
           }
         },
         "uk" : {
@@ -1694,7 +1694,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ artık birlikte izliyor"
+            "value" : "%@ izlemeye katıldı"
           }
         },
         "uk" : {
@@ -5829,7 +5829,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld başlık değiştirilmeden"
+            "value" : "%lld / %lld başlık değiştirilmedi"
           }
         },
         "uk" : {
@@ -7055,7 +7055,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aboneliğin süresi doldu"
+            "value" : "Abonelik süresi doldu"
           }
         },
         "uk" : {
@@ -16578,7 +16578,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yıllık aboneliğiniz hâlâ sürüyor ve yenilenecek. İki kez ödememek için iptal edin: Apple TV Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
+            "value" : "Yıllık aboneliğiniz hâlâ sürüyor ve yenilenecek. İki kez ödememek için iptal edin: Apple TV'de Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
           }
         },
         "uk" : {
@@ -17640,7 +17640,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İsteğiniz geldi"
+            "value" : "İstediğiniz içerik hazır"
           }
         },
         "uk" : {
@@ -18498,7 +18498,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Satın alma hâlâ onay bekliyor, örneğin Aile Paylaşımı'ndan."
+            "value" : "Satın alma hâlâ onay bekliyor (örneğin Aile Paylaşımı üzerinden)."
           }
         },
         "uk" : {
@@ -19721,7 +19721,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sunucuya internet üzerinden erişiliyor. Sınır genellikle sunucunun internet bağlantısındaki yükleme hızıdır. Hiçbir yere bu yükleme hızından daha fazlası ulaşmaz."
+            "value" : "Sunucuya internet üzerinden erişiliyor. Sınır genellikle sunucunun internet bağlantısındaki yükleme hızıdır. Bağlantınız bu yükleme hızını aşamaz."
           }
         },
         "uk" : {
@@ -29902,7 +29902,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HDR, Dolby Vision ve 24 Hz'e otomatik geçiş için: Apple TV Ayarlar › Video ve Ses › İçeriği Eşle bölümünde Dinamik Aralığı Eşle ve Kare Hızını Eşle'yi açın."
+            "value" : "HDR, Dolby Vision ve 24 Hz'e otomatik geçiş için: Apple TV'de Ayarlar › Video ve Ses › İçeriği Eşle bölümünde Dinamik Aralığı Eşle ve Kare Hızını Eşle'yi açın."
           }
         },
         "uk" : {
@@ -31230,6 +31230,100 @@
         }
       }
     },
+    "Gerät" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zařízení"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enhed"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareil"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enhet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparaat"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urządzenie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enhet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cihaz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пристрій"
+          }
+        }
+      }
+    },
     "Geschwindigkeit" : {
       "localizations" : {
         "cs" : {
@@ -31596,7 +31690,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test edilen: %@"
+            "value" : "%@ ile test edildi"
           }
         },
         "uk" : {
@@ -36318,7 +36412,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yıllık Aboneliği Başlat"
+            "value" : "Yıllık Abone Ol"
           }
         },
         "uk" : {
@@ -37099,7 +37193,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly Yıllık Abonelik · 1 yıl · yılda %@. Ödeme Apple Hesabınızdan alınır. Abonelik bu Apple Hesabını kullanan Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
+            "value" : "Jelly Yıllık Abonelik · 1 yıl · yılda %@. Ödeme Apple Hesabınızdan alınır. Abonelik bu Apple Hesabını kullanan Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV'de Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
           }
         },
         "uk" : {
@@ -39834,7 +39928,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölümler"
+            "value" : "Sahneler"
           }
         },
         "uk" : {
@@ -39928,7 +40022,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölüm %lld"
+            "value" : "Sahne %lld"
           }
         },
         "uk" : {
@@ -41433,7 +41527,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tıkla: şimdi oynat · Geri: kapat"
+            "value" : "Tıklayın: şimdi oynatın · Geri: kapatın"
           }
         },
         "uk" : {
@@ -43710,7 +43804,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ile giriş yapın. İpucu: iPhone klavyesiyle kayıtlı parolaları doldurabilirsiniz."
+            "value" : "%@ sunucusunda giriş yapın. İpucu: iPhone klavyesiyle kayıtlı parolaları doldurabilirsiniz."
           }
         },
         "uk" : {
@@ -45215,7 +45309,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir istek geldiğinde bildir"
+            "value" : "İstediğim içerik eklendiğinde bildir"
           }
         },
         "uk" : {
@@ -46948,7 +47042,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yeni grup başlat"
+            "value" : "Yeni grup oluştur"
           }
         },
         "uk" : {
@@ -52498,7 +52592,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ yolunu kontrol eder: erişilebilirlik, hız, kütüphanenizin ne kadarının orijinal kalitede oynatıldığı ve bağlantınızın ne zaman en hızlı olduğu."
+            "value" : "Bağlantı yolunu kontrol eder (%@): erişilebilirlik, hız, kütüphanenizin ne kadarının orijinal kalitede oynatıldığı ve bağlantınızın ne zaman en hızlı olduğu."
           }
         },
         "uk" : {
@@ -58072,7 +58166,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkron"
+            "value" : "Senkronizasyon"
           }
         },
         "uk" : {
@@ -60645,7 +60739,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Altyazılar, Ses ve Bölümler"
+            "value" : "Altyazılar, Ses ve Sahneler"
           }
         },
         "uk" : {
@@ -64146,6 +64240,100 @@
         }
       }
     },
+    "Wartet auf das Gerät …" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čeká se na zařízení …"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venter på enheden …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the device …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando al dispositivo …"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odotetaan laitetta …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de l’appareil …"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Várakozás az eszközre …"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa del dispositivo …"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venter på enheten …"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachten op het apparaat …"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oczekiwanie na urządzenie …"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando o dispositivo …"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Väntar på enheten …"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cihaz bekleniyor …"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очікування пристрою …"
+          }
+        }
+      }
+    },
     "Warum" : {
       "comment" : "Info panel label: reason for the playback pipeline",
       "localizations" : {
@@ -64324,7 +64512,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gruptaki biri başlattığında, duraklattığında veya ileri sardığında bu herkes için olur. Bir film veya bölüm seçip Oynat'a basmanız yeterli."
+            "value" : "Gruptaki biri başlattığında, duraklattığında veya ileri sardığında bu herkeste aynı anda olur. Bir film veya bölüm seçip Oynat'a basmanız yeterli."
           }
         },
         "uk" : {
@@ -67633,7 +67821,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daha önce kullanıldı"
+            "value" : "Son kullanılan"
           }
         },
         "uk" : {
@@ -69360,7 +69548,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "eşzamanlanıyor"
+            "value" : "senkronize ediliyor"
           }
         },
         "uk" : {
@@ -69737,7 +69925,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üzerinden: %@"
+            "value" : "%@ üzerinden"
           }
         },
         "uk" : {
@@ -70303,7 +70491,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“İçeriği Eşle” kapalı: Otomatik HDR, Dolby Vision ve 24 Hz için Apple TV Ayarlar'da Video ve Ses bölümünden açın."
+            "value" : "“İçeriği Eşle” kapalı: Otomatik HDR, Dolby Vision ve 24 Hz için Apple TV'de Ayarlar'da Video ve Ses bölümünden açın."
           }
         },
         "uk" : {
@@ -70585,7 +70773,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yılda %@, otomatik olarak yenilenir. Apple Hesabınızla Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
+            "value" : "Yılda %@, otomatik olarak yenilenir. Apple Hesabınızla Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV'de Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
           }
         },
         "uk" : {
@@ -71055,7 +71243,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple TV, iPhone, iPad ve Mac için, Aile Paylaşımı ile tüm aileye"
+            "value" : "Apple TV, iPhone, iPad ve Mac için, Aile Paylaşımı ile tüm aile için"
           }
         },
         "uk" : {
