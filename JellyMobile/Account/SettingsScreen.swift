@@ -409,7 +409,11 @@ struct SettingsScreen: View {
 
     private var purchaseFooter: String {
         guard purchases.access == .lifetime else {
-            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch. Gilt auf iPhone, iPad, Mac und Apple TV mit deiner Apple-ID. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements.")
+            #if os(macOS)
+            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch. Gilt auf iPhone, iPad, Mac und Apple TV mit deinem Apple Account. Kündigen: „Abo verwalten“ oder Systemeinstellungen › dein Name › Medien & Käufe › Abonnements.")
+            #else
+            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch. Gilt auf iPhone, iPad, Mac und Apple TV mit deinem Apple Account. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements.")
+            #endif
         }
         guard purchases.subscriptionRenews else { return purchases.lifetimeExplanation }
         return String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es über „Abo verwalten“, damit du nicht doppelt zahlst.")

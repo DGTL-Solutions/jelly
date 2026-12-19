@@ -16519,96 +16519,96 @@
         }
       }
     },
-    "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements." : {
+    "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Profile und Accounts › dein Profil › Abonnements." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vaše roční předplatné stále běží a obnovilo by se. Zrušte ho, abyste neplatili dvakrát: Nastavení Apple TV › Uživatelé a účty › Předplatné."
+            "value" : "Vaše roční předplatné stále běží a obnovilo by se. Zrušte ho, abyste neplatili dvakrát: Nastavení Apple TV › Profily a účty › váš profil › Předplatná."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dit årsabonnement kører stadig og bliver fornyet. Opsig det, så du ikke betaler to gange: Indstillinger på Apple TV › Brugere og konti › Abonnementer."
+            "value" : "Dit årsabonnement kører stadig og bliver fornyet. Opsig det, så du ikke betaler to gange: Indstillinger på Apple TV › Profiler og konti › din profil › Abonnementer."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your annual subscription is still running and would renew. Cancel it so you don’t pay twice: Apple TV Settings › Users and Accounts › Subscriptions."
+            "value" : "Your annual subscription is still running and would renew. Cancel it so you don’t pay twice: Apple TV Settings › Profiles and Accounts › your profile › Subscriptions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu suscripción anual sigue activa y se renovaría. Cancélala para no pagar dos veces: Ajustes del Apple TV › Usuarios y cuentas › Suscripciones."
+            "value" : "Tu suscripción anual sigue activa y se renovaría. Cancélala para no pagar dos veces: Ajustes del Apple TV › Perfiles y cuentas › tu perfil › Suscripciones."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuositilauksesi on yhä voimassa ja uusiutuisi. Peru se, jotta et maksa kahdesti: Apple TV:n Asetukset › Käyttäjät ja tilit › Tilaukset."
+            "value" : "Vuositilauksesi on yhä voimassa ja uusiutuisi. Peru se, jotta et maksa kahdesti: Apple TV:n Asetukset › Profiilit ja tilit › profiilisi › Tilaukset."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton abonnement annuel est toujours en cours et se renouvellerait. Résilie-le pour ne pas payer deux fois : Réglages de l'Apple TV › Utilisateurs et comptes › Abonnements."
+            "value" : "Ton abonnement annuel est toujours en cours et se renouvellerait. Résilie-le pour ne pas payer deux fois : Réglages de l'Apple TV › Profils et comptes › ton profil › Abonnements."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az éves előfizetése még fut, és megújulna. Mondja le, hogy ne fizessen kétszer: Apple TV-beállítások › Felhasználók és fiókok › Előfizetések."
+            "value" : "Az éves előfizetése még fut, és megújulna. Mondja le, hogy ne fizessen kétszer: Apple TV-beállítások › Profilok és fiókok › az Ön profilja › Előfizetések."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo abbonamento annuale è ancora attivo e si rinnoverebbe. Annullalo per non pagare due volte: Impostazioni di Apple TV › Utenti e account › Abbonamenti."
+            "value" : "Il tuo abbonamento annuale è ancora attivo e si rinnoverebbe. Annullalo per non pagare due volte: Impostazioni di Apple TV › Profili e account › il tuo profilo › Abbonamenti."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Årsabonnementet ditt løper fortsatt og vil bli fornyet. Si det opp, så du ikke betaler dobbelt: Innstillinger på Apple TV › Brukere og kontoer › Abonnementer."
+            "value" : "Årsabonnementet ditt løper fortsatt og vil bli fornyet. Si det opp, så du ikke betaler dobbelt: Innstillinger på Apple TV › Profiler og kontoer › profilen din › Abonnementer."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je jaarabonnement loopt nog en zou worden verlengd. Zeg het op, zodat je niet dubbel betaalt: Apple TV-instellingen › Gebruikers en accounts › Abonnementen."
+            "value" : "Je jaarabonnement loopt nog en zou worden verlengd. Zeg het op, zodat je niet dubbel betaalt: Apple TV-instellingen › Profielen en accounts › je profiel › Abonnementen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twoja roczna subskrypcja nadal trwa i zostałaby odnowiona. Anuluj ją, aby nie płacić podwójnie: Ustawienia Apple TV › Użytkownicy i konta › Subskrypcje."
+            "value" : "Twoja roczna subskrypcja nadal trwa i zostałaby odnowiona. Anuluj ją, aby nie płacić podwójnie: Ustawienia Apple TV › Profile i konta › twój profil › Subskrypcje."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A sua assinatura anual continua ativa e seria renovada. Cancele-a para não pagar duas vezes: Ajustes do Apple TV › Usuários e Contas › Assinaturas."
+            "value" : "A sua assinatura anual continua ativa e seria renovada. Cancele-a para não pagar duas vezes: Ajustes do Apple TV › Perfis e Contas › seu perfil › Assinaturas."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Din årsprenumeration är fortfarande aktiv och skulle förnyas. Avsluta den så att du inte betalar två gånger: Inställningar på Apple TV › Användare och konton › Prenumerationer."
+            "value" : "Din årsprenumeration är fortfarande aktiv och skulle förnyas. Avsluta den så att du inte betalar två gånger: Inställningar på Apple TV › Profiler och konton › din profil › Abonnemang."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yıllık aboneliğiniz hâlâ sürüyor ve yenilenecek. İki kez ödememek için iptal edin: Apple TV'de Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
+            "value" : "Yıllık aboneliğiniz hâlâ sürüyor ve yenilenecek. İki kez ödememek için iptal edin: Apple TV'de Ayarlar › Profiller ve Hesaplar › profiliniz › Abonelikler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваша річна підписка ще діє й подовжиться. Скасуйте її, щоб не платити двічі: Параметри Apple TV › Користувачі й облікові записи › Підписки."
+            "value" : "Ваша річна підписка ще діє й подовжиться. Скасуйте її, щоб не платити двічі: Параметри Apple TV › Профілі й облікові записи › ваш профіль › Підписки."
           }
         }
       }
@@ -29843,7 +29843,7 @@
         }
       }
     },
-    "Für automatisches Umschalten auf HDR, Dolby Vision und 24 Hz: Apple-TV-Einstellungen › Video und Audio › Inhalt anpassen › Dynamikbereich und Bildfrequenz aktivieren." : {
+    "Für automatisches Umschalten auf HDR, Dolby Vision und 24 Hz: Apple-TV-Einstellungen › Video und Audio › An Inhalt anpassen › „An Dynamikbereich anpassen“ und „An Bildrate anpassen“ aktivieren." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -29854,7 +29854,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sådan skifter du automatisk til HDR, Dolby Vision og 24 Hz: Gå til Indstillinger på Apple TV › Video og lyd › Tilpas indhold, og slå Tilpas dynamisk område og Tilpas billedfrekvens til."
+            "value" : "Sådan skifter du automatisk til HDR, Dolby Vision og 24 Hz: Gå til Indstillinger på Apple TV › Video og lyd › Match indhold, og slå Match dynamisk område og Match billedfrekvens til."
           }
         },
         "en" : {
@@ -29866,19 +29866,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para cambiar a HDR, Dolby Vision y 24 Hz automáticamente: en Ajustes del Apple TV › Vídeo y audio › Ajustar contenido, activa “Ajustar rango dinámico” y “Ajustar frecuencia de fotogramas”."
+            "value" : "Para cambiar a HDR, Dolby Vision y 24 Hz automáticamente: en Ajustes del Apple TV › Vídeo y audio › Ajustar al contenido, activa “Ajustar al rango dinámico” y “Ajustar a la frecuencia de fotogramas”."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automaattinen vaihto HDR:ään, Dolby Visioniin ja 24 Hz:iin: laita päälle Apple TV:n Asetukset › Video ja ääni › Täsmäytä sisältö › Täsmäytä dynaaminen alue ja Täsmäytä kehysnopeus."
+            "value" : "Automaattinen vaihto HDR:ään, Dolby Visioniin ja 24 Hz:iin: laita päälle Apple TV:n Asetukset › Video ja ääni › Täsmäytä sisältö › Täsmäytä dynaaminen alue ja Täsmäytä kuvataajuus."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour passer automatiquement en HDR, Dolby Vision et 24 Hz : dans Réglages de l'Apple TV › Vidéo et audio › Adapter le contenu, active Adapter la plage dynamique et Adapter la fréquence d'images."
+            "value" : "Pour passer automatiquement en HDR, Dolby Vision et 24 Hz : dans Réglages de l'Apple TV › Vidéo et audio › Adapter au contenu, active Adapter à la plage dynamique et Adapter à la fréquence d’images."
           }
         },
         "hu" : {
@@ -29890,31 +29890,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per passare automaticamente a HDR, Dolby Vision e 24 Hz: in Impostazioni di Apple TV › Video e audio › Adatta contenuto, attiva Adatta gamma dinamica e Adatta frequenza fotogrammi."
+            "value" : "Per passare automaticamente a HDR, Dolby Vision e 24 Hz: in Impostazioni di Apple TV › Video e audio › Adatta ai contenuti, attiva Adatta all’intervallo dinamico e Adatta alla frequenza dei fotogrammi."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slik bytter Apple TV automatisk til HDR, Dolby Vision og 24 Hz: Gå til Innstillinger på Apple TV › Video og lyd › Tilpass innhold, og slå på Tilpass dynamisk område og Tilpass bildefrekvens."
+            "value" : "Slik bytter Apple TV automatisk til HDR, Dolby Vision og 24 Hz: Gå til Innstillinger på Apple TV › Video og lyd › Tilpass til innhold, og slå på Bruk opprinnelig dynamisk område og Bruk opprinnelig bildefrekvens."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Om automatisch over te schakelen op HDR, Dolby Vision en 24 Hz: zet in Apple TV-instellingen › Video en audio › Pas inhoud aan de opties ‘Pas dynamisch bereik aan’ en ‘Pas framesnelheid aan’ aan."
+            "value" : "Om automatisch over te schakelen op HDR, Dolby Vision en 24 Hz: zet in Apple TV-instellingen › Video en audio › Maak content passend de opties ‘Maak dynamisch bereik passend’ en ‘Maak beeldsnelheid passend’ aan."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aby automatycznie przełączać na HDR, Dolby Vision i 24 Hz: w Ustawieniach Apple TV › Wideo i audio › Dopasuj zawartość włącz Dopasuj zakres dynamiczny i Dopasuj liczbę klatek."
+            "value" : "Aby automatycznie przełączać na HDR, Dolby Vision i 24 Hz: w Ustawieniach Apple TV › Wideo i dźwięk › Dopasuj do treści włącz Dopasuj do zakresu tonalnego i Dopasuj do szybkości klatek."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para mudar para HDR, Dolby Vision e 24 Hz automaticamente: em Ajustes do Apple TV › Vídeo e Áudio › Ajustar Conteúdo, ative Ajustar Faixa Dinâmica e Ajustar Taxa de Quadros."
+            "value" : "Para mudar para HDR, Dolby Vision e 24 Hz automaticamente: em Ajustes do Apple TV › Vídeo e Áudio › Corresponder ao Conteúdo, ative Corresponder ao Intervalo Dinâmico e Corresponder à Taxa de Atualização."
           }
         },
         "sv" : {
@@ -29926,13 +29926,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HDR, Dolby Vision ve 24 Hz'e otomatik geçiş için: Apple TV'de Ayarlar › Video ve Ses › İçeriği Eşle bölümünde Dinamik Aralığı Eşle ve Kare Hızını Eşle'yi açın."
+            "value" : "HDR, Dolby Vision ve 24 Hz'e otomatik geçiş için: Apple TV'de Ayarlar › Görüntü ve Ses › İçerikle Eşle bölümünde Dinamik Aralıkla Eşle ve Kare Hızıyla Eşle'yi açın."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Щоб автоматично перемикатися на HDR, Dolby Vision і 24 Гц: у Параметрах Apple TV › Відео і аудіо › Узгоджувати контент увімкніть «Узгоджувати динамічний діапазон» і «Узгоджувати частоту кадрів»."
+            "value" : "Щоб автоматично перемикатися на HDR, Dolby Vision і 24 Гц: у Параметрах Apple TV › Відео і Аудіо › Узгодження зі вмістом увімкніть «Узгодження з динамічним діапазоном» і «Узгодження з частотою кадрів»."
           }
         }
       }
@@ -30031,12 +30031,12 @@
         }
       }
     },
-    "Für diese Apple-ID ist weder ein aktives Abo noch ein Kauf gespeichert." : {
+    "Für diesen Apple Account ist weder ein aktives Abo noch ein Kauf gespeichert." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro toto Apple ID není uložené aktivní předplatné ani nákup."
+            "value" : "Pro tento účet Apple není uložený aktivní předplatné ani nákup."
           }
         },
         "da" : {
@@ -30048,7 +30048,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No active subscription or purchase was found for this Apple ID."
+            "value" : "No active subscription or purchase was found for this Apple Account."
           }
         },
         "es" : {
@@ -30072,7 +30072,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ehhez az Apple ID-hoz nincs mentve aktív előfizetés vagy vásárlás."
+            "value" : "Ehhez az Apple-fiókhoz nincs mentve aktív előfizetés vagy vásárlás."
           }
         },
         "it" : {
@@ -30120,7 +30120,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для цього Apple ID не знайдено ні активної підписки, ні покупки."
+            "value" : "Для цього облікового запису Apple не знайдено ні активної підписки, ні покупки."
           }
         }
       }
@@ -35409,7 +35409,7 @@
         }
       }
     },
-    "Inhalt anpassen" : {
+    "An Inhalt anpassen" : {
       "comment" : "Name of the Apple TV setting Match Content",
       "localizations" : {
         "cs" : {
@@ -35421,7 +35421,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpas indhold"
+            "value" : "Match indhold"
           }
         },
         "en" : {
@@ -35433,7 +35433,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustar contenido"
+            "value" : "Ajustar al contenido"
           }
         },
         "fi" : {
@@ -35445,7 +35445,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adapter le contenu"
+            "value" : "Adapter au contenu"
           }
         },
         "hu" : {
@@ -35457,31 +35457,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adatta contenuto"
+            "value" : "Adatta ai contenuti"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpass innhold"
+            "value" : "Tilpass til innhold"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas inhoud aan"
+            "value" : "Maak content passend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopasuj zawartość"
+            "value" : "Dopasuj do treści"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustar Conteúdo"
+            "value" : "Corresponder ao Conteúdo"
           }
         },
         "sv" : {
@@ -35493,18 +35493,18 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İçeriği Eşle"
+            "value" : "İçerikle Eşle"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Узгоджувати контент"
+            "value" : "Узгодження зі вмістом"
           }
         }
       }
     },
-    "Inhalt anpassen ist aus" : {
+    "„An Inhalt anpassen“ ist aus" : {
       "comment" : "tvOS Match Content setting is off",
       "localizations" : {
         "cs" : {
@@ -35516,7 +35516,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpas indhold er slået fra"
+            "value" : "Match indhold er slået fra"
           }
         },
         "en" : {
@@ -35528,7 +35528,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Ajustar contenido” está desactivado"
+            "value" : "“Ajustar al contenido” está desactivado"
           }
         },
         "fi" : {
@@ -35540,7 +35540,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adapter le contenu est désactivé"
+            "value" : "Adapter au contenu est désactivé"
           }
         },
         "hu" : {
@@ -35552,31 +35552,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adatta contenuto è disattivato"
+            "value" : "Adatta ai contenuti è disattivato"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpass innhold er av"
+            "value" : "Tilpass til innhold er av"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas inhoud aan staat uit"
+            "value" : "Maak content passend staat uit"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopasuj zawartość jest wyłączone"
+            "value" : "Dopasuj do treści jest wyłączone"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustar Conteúdo está desativado"
+            "value" : "Corresponder ao Conteúdo está desativado"
           }
         },
         "sv" : {
@@ -35588,18 +35588,18 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İçeriği Eşle kapalı"
+            "value" : "İçerikle Eşle kapalı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Узгоджувати контент вимкнено"
+            "value" : "Узгодження зі вмістом вимкнено"
           }
         }
       }
     },
-    "Inhalt anpassen: an" : {
+    "An Inhalt anpassen: an" : {
       "comment" : "tvOS setting 'Match Content' (Inhalt anpassen) is on",
       "localizations" : {
         "cs" : {
@@ -35611,7 +35611,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpas indhold: til"
+            "value" : "Match indhold: til"
           }
         },
         "en" : {
@@ -35623,7 +35623,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustar contenido: activado"
+            "value" : "Ajustar al contenido: activado"
           }
         },
         "fi" : {
@@ -35635,7 +35635,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adapter le contenu : activé"
+            "value" : "Adapter au contenu : activé"
           }
         },
         "hu" : {
@@ -35647,31 +35647,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adatta contenuto: attivo"
+            "value" : "Adatta ai contenuti: attivo"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpass innhold: på"
+            "value" : "Tilpass til innhold: på"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas inhoud aan: aan"
+            "value" : "Maak content passend: aan"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopasuj zawartość: wł."
+            "value" : "Dopasuj do treści: wł."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustar Conteúdo: ativado"
+            "value" : "Corresponder ao Conteúdo: ativado"
           }
         },
         "sv" : {
@@ -35683,18 +35683,18 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İçeriği Eşle: açık"
+            "value" : "İçerikle Eşle: açık"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Узгоджувати контент: увімк."
+            "value" : "Узгодження зі вмістом: увімк."
           }
         }
       }
     },
-    "Inhalt anpassen: aus" : {
+    "An Inhalt anpassen: aus" : {
       "comment" : "tvOS setting 'Match Content' (Inhalt anpassen) is off",
       "localizations" : {
         "cs" : {
@@ -35706,7 +35706,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpas indhold: fra"
+            "value" : "Match indhold: fra"
           }
         },
         "en" : {
@@ -35718,7 +35718,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustar contenido: desactivado"
+            "value" : "Ajustar al contenido: desactivado"
           }
         },
         "fi" : {
@@ -35730,7 +35730,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adapter le contenu : désactivé"
+            "value" : "Adapter au contenu : désactivé"
           }
         },
         "hu" : {
@@ -35742,31 +35742,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adatta contenuto: disattivato"
+            "value" : "Adatta ai contenuti: disattivato"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilpass innhold: av"
+            "value" : "Tilpass til innhold: av"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas inhoud aan: uit"
+            "value" : "Maak content passend: uit"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopasuj zawartość: wył."
+            "value" : "Dopasuj do treści: wył."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustar Conteúdo: desativado"
+            "value" : "Corresponder ao Conteúdo: desativado"
           }
         },
         "sv" : {
@@ -35778,13 +35778,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İçeriği Eşle: kapalı"
+            "value" : "İçerikle Eşle: kapalı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Узгоджувати контент: вимк."
+            "value" : "Узгодження зі вмістом: вимк."
           }
         }
       }
@@ -37134,106 +37134,106 @@
         }
       }
     },
-    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf Apple TV, iPhone, iPad und Mac mit dieser Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements." : {
+    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deinen Apple Account; das Abo gilt auf Apple TV, iPhone, iPad und Mac mit diesem Apple Account. Kündigen: Apple-TV-Einstellungen › Profile und Accounts › dein Profil › Abonnements." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roční předplatné Jelly · 1 rok · %@ ročně. Platba proběhne přes vaše Apple ID; předplatné funguje na Apple TV, iPhonu, iPadu a Macu s tímto Apple ID. Zrušení: Nastavení Apple TV › Uživatelé a účty › Předplatné."
+            "value" : "Roční předplatné Jelly · 1 rok · %@ ročně. Platba proběhne přes váš účet Apple; předplatné funguje na Apple TV, iPhonu, iPadu a Macu s tímto účtem Apple. Zrušení: Nastavení Apple TV › Profily a účty › váš profil › Předplatná."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly-årsabonnement · 1 år · %@ om året. Betalingen opkræves via din Apple-konto; abonnementet gælder på Apple TV, iPhone, iPad og Mac med denne Apple-konto. Opsig: Indstillinger på Apple TV › Brugere og konti › Abonnementer."
+            "value" : "Jelly-årsabonnement · 1 år · %@ om året. Betalingen opkræves via din Apple-konto; abonnementet gælder på Apple TV, iPhone, iPad og Mac med denne Apple-konto. Opsig: Indstillinger på Apple TV › Profiler og konti › din profil › Abonnementer."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple ID; the subscription applies to Apple TV, iPhone, iPad, and Mac using this Apple ID. To cancel: Apple TV Settings › Users and Accounts › Subscriptions."
+            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple Account; the subscription applies to Apple TV, iPhone, iPad, and Mac using this Apple Account. To cancel: Apple TV Settings › Profiles and Accounts › your profile › Subscriptions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suscripción anual de Jelly · 1 año · %@ al año. El pago se carga en tu cuenta de Apple; la suscripción es válida en Apple TV, iPhone, iPad y Mac con esta cuenta de Apple. Para cancelar: Ajustes del Apple TV › Usuarios y cuentas › Suscripciones."
+            "value" : "Suscripción anual de Jelly · 1 año · %@ al año. El pago se carga en tu cuenta de Apple; la suscripción es válida en Apple TV, iPhone, iPad y Mac con esta cuenta de Apple. Para cancelar: Ajustes del Apple TV › Perfiles y cuentas › tu perfil › Suscripciones."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly-vuositilaus · 1 vuosi · %@ vuodessa. Maksu veloitetaan Apple-tililtäsi, ja tilaus on voimassa Apple TV:ssä, iPhonessa, iPadissa ja Macissa tällä Apple-tilillä. Peruminen: Apple TV:n Asetukset › Käyttäjät ja tilit › Tilaukset."
+            "value" : "Jelly-vuositilaus · 1 vuosi · %@ vuodessa. Maksu veloitetaan Apple-tililtäsi, ja tilaus on voimassa Apple TV:ssä, iPhonessa, iPadissa ja Macissa tällä Apple-tilillä. Peruminen: Apple TV:n Asetukset › Profiilit ja tilit › profiilisi › Tilaukset."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'Apple TV, l'iPhone, l'iPad et le Mac utilisant ce compte Apple. Pour résilier : Réglages de l'Apple TV › Utilisateurs et comptes › Abonnements."
+            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'Apple TV, l'iPhone, l'iPad et le Mac utilisant ce compte Apple. Pour résilier : Réglages de l'Apple TV › Profils et comptes › ton profil › Abonnements."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly éves előfizetés · 1 év · %@ évente. A fizetés az Apple ID-ján keresztül történik; az előfizetés ezzel az Apple ID-val érvényes Apple TV-n, iPhone-on, iPaden és Macen. Lemondás: Apple TV-beállítások › Felhasználók és fiókok › Előfizetések."
+            "value" : "Jelly éves előfizetés · 1 év · %@ évente. A fizetés az Apple-fiókján keresztül történik; az előfizetés ezzel az Apple-fiókkal érvényes Apple TV-n, iPhone-on, iPaden és Macen. Lemondás: Apple TV-beállítások › Profilok és fiókok › az Ön profilja › Előfizetések."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abbonamento annuale Jelly · 1 anno · %@ all'anno. Il pagamento viene addebitato sul tuo Account Apple; l'abbonamento vale per Apple TV, iPhone, iPad e Mac che usano questo Account Apple. Per annullare: Impostazioni di Apple TV › Utenti e account › Abbonamenti."
+            "value" : "Abbonamento annuale Jelly · 1 anno · %@ all'anno. Il pagamento viene addebitato sul tuo Account Apple; l'abbonamento vale per Apple TV, iPhone, iPad e Mac che usano questo Account Apple. Per annullare: Impostazioni di Apple TV › Profili e account › il tuo profilo › Abbonamenti."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly-årsabonnement · 1 år · %@ per år. Betalingen belastes Apple-kontoen din, og abonnementet gjelder på Apple TV, iPhone, iPad og Mac med denne Apple-kontoen. Si opp: Innstillinger på Apple TV › Brukere og kontoer › Abonnementer."
+            "value" : "Jelly-årsabonnement · 1 år · %@ per år. Betalingen belastes Apple-kontoen din, og abonnementet gjelder på Apple TV, iPhone, iPad og Mac med denne Apple-kontoen. Si opp: Innstillinger på Apple TV › Profiler og kontoer › profilen din › Abonnementer."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly-jaarabonnement · 1 jaar · %@ per jaar. De betaling wordt in rekening gebracht via je Apple Account; het abonnement geldt op Apple TV, iPhone, iPad en Mac met dit Apple Account. Opzeggen: Apple TV-instellingen › Gebruikers en accounts › Abonnementen."
+            "value" : "Jelly-jaarabonnement · 1 jaar · %@ per jaar. De betaling wordt in rekening gebracht via je Apple Account; het abonnement geldt op Apple TV, iPhone, iPad en Mac met dit Apple Account. Opzeggen: Apple TV-instellingen › Profielen en accounts › je profiel › Abonnementen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roczna subskrypcja Jelly · 1 rok · %@ rocznie. Płatność zostanie pobrana z twojego konta Apple; subskrypcja obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z tego konta Apple. Aby anulować: Ustawienia Apple TV › Użytkownicy i konta › Subskrypcje."
+            "value" : "Roczna subskrypcja Jelly · 1 rok · %@ rocznie. Płatność zostanie pobrana z twojego konta Apple; subskrypcja obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z tego konta Apple. Aby anulować: Ustawienia Apple TV › Profile i konta › twój profil › Subskrypcje."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Assinatura Anual do Jelly · 1 ano · %@ por ano. O pagamento é cobrado na sua Conta Apple; a assinatura vale para Apple TV, iPhone, iPad e Mac com esta Conta Apple. Para cancelar: Ajustes do Apple TV › Usuários e Contas › Assinaturas."
+            "value" : "Assinatura Anual do Jelly · 1 ano · %@ por ano. O pagamento é cobrado na sua Conta Apple; a assinatura vale para Apple TV, iPhone, iPad e Mac com esta Conta Apple. Para cancelar: Ajustes do Apple TV › Perfis e Contas › seu perfil › Assinaturas."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly årsprenumeration · 1 år · %@ per år. Betalningen debiteras ditt Apple-konto; prenumerationen gäller för Apple TV, iPhone, iPad och Mac med det här Apple-kontot. Avsluta: Inställningar på Apple TV › Användare och konton › Prenumerationer."
+            "value" : "Jelly årsprenumeration · 1 år · %@ per år. Betalningen debiteras ditt Apple-konto; prenumerationen gäller för Apple TV, iPhone, iPad och Mac med det här Apple-kontot. Avsluta: Inställningar på Apple TV › Profiler och konton › din profil › Abonnemang."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly Yıllık Abonelik · 1 yıl · yılda %@. Ödeme Apple Hesabınızdan alınır. Abonelik bu Apple Hesabını kullanan Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV'de Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
+            "value" : "Jelly Yıllık Abonelik · 1 yıl · yılda %@. Ödeme Apple Hesabınızdan alınır. Abonelik bu Apple Hesabını kullanan Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV'de Ayarlar › Profiller ve Hesaplar › profiliniz › Abonelikler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Річна підписка Jelly · 1 рік · %@ на рік. Оплата стягується з вашого Apple ID; підписка діє на Apple TV, iPhone, iPad і Mac із цим Apple ID. Скасувати: Параметри Apple TV › Користувачі й облікові записи › Підписки."
+            "value" : "Річна підписка Jelly · 1 рік · %@ на рік. Оплата стягується з вашого облікового запису Apple; підписка діє на Apple TV, iPhone, iPad і Mac із цим обліковим записом Apple. Скасувати: Параметри Apple TV › Профілі й облікові записи › ваш профіль › Підписки."
           }
         }
       }
     },
-    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit dieser Apple-ID. Kündigen: Einstellungen › dein Name › Abonnements." : {
+    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deinen Apple Account; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit diesem Apple Account. Kündigen: Einstellungen › dein Name › Abonnements." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roční předplatné Jelly · 1 rok · %@ ročně. Platba proběhne přes vaše Apple ID; předplatné funguje na iPhonu, iPadu, Macu a Apple TV s tímto Apple ID. Zrušení: Nastavení › vaše jméno › Předplatné."
+            "value" : "Roční předplatné Jelly · 1 rok · %@ ročně. Platba proběhne přes váš účet Apple; předplatné funguje na iPhonu, iPadu, Macu a Apple TV s tímto účtem Apple. Zrušení: Nastavení › vaše jméno › Předplatné."
           }
         },
         "da" : {
@@ -37245,7 +37245,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple ID; the subscription applies to iPhone, iPad, Mac, and Apple TV using this Apple ID. To cancel: Settings › your name › Subscriptions."
+            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple Account; the subscription applies to iPhone, iPad, Mac, and Apple TV using this Apple Account. To cancel: Settings › your name › Subscriptions."
           }
         },
         "es" : {
@@ -37269,7 +37269,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly éves előfizetés · 1 év · %@ évente. A fizetés az Apple ID-ján keresztül történik; az előfizetés ezzel az Apple ID-val érvényes iPhone-on, iPaden, Macen és Apple TV-n. Lemondás: Beállítások › [az Ön neve] › Előfizetések."
+            "value" : "Jelly éves előfizetés · 1 év · %@ évente. A fizetés az Apple-fiókján keresztül történik; az előfizetés ezzel az Apple-fiókkal érvényes iPhone-on, iPaden, Macen és Apple TV-n. Lemondás: Beállítások › [az Ön neve] › Előfizetések."
           }
         },
         "it" : {
@@ -37317,7 +37317,101 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Річна підписка Jelly · 1 рік · %@ на рік. Оплата стягується з вашого Apple ID; підписка діє на iPhone, iPad, Mac і Apple TV із цим Apple ID. Скасувати: Параметри › ваше ім’я › Підписки."
+            "value" : "Річна підписка Jelly · 1 рік · %@ на рік. Оплата стягується з вашого облікового запису Apple; підписка діє на iPhone, iPad, Mac і Apple TV із цим обліковим записом Apple. Скасувати: Параметри › ваше ім’я › Підписки."
+          }
+        }
+      }
+    },
+    "Jelly Jahresabo · 1 Jahr · %@ pro Jahr. Bezahlt wird über deinen Apple Account; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit diesem Apple Account. Kündigen: Systemeinstellungen › dein Name › Medien & Käufe › Abonnements." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roční předplatné Jelly · 1 rok · %@ ročně. Platba proběhne přes váš účet Apple; předplatné funguje na iPhonu, iPadu, Macu a Apple TV s tímto účtem Apple. Zrušení: Nastavení systému › vaše jméno › Média a nákupy › Předplatné."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-årsabonnement · 1 år · %@ om året. Betalingen opkræves via din Apple-konto; abonnementet gælder på iPhone, iPad, Mac og Apple TV med denne Apple-konto. Opsig: Systemindstillinger › dit navn › Medier og køb › Abonnementer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly Annual Subscription · 1 year · %@ per year. Payment is charged to your Apple Account; the subscription applies to iPhone, iPad, Mac, and Apple TV using this Apple Account. To cancel: System Settings › your name › Media & Purchases › Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción anual de Jelly · 1 año · %@ al año. El pago se carga en tu cuenta de Apple; la suscripción es válida en iPhone, iPad, Mac y Apple TV con esta cuenta de Apple. Para cancelar: Ajustes del Sistema › tu nombre › Contenido y compras › Suscripciones."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-vuositilaus · 1 vuosi · %@ vuodessa. Maksu veloitetaan Apple-tililtäsi, ja tilaus on voimassa iPhonessa, iPadissa, Macissa ja Apple TV:ssä tällä Apple-tilillä. Peruminen: Järjestelmäasetukset › oma nimesi › Media ja ostot › Tilaukset."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'iPhone, l'iPad, le Mac et l'Apple TV utilisant ce compte Apple. Pour résilier : Réglages Système › ton nom › Contenu multimédia et achats › Abonnements."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly éves előfizetés · 1 év · %@ évente. A fizetés az Apple-fiókján keresztül történik; az előfizetés ezzel az Apple-fiókkal érvényes iPhone-on, iPaden, Macen és Apple TV-n. Lemondás: Rendszerbeállítások › [az Ön neve] › Média és vásárlások › Előfizetések."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbonamento annuale Jelly · 1 anno · %@ all'anno. Il pagamento viene addebitato sul tuo Account Apple; l'abbonamento vale per iPhone, iPad, Mac e Apple TV che usano questo Account Apple. Per annullare: Impostazioni di Sistema › il tuo nome › File multimediali e acquisti › Abbonamenti."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-årsabonnement · 1 år · %@ per år. Betalingen belastes Apple-kontoen din, og abonnementet gjelder på iPhone, iPad, Mac og Apple TV med denne Apple-kontoen. Si opp: Systeminnstillinger › navnet ditt › Medier og kjøp › Abonnementer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly-jaarabonnement · 1 jaar · %@ per jaar. De betaling wordt in rekening gebracht via je Apple Account; het abonnement geldt op iPhone, iPad, Mac en Apple TV met dit Apple Account. Opzeggen: Systeeminstellingen › je naam › Media en aankopen › Abonnementen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roczna subskrypcja Jelly · 1 rok · %@ rocznie. Płatność zostanie pobrana z twojego konta Apple; subskrypcja obejmuje iPhone’a, iPada, Maca i Apple TV korzystające z tego konta Apple. Aby anulować: Ustawienia systemowe › twoje imię i nazwisko › Multimedia i zakupy › Subskrypcje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assinatura Anual do Jelly · 1 ano · %@ por ano. O pagamento é cobrado na sua Conta Apple; a assinatura vale para iPhone, iPad, Mac e Apple TV com esta Conta Apple. Para cancelar: Ajustes › seu nome › Mídia e Compras › Assinaturas."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly årsprenumeration · 1 år · %@ per år. Betalningen debiteras ditt Apple-konto; prenumerationen gäller för iPhone, iPad, Mac och Apple TV med det här Apple-kontot. Avsluta: Systeminställningar › ditt namn › Medier och köp › Prenumerationer."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly Yıllık Abonelik · 1 yıl · yılda %@. Ödeme Apple Hesabınızdan alınır. Abonelik bu Apple Hesabını kullanan iPhone, iPad, Mac ve Apple TV'de geçerlidir. İptal etmek için: Sistem Ayarları › adınız › Ortamlar ve Satın Almalar › Abonelikler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Річна підписка Jelly · 1 рік · %@ на рік. Оплата стягується з вашого облікового запису Apple; підписка діє на iPhone, iPad, Mac і Apple TV із цим обліковим записом Apple. Скасувати: Системні параметри › ваше ім’я › Медіавміст і покупки › Підписки."
           }
         }
       }
@@ -37980,13 +38074,13 @@
         }
       }
     },
-    "Jelly sammelt keine Daten über dich. Es gibt keine Werbung, keine Analyse und kein Tracking, und %@ erhält nichts von dieser App.\n\nJelly verbindet sich nur mit den Servern, die du selbst einrichtest: deinem Jellyfin-Server und, wenn du willst, deinem Jellyseerr. Dorthin gehen deine Anmeldung, was du abspielst, der Wiedergabefortschritt sowie Ton- und Untertitelwahl – damit „Weiterschauen“ auf all deinen Geräten stimmt.\n\nGespeichert werden auf diesem Apple TV nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deine Apple-ID ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter." : {
+    "Jelly sammelt keine Daten über dich. Es gibt keine Werbung, keine Analyse und kein Tracking, und %@ erhält nichts von dieser App.\n\nJelly verbindet sich nur mit den Servern, die du selbst einrichtest: deinem Jellyfin-Server und, wenn du willst, deinem Jellyseerr. Dorthin gehen deine Anmeldung, was du abspielst, der Wiedergabefortschritt sowie Ton- und Untertitelwahl – damit „Weiterschauen“ auf all deinen Geräten stimmt.\n\nGespeichert werden auf diesem Apple TV nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deinen Apple Account ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter." : {
       "comment" : "Privacy notice, part 1 of 3. %@ is the publisher. Keep the blank lines between paragraphs.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ fungovalo na všech vašich zařízeních.\n\nNa této Apple TV se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes vaše Apple ID; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
+            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ fungovalo na všech vašich zařízeních.\n\nNa této Apple TV se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes váš účet Apple; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
           }
         },
         "da" : {
@@ -37998,7 +38092,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly doesn't collect any data about you. There are no ads, no analytics, and no tracking, and %@ receives nothing from this app.\n\nJelly connects only to the servers you set up yourself: your Jellyfin server and, if you like, your Jellyseerr. Your sign-in, what you play, your playback progress, and your audio and subtitle choices are sent there—so that “Continue Watching” stays in sync across all your devices.\n\nThe only things stored on this Apple TV are your servers' session keys (in the keychain) and your settings. Jelly doesn't store passwords. Subscriptions are handled by Apple through your Apple ID; Jelly checks your subscription status only on this device and doesn't share any of it."
+            "value" : "Jelly doesn't collect any data about you. There are no ads, no analytics, and no tracking, and %@ receives nothing from this app.\n\nJelly connects only to the servers you set up yourself: your Jellyfin server and, if you like, your Jellyseerr. Your sign-in, what you play, your playback progress, and your audio and subtitle choices are sent there—so that “Continue Watching” stays in sync across all your devices.\n\nThe only things stored on this Apple TV are your servers' session keys (in the keychain) and your settings. Jelly doesn't store passwords. Subscriptions are handled by Apple through your Apple Account; Jelly checks your subscription status only on this device and doesn't share any of it."
           }
         },
         "es" : {
@@ -38022,7 +38116,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Jelly nem gyűjt Önről adatokat. Nincs reklám, elemzés és követés, és %@ semmit sem kap ebből az appból.\n\nA Jelly csak azokhoz a szerverekhez csatlakozik, amelyeket Ön állít be: a Jellyfin-szerveréhez és, ha szeretné, a Jellyseerr-szerveréhez. Ide kerül a bejelentkezése, az, hogy mit játszik le, a lejátszás állása, valamint a hang- és feliratválasztás, hogy a „Nézés folytatása” minden eszközén pontos legyen.\n\nEzen az Apple TV-n csak a szerverek munkamenetkulcsai (a kulcskarikában) és a beállításai tárolódnak. Jelszavakat a Jelly nem tárol. Az előfizetést az Apple kezeli az Apple ID-ján keresztül; a Jelly az előfizetés állapotát csak ezen az eszközön ellenőrzi, és semmit sem ad tovább belőle."
+            "value" : "A Jelly nem gyűjt Önről adatokat. Nincs reklám, elemzés és követés, és %@ semmit sem kap ebből az appból.\n\nA Jelly csak azokhoz a szerverekhez csatlakozik, amelyeket Ön állít be: a Jellyfin-szerveréhez és, ha szeretné, a Jellyseerr-szerveréhez. Ide kerül a bejelentkezése, az, hogy mit játszik le, a lejátszás állása, valamint a hang- és feliratválasztás, hogy a „Nézés folytatása” minden eszközén pontos legyen.\n\nEzen az Apple TV-n csak a szerverek munkamenetkulcsai (a kulcskarikában) és a beállításai tárolódnak. Jelszavakat a Jelly nem tárol. Az előfizetést az Apple kezeli az Apple-fiókján keresztül; a Jelly az előfizetés állapotát csak ezen az eszközön ellenőrzi, és semmit sem ad tovább belőle."
           }
         },
         "it" : {
@@ -38070,18 +38164,18 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly не збирає жодних даних про вас. Тут немає реклами, аналітики й відстеження, і %@ нічого не отримує від цієї програми.\n\nJelly з’єднується лише із серверами, які ви налаштовуєте самі: вашим сервером Jellyfin і, за бажання, вашим Jellyseerr. Туди надсилаються ваші дані входу, що ви відтворюєте, прогрес перегляду й вибір аудіодоріжки та субтитрів, щоб «Продовжити перегляд» збігалося на всіх ваших пристроях.\n\nНа цьому Apple TV зберігаються лише ключі сеансів ваших серверів (у Зв’язці ключів) і ваші налаштування. Паролі Jelly не зберігає. Підписку обробляє Apple через ваш Apple ID; Jelly перевіряє стан підписки лише на цьому пристрої й нікому нічого з цього не передає."
+            "value" : "Jelly не збирає жодних даних про вас. Тут немає реклами, аналітики й відстеження, і %@ нічого не отримує від цієї програми.\n\nJelly з’єднується лише із серверами, які ви налаштовуєте самі: вашим сервером Jellyfin і, за бажання, вашим Jellyseerr. Туди надсилаються ваші дані входу, що ви відтворюєте, прогрес перегляду й вибір аудіодоріжки та субтитрів, щоб «Продовжити перегляд» збігалося на всіх ваших пристроях.\n\nНа цьому Apple TV зберігаються лише ключі сеансів ваших серверів (у Зв’язці ключів) і ваші налаштування. Паролі Jelly не зберігає. Підписку обробляє Apple через ваш обліковий запис Apple; Jelly перевіряє стан підписки лише на цьому пристрої й нікому нічого з цього не передає."
           }
         }
       }
     },
-    "Jelly sammelt keine Daten über dich. Es gibt keine Werbung, keine Analyse und kein Tracking, und %@ erhält nichts von dieser App.\n\nJelly verbindet sich nur mit den Servern, die du selbst einrichtest: deinem Jellyfin-Server und, wenn du willst, deinem Jellyseerr. Dorthin gehen deine Anmeldung, was du abspielst, der Wiedergabefortschritt sowie Ton- und Untertitelwahl – damit „Weiterschauen“ auf all deinen Geräten stimmt.\n\nGespeichert werden auf diesem Gerät nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deine Apple-ID ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter." : {
+    "Jelly sammelt keine Daten über dich. Es gibt keine Werbung, keine Analyse und kein Tracking, und %@ erhält nichts von dieser App.\n\nJelly verbindet sich nur mit den Servern, die du selbst einrichtest: deinem Jellyfin-Server und, wenn du willst, deinem Jellyseerr. Dorthin gehen deine Anmeldung, was du abspielst, der Wiedergabefortschritt sowie Ton- und Untertitelwahl – damit „Weiterschauen“ auf all deinen Geräten stimmt.\n\nGespeichert werden auf diesem Gerät nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deinen Apple Account ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter." : {
       "comment" : "Privacy notice on iPhone/iPad, part 1 of 3. %@ is the publisher. Keep the blank lines between paragraphs.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ fungovalo na všech vašich zařízeních.\n\nNa tomto zařízení se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes vaše Apple ID; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
+            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ fungovalo na všech vašich zařízeních.\n\nNa tomto zařízení se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes váš účet Apple; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
           }
         },
         "da" : {
@@ -38093,7 +38187,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly doesn't collect any data about you. There are no ads, no analytics, and no tracking, and %@ receives nothing from this app.\n\nJelly connects only to the servers you set up yourself: your Jellyfin server and, if you like, your Jellyseerr. Your sign-in, what you play, your playback progress, and your audio and subtitle choices are sent there—so that “Continue Watching” stays in sync across all your devices.\n\nThe only things stored on this device are your servers' session keys (in the keychain) and your settings. Jelly doesn't store passwords. Subscriptions are handled by Apple through your Apple ID; Jelly checks your subscription status only on this device and doesn't share any of it."
+            "value" : "Jelly doesn't collect any data about you. There are no ads, no analytics, and no tracking, and %@ receives nothing from this app.\n\nJelly connects only to the servers you set up yourself: your Jellyfin server and, if you like, your Jellyseerr. Your sign-in, what you play, your playback progress, and your audio and subtitle choices are sent there—so that “Continue Watching” stays in sync across all your devices.\n\nThe only things stored on this device are your servers' session keys (in the keychain) and your settings. Jelly doesn't store passwords. Subscriptions are handled by Apple through your Apple Account; Jelly checks your subscription status only on this device and doesn't share any of it."
           }
         },
         "es" : {
@@ -38117,7 +38211,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Jelly nem gyűjt Önről adatokat. Nincs reklám, elemzés és követés, és %@ semmit sem kap ebből az appból.\n\nA Jelly csak azokhoz a szerverekhez csatlakozik, amelyeket Ön állít be: a Jellyfin-szerveréhez és, ha szeretné, a Jellyseerr-szerveréhez. Ide kerül a bejelentkezése, az, hogy mit játszik le, a lejátszás állása, valamint a hang- és feliratválasztás, hogy a „Nézés folytatása” minden eszközén pontos legyen.\n\nEzen az eszközön csak a szerverek munkamenetkulcsai (a kulcskarikában) és a beállításai tárolódnak. Jelszavakat a Jelly nem tárol. Az előfizetést az Apple kezeli az Apple ID-ján keresztül; a Jelly az előfizetés állapotát csak ezen az eszközön ellenőrzi, és semmit sem ad tovább belőle."
+            "value" : "A Jelly nem gyűjt Önről adatokat. Nincs reklám, elemzés és követés, és %@ semmit sem kap ebből az appból.\n\nA Jelly csak azokhoz a szerverekhez csatlakozik, amelyeket Ön állít be: a Jellyfin-szerveréhez és, ha szeretné, a Jellyseerr-szerveréhez. Ide kerül a bejelentkezése, az, hogy mit játszik le, a lejátszás állása, valamint a hang- és feliratválasztás, hogy a „Nézés folytatása” minden eszközén pontos legyen.\n\nEzen az eszközön csak a szerverek munkamenetkulcsai (a kulcskarikában) és a beállításai tárolódnak. Jelszavakat a Jelly nem tárol. Az előfizetést az Apple kezeli az Apple-fiókján keresztül; a Jelly az előfizetés állapotát csak ezen az eszközön ellenőrzi, és semmit sem ad tovább belőle."
           }
         },
         "it" : {
@@ -38165,7 +38259,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly не збирає жодних даних про вас. Тут немає реклами, аналітики й відстеження, і %@ нічого не отримує від цієї програми.\n\nJelly з’єднується лише із серверами, які ви налаштовуєте самі: вашим сервером Jellyfin і, за бажання, вашим Jellyseerr. Туди надсилаються ваші дані входу, що ви відтворюєте, прогрес перегляду й вибір аудіодоріжки та субтитрів, щоб «Продовжити перегляд» збігалося на всіх ваших пристроях.\n\nНа цьому пристрої зберігаються лише ключі сеансів ваших серверів (у Зв’язці ключів) і ваші налаштування. Паролі Jelly не зберігає. Підписку обробляє Apple через ваш Apple ID; Jelly перевіряє стан підписки лише на цьому пристрої й нікому нічого з цього не передає."
+            "value" : "Jelly не збирає жодних даних про вас. Тут немає реклами, аналітики й відстеження, і %@ нічого не отримує від цієї програми.\n\nJelly з’єднується лише із серверами, які ви налаштовуєте самі: вашим сервером Jellyfin і, за бажання, вашим Jellyseerr. Туди надсилаються ваші дані входу, що ви відтворюєте, прогрес перегляду й вибір аудіодоріжки та субтитрів, щоб «Продовжити перегляд» збігалося на всіх ваших пристроях.\n\nНа цьому пристрої зберігаються лише ключі сеансів ваших серверів (у Зв’язці ключів) і ваші налаштування. Паролі Jelly не зберігає. Підписку обробляє Apple через ваш обліковий запис Apple; Jelly перевіряє стан підписки лише на цьому пристрої й нікому нічого з цього не передає."
           }
         }
       }
@@ -70431,7 +70525,7 @@
         }
       }
     },
-    "„Inhalt anpassen“ ist aus: Für automatisches HDR, Dolby Vision und 24 Hz in den Apple-TV-Einstellungen unter Video und Audio aktivieren." : {
+    "„An Inhalt anpassen“ ist aus: Für automatisches HDR, Dolby Vision und 24 Hz in den Apple-TV-Einstellungen unter Video und Audio aktivieren." : {
       "comment" : "Refers to the tvOS setting 'Match Content' in Settings › Video and Audio",
       "localizations" : {
         "cs" : {
@@ -70443,7 +70537,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Tilpas indhold” er slået fra: Slå det til i Indstillinger på Apple TV under Video og lyd for at få automatisk HDR, Dolby Vision og 24 Hz."
+            "value" : "“Match indhold” er slået fra: Slå det til i Indstillinger på Apple TV under Video og lyd for at få automatisk HDR, Dolby Vision og 24 Hz."
           }
         },
         "en" : {
@@ -70455,7 +70549,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Ajustar contenido” está desactivado: para HDR, Dolby Vision y 24 Hz automáticos, actívalo en Ajustes del Apple TV, en Vídeo y audio."
+            "value" : "“Ajustar al contenido” está desactivado: para HDR, Dolby Vision y 24 Hz automáticos, actívalo en Ajustes del Apple TV, en Vídeo y audio."
           }
         },
         "fi" : {
@@ -70467,7 +70561,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Adapter le contenu » est désactivé : pour activer automatiquement HDR, Dolby Vision et 24 Hz, active-le dans les Réglages de l'Apple TV sous Vidéo et audio."
+            "value" : "« Adapter au contenu » est désactivé : pour activer automatiquement HDR, Dolby Vision et 24 Hz, active-le dans les Réglages de l'Apple TV sous Vidéo et audio."
           }
         },
         "hu" : {
@@ -70479,31 +70573,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Adatta contenuto» è disattivato: per HDR, Dolby Vision e 24 Hz automatici, attivalo nelle Impostazioni di Apple TV in Video e audio."
+            "value" : "«Adatta ai contenuti» è disattivato: per HDR, Dolby Vision e 24 Hz automatici, attivalo nelle Impostazioni di Apple TV in Video e audio."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Tilpass innhold» er av: Slå det på i innstillingene på Apple TV under Video og lyd for automatisk HDR, Dolby Vision og 24 Hz."
+            "value" : "«Tilpass til innhold» er av: Slå det på i innstillingene på Apple TV under Video og lyd for automatisk HDR, Dolby Vision og 24 Hz."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘Pas inhoud aan’ staat uit: zet het aan in de Apple TV-instellingen onder Video en audio voor automatisch HDR, Dolby Vision en 24 Hz."
+            "value" : "‘Maak content passend’ staat uit: zet het aan in de Apple TV-instellingen onder Video en audio voor automatisch HDR, Dolby Vision en 24 Hz."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funkcja „Dopasuj zawartość” jest wyłączona: aby korzystać z automatycznego HDR, Dolby Vision i 24 Hz, włącz ją w Ustawieniach Apple TV w sekcji Wideo i audio."
+            "value" : "Funkcja „Dopasuj do treści” jest wyłączona: aby korzystać z automatycznego HDR, Dolby Vision i 24 Hz, włącz ją w Ustawieniach Apple TV w sekcji Wideo i dźwięk."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Ajustar Conteúdo” está desativado: para HDR, Dolby Vision e 24 Hz automáticos, ative-o nos Ajustes do Apple TV, em Vídeo e Áudio."
+            "value" : "“Corresponder ao Conteúdo” está desativado: para HDR, Dolby Vision e 24 Hz automáticos, ative-o nos Ajustes do Apple TV, em Vídeo e Áudio."
           }
         },
         "sv" : {
@@ -70515,13 +70609,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“İçeriği Eşle” kapalı: Otomatik HDR, Dolby Vision ve 24 Hz için Apple TV'de Ayarlar'da Video ve Ses bölümünden açın."
+            "value" : "“İçerikle Eşle” kapalı: Otomatik HDR, Dolby Vision ve 24 Hz için Apple TV'de Ayarlar'da Görüntü ve Ses bölümünden açın."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Узгоджувати контент» вимкнено: для автоматичного HDR, Dolby Vision і 24 Гц увімкніть цей параметр у Параметрах Apple TV у розділі «Відео і аудіо»."
+            "value" : "«Узгодження зі вмістом» вимкнено: для автоматичного HDR, Dolby Vision і 24 Гц увімкніть цей параметр у Параметрах Apple TV у розділі «Відео і Аудіо»."
           }
         }
       }
@@ -70714,106 +70808,106 @@
         }
       }
     },
-    "%@ pro Jahr, verlängert sich automatisch. Gilt auf Apple TV, iPhone, iPad und Mac mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements." : {
+    "%@ pro Jahr, verlängert sich automatisch. Gilt auf Apple TV, iPhone, iPad und Mac mit deinem Apple Account. Kündigen: Apple-TV-Einstellungen › Profile und Accounts › dein Profil › Abonnements." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ročně, automaticky se obnovuje. Platí na Apple TV, iPhonu, iPadu a Macu s vaším Apple ID. Zrušení: Nastavení Apple TV › Uživatelé a účty › Předplatné."
+            "value" : "%@ ročně, automaticky se obnovuje. Platí na Apple TV, iPhonu, iPadu a Macu s vaším účtem Apple. Zrušení: Nastavení Apple TV › Profily a účty › váš profil › Předplatná."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ om året, fornyes automatisk. Gælder på Apple TV, iPhone, iPad og Mac med din Apple-konto. Opsig: Indstillinger på Apple TV › Brugere og konti › Abonnementer."
+            "value" : "%@ om året, fornyes automatisk. Gælder på Apple TV, iPhone, iPad og Mac med din Apple-konto. Opsig: Indstillinger på Apple TV › Profiler og konti › din profil › Abonnementer."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ per year, renews automatically. Applies to Apple TV, iPhone, iPad, and Mac using your Apple ID. To cancel: Apple TV Settings › Users and Accounts › Subscriptions."
+            "value" : "%@ per year, renews automatically. Applies to Apple TV, iPhone, iPad, and Mac using your Apple Account. To cancel: Apple TV Settings › Profiles and Accounts › your profile › Subscriptions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ al año, con renovación automática; válida en Apple TV, iPhone, iPad y Mac con tu cuenta de Apple. Para cancelar: Ajustes del Apple TV › Usuarios y cuentas › Suscripciones."
+            "value" : "%@ al año, con renovación automática; válida en Apple TV, iPhone, iPad y Mac con tu cuenta de Apple. Para cancelar: Ajustes del Apple TV › Perfiles y cuentas › tu perfil › Suscripciones."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ vuodessa, uusiutuu automaattisesti. Voimassa Apple TV:ssä, iPhonessa, iPadissa ja Macissa Apple-tililläsi. Peruminen: Apple TV:n Asetukset › Käyttäjät ja tilit › Tilaukset."
+            "value" : "%@ vuodessa, uusiutuu automaattisesti. Voimassa Apple TV:ssä, iPhonessa, iPadissa ja Macissa Apple-tililläsi. Peruminen: Apple TV:n Asetukset › Profiilit ja tilit › profiilisi › Tilaukset."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ par an, renouvellement automatique. Valable sur Apple TV, iPhone, iPad et Mac avec ton compte Apple. Pour résilier : Réglages de l'Apple TV › Utilisateurs et comptes › Abonnements."
+            "value" : "%@ par an, renouvellement automatique. Valable sur Apple TV, iPhone, iPad et Mac avec ton compte Apple. Pour résilier : Réglages de l'Apple TV › Profils et comptes › ton profil › Abonnements."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ évente, automatikusan megújul. Az Apple ID-jával érvényes Apple TV-n, iPhone-on, iPaden és Macen. Lemondás: Apple TV-beállítások › Felhasználók és fiókok › Előfizetések."
+            "value" : "%@ évente, automatikusan megújul. Az Apple-fiókjával érvényes Apple TV-n, iPhone-on, iPaden és Macen. Lemondás: Apple TV-beállítások › Profilok és fiókok › az Ön profilja › Előfizetések."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ all'anno, rinnovo automatico: vale su Apple TV, iPhone, iPad e Mac con il tuo Account Apple. Per annullare: Impostazioni di Apple TV › Utenti e account › Abbonamenti."
+            "value" : "%@ all'anno, rinnovo automatico: vale su Apple TV, iPhone, iPad e Mac con il tuo Account Apple. Per annullare: Impostazioni di Apple TV › Profili e account › il tuo profilo › Abbonamenti."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ per år, fornyes automatisk. Gjelder på Apple TV, iPhone, iPad og Mac med Apple-kontoen din. Si opp: Innstillinger på Apple TV › Brukere og kontoer › Abonnementer."
+            "value" : "%@ per år, fornyes automatisk. Gjelder på Apple TV, iPhone, iPad og Mac med Apple-kontoen din. Si opp: Innstillinger på Apple TV › Profiler og kontoer › profilen din › Abonnementer."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ per jaar, wordt automatisch verlengd. Geldt op Apple TV, iPhone, iPad en Mac met je Apple Account. Opzeggen: Apple TV-instellingen › Gebruikers en accounts › Abonnementen."
+            "value" : "%@ per jaar, wordt automatisch verlengd. Geldt op Apple TV, iPhone, iPad en Mac met je Apple Account. Opzeggen: Apple TV-instellingen › Profielen en accounts › je profiel › Abonnementen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ rocznie, odnawia się automatycznie. Obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z twojego konta Apple. Aby anulować: Ustawienia Apple TV › Użytkownicy i konta › Subskrypcje."
+            "value" : "%@ rocznie, odnawia się automatycznie. Obejmuje Apple TV, iPhone’a, iPada i Maca korzystające z twojego konta Apple. Aby anulować: Ustawienia Apple TV › Profile i konta › twój profil › Subskrypcje."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ por ano, renovação automática. Vale para Apple TV, iPhone, iPad e Mac com a sua Conta Apple. Para cancelar: Ajustes do Apple TV › Usuários e Contas › Assinaturas."
+            "value" : "%@ por ano, renovação automática. Vale para Apple TV, iPhone, iPad e Mac com a sua Conta Apple. Para cancelar: Ajustes do Apple TV › Perfis e Contas › seu perfil › Assinaturas."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ per år, förnyas automatiskt. Gäller för Apple TV, iPhone, iPad och Mac med ditt Apple-konto. Avsluta: Inställningar på Apple TV › Användare och konton › Prenumerationer."
+            "value" : "%@ per år, förnyas automatiskt. Gäller för Apple TV, iPhone, iPad och Mac med ditt Apple-konto. Avsluta: Inställningar på Apple TV › Profiler och konton › din profil › Abonnemang."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yılda %@, otomatik olarak yenilenir. Apple Hesabınızla Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV'de Ayarlar › Kullanıcılar ve Hesaplar › Abonelikler."
+            "value" : "Yılda %@, otomatik olarak yenilenir. Apple Hesabınızla Apple TV, iPhone, iPad ve Mac'te geçerlidir. İptal etmek için: Apple TV'de Ayarlar › Profiller ve Hesaplar › profiliniz › Abonelikler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ на рік, подовжується автоматично. Діє на Apple TV, iPhone, iPad і Mac із вашим Apple ID. Скасувати: Параметри Apple TV › Користувачі й облікові записи › Підписки."
+            "value" : "%@ на рік, подовжується автоматично. Діє на Apple TV, iPhone, iPad і Mac із вашим обліковим записом Apple. Скасувати: Параметри Apple TV › Профілі й облікові записи › ваш профіль › Підписки."
           }
         }
       }
     },
-    "%@ pro Jahr, verlängert sich automatisch. Gilt auf iPhone, iPad, Mac und Apple TV mit deiner Apple-ID. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements." : {
+    "%@ pro Jahr, verlängert sich automatisch. Gilt auf iPhone, iPad, Mac und Apple TV mit deinem Apple Account. Kündigen: „Abo verwalten“ oder Einstellungen › dein Name › Abonnements." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ročně, automaticky se obnovuje. Platí na iPhonu, iPadu, Macu a Apple TV s vaším Apple ID. Zrušení: „Spravovat předplatné“ nebo Nastavení › vaše jméno › Předplatné."
+            "value" : "%@ ročně, automaticky se obnovuje. Platí na iPhonu, iPadu, Macu a Apple TV s vaším účtem Apple. Zrušení: „Spravovat předplatné“ nebo Nastavení › vaše jméno › Předplatné."
           }
         },
         "da" : {
@@ -70825,7 +70919,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ per year, renews automatically. Applies to iPhone, iPad, Mac, and Apple TV using your Apple ID. To cancel: “Manage Subscription” or Settings › your name › Subscriptions."
+            "value" : "%@ per year, renews automatically. Applies to iPhone, iPad, Mac, and Apple TV using your Apple Account. To cancel: “Manage Subscription” or Settings › your name › Subscriptions."
           }
         },
         "es" : {
@@ -70849,7 +70943,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ évente, automatikusan megújul. Az Apple ID-jával érvényes iPhone-on, iPaden, Macen és Apple TV-n. Lemondás: „Előfizetés kezelése” vagy Beállítások › [az Ön neve] › Előfizetések."
+            "value" : "%@ évente, automatikusan megújul. Az Apple-fiókjával érvényes iPhone-on, iPaden, Macen és Apple TV-n. Lemondás: „Előfizetés kezelése” vagy Beállítások › [az Ön neve] › Előfizetések."
           }
         },
         "it" : {
@@ -70897,7 +70991,101 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ на рік, подовжується автоматично. Діє на iPhone, iPad, Mac і Apple TV із вашим Apple ID. Скасувати: «Керувати підпискою» або Параметри › ваше ім’я › Підписки."
+            "value" : "%@ на рік, подовжується автоматично. Діє на iPhone, iPad, Mac і Apple TV із вашим обліковим записом Apple. Скасувати: «Керувати підпискою» або Параметри › ваше ім’я › Підписки."
+          }
+        }
+      }
+    },
+    "%@ pro Jahr, verlängert sich automatisch. Gilt auf iPhone, iPad, Mac und Apple TV mit deinem Apple Account. Kündigen: „Abo verwalten“ oder Systemeinstellungen › dein Name › Medien & Käufe › Abonnements." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ročně, automaticky se obnovuje. Platí na iPhonu, iPadu, Macu a Apple TV s vaším účtem Apple. Zrušení: „Spravovat předplatné“ nebo Nastavení systému › vaše jméno › Média a nákupy › Předplatné."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ om året, fornyes automatisk. Gælder på iPhone, iPad, Mac og Apple TV med din Apple-konto. Opsig: “Administrer abonnement” eller Systemindstillinger › dit navn › Medier og køb › Abonnementer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per year, renews automatically. Applies to iPhone, iPad, Mac, and Apple TV using your Apple Account. To cancel: “Manage Subscription” or System Settings › your name › Media & Purchases › Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al año, con renovación automática; válida en iPhone, iPad, Mac y Apple TV con tu cuenta de Apple. Para cancelar: “Gestionar suscripción” o Ajustes del Sistema › tu nombre › Contenido y compras › Suscripciones."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vuodessa, uusiutuu automaattisesti. Voimassa iPhonessa, iPadissa, Macissa ja Apple TV:ssä Apple-tililläsi. Peruminen: ”Hallitse tilausta” tai Järjestelmäasetukset › oma nimesi › Media ja ostot › Tilaukset."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par an, renouvellement automatique. Valable sur iPhone, iPad, Mac et Apple TV avec ton compte Apple. Pour résilier : « Gérer l'abonnement » ou Réglages Système › ton nom › Contenu multimédia et achats › Abonnements."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ évente, automatikusan megújul. Az Apple-fiókjával érvényes iPhone-on, iPaden, Macen és Apple TV-n. Lemondás: „Előfizetés kezelése” vagy Rendszerbeállítások › [az Ön neve] › Média és vásárlások › Előfizetések."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ all'anno, rinnovo automatico: vale su iPhone, iPad, Mac e Apple TV con il tuo Account Apple. Per annullare: «Gestisci abbonamento» oppure Impostazioni di Sistema › il tuo nome › File multimediali e acquisti › Abbonamenti."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per år, fornyes automatisk. Gjelder på iPhone, iPad, Mac og Apple TV med Apple-kontoen din. Si opp: «Administrer abonnement» eller Systeminnstillinger › navnet ditt › Medier og kjøp › Abonnementer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per jaar, wordt automatisch verlengd. Geldt op iPhone, iPad, Mac en Apple TV met je Apple Account. Opzeggen: ‘Beheer abonnement’ of Systeeminstellingen › je naam › Media en aankopen › Abonnementen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rocznie, odnawia się automatycznie. Obejmuje iPhone’a, iPada, Maca i Apple TV korzystające z twojego konta Apple. Aby anulować: „Zarządzaj subskrypcją” lub Ustawienia systemowe › twoje imię i nazwisko › Multimedia i zakupy › Subskrypcje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por ano, renovação automática. Vale para iPhone, iPad, Mac e Apple TV com a sua Conta Apple. Para cancelar: “Gerenciar assinatura” ou Ajustes › seu nome › Mídia e Compras › Assinaturas."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per år, förnyas automatiskt. Gäller för iPhone, iPad, Mac och Apple TV med ditt Apple-konto. Avsluta: ”Hantera prenumeration” eller Systeminställningar › ditt namn › Medier och köp › Prenumerationer."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yılda %@, otomatik olarak yenilenir. Apple Hesabınızla iPhone, iPad, Mac ve Apple TV'de geçerlidir. İptal etmek için: “Aboneliği Yönet” veya Sistem Ayarları › adınız › Ortamlar ve Satın Almalar › Abonelikler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ на рік, подовжується автоматично. Діє на iPhone, iPad, Mac і Apple TV із вашим обліковим записом Apple. Скасувати: «Керувати підпискою» або Системні параметри › ваше ім’я › Медіавміст і покупки › Підписки."
           }
         }
       }

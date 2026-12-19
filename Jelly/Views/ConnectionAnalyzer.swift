@@ -304,7 +304,7 @@ final class ConnectionAnalyzer: ObservableObject {
         }
         if !report.matchingEnabled {
             report.tips.append(Tip(icon: "tv",
-                                   text: String(localized: "„Inhalt anpassen“ ist aus: Für automatisches HDR, Dolby Vision und 24 Hz in den Apple-TV-Einstellungen unter Video und Audio aktivieren.",
+                                   text: String(localized: "„An Inhalt anpassen“ ist aus: Für automatisches HDR, Dolby Vision und 24 Hz in den Apple-TV-Einstellungen unter Video und Audio aktivieren.",
                                                            comment: "Refers to the tvOS setting 'Match Content' in Settings › Video and Audio")))
         }
     }

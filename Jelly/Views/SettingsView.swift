@@ -180,8 +180,8 @@ private struct PlaybackSettingsPage: View {
             HomeScenesSettings()
             SettingsSection(String(localized: "Bild & Ton"), footer: display.matchingEnabled
                             ? String(localized: "Das Apple TV schaltet für jeden Film automatisch auf Dolby Vision, HDR10 oder SDR und die passende Bildfrequenz um.")
-                            : String(localized: "Für automatisches Umschalten auf HDR, Dolby Vision und 24 Hz: Apple-TV-Einstellungen › Video und Audio › Inhalt anpassen › Dynamikbereich und Bildfrequenz aktivieren.")) {
-                SettingsInfo(String(localized: "Inhalt anpassen", comment: "Name of the Apple TV setting Match Content"),
+                            : String(localized: "Für automatisches Umschalten auf HDR, Dolby Vision und 24 Hz: Apple-TV-Einstellungen › Video und Audio › An Inhalt anpassen › „An Dynamikbereich anpassen“ und „An Bildrate anpassen“ aktivieren.")) {
+                SettingsInfo(String(localized: "An Inhalt anpassen", comment: "Name of the Apple TV setting Match Content"),
                              value: display.matchingEnabled ? String(localized: "Aktiv") : String(localized: "Aus", comment: "Off"))
                 SettingsInfo(String(localized: "HDR-Formate des Fernsehers"),
                              value: display.hdrFormats.isEmpty
@@ -318,10 +318,10 @@ private struct PurchaseSettingsPage: View {
 
     private var footer: String {
         guard purchases.access == .lifetime else {
-            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch. Gilt auf Apple TV, iPhone, iPad und Mac mit deiner Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+            return String(localized: "\(purchases.price) pro Jahr, verlängert sich automatisch. Gilt auf Apple TV, iPhone, iPad und Mac mit deinem Apple Account. Kündigen: Apple-TV-Einstellungen › Profile und Accounts › dein Profil › Abonnements.")
         }
         guard purchases.subscriptionRenews else { return purchases.lifetimeExplanation }
-        return String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+        return String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Profile und Accounts › dein Profil › Abonnements.")
     }
 
     static func status(_ access: Access) -> String {

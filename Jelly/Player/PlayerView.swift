@@ -767,7 +767,7 @@ struct PlaybackInfoColumn: View {
                 row(String(localized: "Warum", comment: "Info panel label: reason for the playback pipeline"), player.plan?.reason)
                 row(String(localized: "Bildschirm", comment: "Info panel label: TV display"),
                     display.matchingEnabled ? String(localized: "Passt sich dem Inhalt an", comment: "tvOS Match Content is on")
-                        : String(localized: "Inhalt anpassen ist aus", comment: "tvOS Match Content setting is off"))
+                        : String(localized: "„An Inhalt anpassen“ ist aus", comment: "tvOS Match Content setting is off"))
             }
         }
         .onAppear { display = DisplayCapabilities.current() }

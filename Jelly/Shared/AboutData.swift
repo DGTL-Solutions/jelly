@@ -97,7 +97,7 @@ enum AboutTexts {
 
     Jelly verbindet sich nur mit den Servern, die du selbst einrichtest: deinem Jellyfin-Server und, wenn du willst, deinem Jellyseerr. Dorthin gehen deine Anmeldung, was du abspielst, der Wiedergabefortschritt sowie Ton- und Untertitelwahl – damit „Weiterschauen“ auf all deinen Geräten stimmt.
 
-    Gespeichert werden auf diesem Apple TV nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deine Apple-ID ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter.
+    Gespeichert werden auf diesem Apple TV nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deinen Apple Account ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter.
     """, comment: "Privacy notice, part 1 of 3. %@ is the publisher. Keep the blank lines between paragraphs.")
 
     private static let privacyRest = String(localized: """
@@ -119,7 +119,7 @@ enum AboutTexts {
 
     Jelly verbindet sich nur mit den Servern, die du selbst einrichtest: deinem Jellyfin-Server und, wenn du willst, deinem Jellyseerr. Dorthin gehen deine Anmeldung, was du abspielst, der Wiedergabefortschritt sowie Ton- und Untertitelwahl – damit „Weiterschauen“ auf all deinen Geräten stimmt.
 
-    Gespeichert werden auf diesem Gerät nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deine Apple-ID ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter.
+    Gespeichert werden auf diesem Gerät nur die Sitzungsschlüssel deiner Server (im Schlüsselbund) und deine Einstellungen. Passwörter speichert Jelly nicht. Ein Abo wickelt Apple über deinen Apple Account ab; Jelly prüft den Abo-Status nur auf diesem Gerät und gibt nichts davon weiter.
     """, comment: "Privacy notice on iPhone/iPad, part 1 of 3. %@ is the publisher. Keep the blank lines between paragraphs.")
 
     private static let privacyRest = String(localized: """

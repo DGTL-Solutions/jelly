@@ -123,6 +123,15 @@ struct MobilePaywall: View {
         Text(purchases.access.canPlay ? "Fertig" : "Später").frame(maxWidth: .infinity)
     }
 
+    /// Where to cancel differs: the iPhone and iPad have it in Settings, the Mac in System Settings under Media & Purchases.
+    private var subscriptionTerms: Text {
+        #if os(macOS)
+        Text("Jelly Jahresabo · 1 Jahr · \(purchases.price) pro Jahr. Bezahlt wird über deinen Apple Account; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit diesem Apple Account. Kündigen: Systemeinstellungen › dein Name › Medien & Käufe › Abonnements.")
+        #else
+        Text("Jelly Jahresabo · 1 Jahr · \(purchases.price) pro Jahr. Bezahlt wird über deinen Apple Account; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit diesem Apple Account. Kündigen: Einstellungen › dein Name › Abonnements.")
+        #endif
+    }
+
     private var footer: some View {
         VStack(spacing: 14) {
             Group {
@@ -131,7 +140,7 @@ struct MobilePaywall: View {
                 } else if let message = purchases.message {
                     Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                 } else {
-                    (Text("Jelly Jahresabo · 1 Jahr · \(purchases.price) pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf iPhone, iPad, Mac und Apple TV mit dieser Apple-ID. Kündigen: Einstellungen › dein Name › Abonnements.")
+                    (subscriptionTerms
                         + Text(offersPurchase ? " " + purchases.renewalTerms : "")
                         + Text(purchases.offersLifetime ? " " + purchases.lifetimeTerms : ""))
                         .foregroundStyle(.secondary)

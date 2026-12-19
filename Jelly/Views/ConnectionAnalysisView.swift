@@ -133,8 +133,8 @@ struct ConnectionAnalysisView: View {
                     : String(localized: "Fernseher: \(report.hdrFormats.joined(separator: ", "))", comment: "TV: supported HDR formats"),
                 String(localized: "Ton: bis \(report.audioChannels) Kanäle über HDMI"),
                 report.matchingEnabled
-                    ? String(localized: "Inhalt anpassen: an", comment: "tvOS setting 'Match Content' (Inhalt anpassen) is on")
-                    : String(localized: "Inhalt anpassen: aus", comment: "tvOS setting 'Match Content' (Inhalt anpassen) is off")
+                    ? String(localized: "An Inhalt anpassen: an", comment: "tvOS setting 'Match Content' (Inhalt anpassen) is on")
+                    : String(localized: "An Inhalt anpassen: aus", comment: "tvOS setting 'Match Content' (Inhalt anpassen) is off")
             ])
             .focusable()
         }

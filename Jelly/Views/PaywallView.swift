@@ -51,7 +51,7 @@ struct PaywallView: View {
                 } else if let message = purchases.message {
                     Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                 } else {
-                    (Text("Jelly Jahresabo · 1 Jahr · \(purchases.price) pro Jahr. Bezahlt wird über deine Apple-ID; das Abo gilt auf Apple TV, iPhone, iPad und Mac mit dieser Apple-ID. Kündigen: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+                    (Text("Jelly Jahresabo · 1 Jahr · \(purchases.price) pro Jahr. Bezahlt wird über deinen Apple Account; das Abo gilt auf Apple TV, iPhone, iPad und Mac mit diesem Apple Account. Kündigen: Apple-TV-Einstellungen › Profile und Accounts › dein Profil › Abonnements.")
                         + Text(offersPurchase ? " " + purchases.renewalTerms : "")
                         + Text(purchases.offersLifetime ? " " + purchases.lifetimeTerms : ""))
                         .foregroundStyle(.secondary)
@@ -126,7 +126,7 @@ struct PaywallView: View {
             return renewal
         case .lifetime:
             guard purchases.subscriptionRenews else { return purchases.lifetimeExplanation }
-            return purchases.lifetimeExplanation + " " + String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Benutzer und Accounts › Abonnements.")
+            return purchases.lifetimeExplanation + " " + String(localized: "Dein Jahresabo läuft noch und würde sich verlängern. Kündige es, damit du nicht doppelt zahlst: Apple-TV-Einstellungen › Profile und Accounts › dein Profil › Abonnements.")
         case .unlocked:
             return String(localized: "Viel Spaß mit deinen Filmen und Serien.")
         }

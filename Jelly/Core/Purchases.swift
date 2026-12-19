@@ -153,6 +153,6 @@ final class Purchases: ObservableObject {
         defer { busy = false }
         try? await AppStore.sync()
         await refresh()
-        if !access.isActive { message = String(localized: "Für diese Apple-ID ist weder ein aktives Abo noch ein Kauf gespeichert.") }
+        if !access.isActive { message = String(localized: "Für diesen Apple Account ist weder ein aktives Abo noch ein Kauf gespeichert.") }
     }
 }
