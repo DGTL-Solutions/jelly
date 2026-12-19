@@ -672,7 +672,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odhlásit %@"
+            "value" : "Odhlásit uživatele %@"
           }
         },
         "da" : {
@@ -756,7 +756,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вийти з %@"
+            "value" : "Вийти з профілю %@"
           }
         }
       }
@@ -851,7 +851,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ вхідних"
+            "value" : "Надходить %@"
           }
         }
       }
@@ -1512,7 +1512,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ зараз недоступний."
+            "value" : "Сервер %@ зараз недоступний."
           }
         }
       }
@@ -2148,7 +2148,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · kész holnap %@ körül"
+            "value" : "%@ · holnap %@ körül kész"
           }
         },
         "it" : {
@@ -2828,9 +2828,21 @@
           }
         },
         "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld latausta käynnissä"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lataus käynnissä"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld latausta käynnissä"
+                }
+              }
+            }
           }
         },
         "fr" : {
@@ -2922,9 +2934,21 @@
           }
         },
         "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld elokuvaa"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld elokuva"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld elokuvaa"
+                }
+              }
+            }
           }
         },
         "fr" : {
@@ -5592,7 +5616,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld a nem használt hangsávok nélkül (veszteségmentes)"
+            "value" : "%lld cím nem használt hangsávok nélkül (veszteségmentes)"
           }
         },
         "it" : {
@@ -10279,7 +10303,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přehrát na %@"
+            "value" : "Přehrát na zařízení %@"
           }
         },
         "da" : {
@@ -10363,7 +10387,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відтворити на %@"
+            "value" : "Відтворити на пристрої %@"
           }
         }
       }
@@ -11871,7 +11895,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відомий за"
+            "value" : "Відомі роботи"
           }
         }
       }
@@ -13096,7 +13120,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Оцінки: оцінки глядачів і критиків беруться з метаданих вашого сервера Jellyfin."
+            "value" : "Оцінки: рейтинги глядачів і критиків беруться з метаданих вашого сервера Jellyfin."
           }
         }
       }
@@ -13957,7 +13981,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obrázky v panelu „Objevovat“ načítá Jelly z The Movie Database (image.tmdb.org).\n\nAby šel váš server najít bez psaní, hledá Jelly servery Jellyfin v místní síti.\n\nDiagnostický protokol zůstává na této Apple TV. Neobsahuje hesla ani přístupové klíče a dá se smazat v Nastavení › Diagnostika."
+            "value" : "Obrázky v panelu „Objevovat“ načítá Jelly z The Movie Database (image.tmdb.org).\n\nAby bylo možné váš server najít bez psaní, hledá Jelly servery Jellyfin v místní síti.\n\nDiagnostický protokol zůstává na této Apple TV. Neobsahuje hesla ani přístupové klíče a dá se smazat v Nastavení › Diagnostika."
           }
         },
         "da" : {
@@ -14052,7 +14076,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obrázky v panelu „Objevovat“ načítá Jelly z The Movie Database (image.tmdb.org).\n\nAby šel váš server najít bez psaní, hledá Jelly servery Jellyfin v místní síti.\n\nDiagnostický protokol zůstává na tomto zařízení. Neobsahuje hesla ani přístupové klíče a dá se smazat v Nastavení › Diagnostika."
+            "value" : "Obrázky v panelu „Objevovat“ načítá Jelly z The Movie Database (image.tmdb.org).\n\nAby bylo možné váš server najít bez psaní, hledá Jelly servery Jellyfin v místní síti.\n\nDiagnostický protokol zůstává na tomto zařízení. Neobsahuje hesla ani přístupové klíče a dá se smazat v Nastavení › Diagnostika."
           }
         },
         "da" : {
@@ -14147,7 +14171,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Displej"
+            "value" : "Obrazovka"
           }
         },
         "da" : {
@@ -14335,7 +14359,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Až do konce zkušební doby je vše zdarma. Potom stojí roční předplatné Jelly %@ ročně."
+            "value" : "Až do konce zkušebního období je vše zdarma. Potom stojí roční předplatné Jelly %@ ročně."
           }
         },
         "da" : {
@@ -14454,7 +14478,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laatikko"
+            "value" : "Palkki"
           }
         },
         "fr" : {
@@ -15136,7 +15160,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abonnementet fornyes automatisk for ett år til %@ hvis du ikke sier det opp senest 24 timer før perioden utløper."
+            "value" : "Abonnementet fornyes automatisk med ett år om gangen for %@ hvis du ikke sier det opp senest 24 timer før perioden utløper."
           }
         },
         "nl" : {
@@ -17562,7 +17586,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Váš požadavek je tu"
+            "value" : "Vyžádaný titul je tady"
           }
         },
         "da" : {
@@ -18132,7 +18156,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple TV bude přihlášená jako %@ na %@."
+            "value" : "Apple TV bude přihlášená jako %@ na serveru %@."
           }
         },
         "da" : {
@@ -18222,7 +18246,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На Apple TV буде виконано вхід як %@ на %@."
+            "value" : "На Apple TV буде виконано вхід як %@ на сервер %@."
           }
         }
       }
@@ -19351,7 +19375,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сервер перекодовує в %@ раза швидше за реальний час, тож підлаштована якість відтворюється плавно."
+            "value" : "Сервер перекодовує зі швидкістю %@× від реального часу, тож підлаштована якість відтворюється плавно."
           }
         }
       }
@@ -19479,7 +19503,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Palvelin muuntaa vain %@× reaaliaikaa, joten sovitettu laatu voi nykiä. Laitteistokiihdytyksen käyttöönotto Jellyfinin hallintapaneelissa auttaa."
+            "value" : "Palvelin muuntaa vain %@× reaaliaikanopeudella, joten sovitettu laatu voi nykiä. Laitteistokiihdytyksen käyttöönotto Jellyfinin hallintapaneelissa auttaa."
           }
         },
         "fr" : {
@@ -19539,7 +19563,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сервер перекодовує лише в %@ раза швидше за реальний час, тож підлаштована якість може підвисати. Допоможе апаратне прискорення на панелі керування Jellyfin."
+            "value" : "Сервер перекодовує лише зі швидкістю %@× від реального часу, тож підлаштована якість може підвисати. Допоможе апаратне прискорення на панелі керування Jellyfin."
           }
         }
       }
@@ -23351,7 +23375,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dolby Vision kész"
+            "value" : "Dolby Vision támogatott"
           }
         },
         "it" : {
@@ -25411,7 +25435,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suositellut: %@"
+            "value" : "Suositus laitteelle %@"
           }
         },
         "fr" : {
@@ -26226,7 +26250,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спробувати ще"
+            "value" : "Спробувати ще раз"
           }
         }
       }
@@ -26380,7 +26404,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tvungne"
+            "value" : "Tvungen"
           }
         },
         "nl" : {
@@ -26475,7 +26499,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eksterne"
+            "value" : "Ekstern"
           }
         },
         "nl" : {
@@ -26570,7 +26594,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ekstra"
+            "value" : "Ekstramateriale"
           }
         },
         "nl" : {
@@ -26606,7 +26630,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додатково"
+            "value" : "Додаткові матеріали"
           }
         }
       }
@@ -29824,7 +29848,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatické přepínání na HDR, Dolby Vision a 24 Hz: v Nastavení Apple TV › Video a audio › Přizpůsobit obsah zapněte Přizpůsobit dynamický rozsah a Přizpůsobit snímkovou frekvenci."
+            "value" : "Automatické přepínání na HDR, Dolby Vision a 24 Hz: v Nastavení Apple TV › Video a audio › Podle obsahu zapněte Podle dynamického rozsahu a Podle snímkové frekvence."
           }
         },
         "da" : {
@@ -29848,7 +29872,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automaattinen vaihto HDR:ään, Dolby Visioniin ja 24 Hz:iin: laita päälle Apple TV:n Asetukset › Video ja ääni › Sovita sisältö › Sovita dynaaminen alue ja Sovita kuvataajuus."
+            "value" : "Automaattinen vaihto HDR:ään, Dolby Visioniin ja 24 Hz:iin: laita päälle Apple TV:n Asetukset › Video ja ääni › Täsmäytä sisältö › Täsmäytä dynaaminen alue ja Täsmäytä kehysnopeus."
           }
         },
         "fr" : {
@@ -29860,7 +29884,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatikus HDR-, Dolby Vision- és 24 Hz-es váltáshoz: Apple TV-beállítások › Videó és audió › Tartalom egyeztetése, itt kapcsolja be a Dinamikatartomány és a Képkockasebesség egyeztetését."
+            "value" : "Automatikus HDR-, Dolby Vision- és 24 Hz-es váltáshoz: Apple TV-beállítások › Videó és hang › Tartalom egyeztetése, itt kapcsolja be a Dinamikatartomány egyeztetése és a Képkockasebesség egyeztetése beállítást."
           }
         },
         "it" : {
@@ -29908,7 +29932,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Щоб автоматично перемикатися на HDR, Dolby Vision і 24 Гц: у Параметрах Apple TV › Відео й аудіо › Відповідність вмісту ввімкніть відповідність динамічного діапазону й частоти кадрів."
+            "value" : "Щоб автоматично перемикатися на HDR, Dolby Vision і 24 Гц: у Параметрах Apple TV › Відео і аудіо › Узгоджувати контент увімкніть «Узгоджувати динамічний діапазон» і «Узгоджувати частоту кадрів»."
           }
         }
       }
@@ -31612,7 +31636,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Testováno s %@"
+            "value" : "Testováno na titulu %@"
           }
         },
         "da" : {
@@ -32027,7 +32051,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ok"
+            "value" : "Indok"
           }
         },
         "it" : {
@@ -32263,7 +32287,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Група %@"
+            "value" : "Група: %@"
           }
         }
       }
@@ -35391,7 +35415,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přizpůsobit obsah"
+            "value" : "Podle obsahu"
           }
         },
         "da" : {
@@ -35415,7 +35439,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sovita sisältö"
+            "value" : "Täsmäytä sisältö"
           }
         },
         "fr" : {
@@ -35475,7 +35499,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відповідність вмісту"
+            "value" : "Узгоджувати контент"
           }
         }
       }
@@ -35486,7 +35510,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přizpůsobit obsah je vypnuto"
+            "value" : "Podle obsahu je vypnuto"
           }
         },
         "da" : {
@@ -35510,7 +35534,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sovita sisältö on pois päältä"
+            "value" : "Täsmäytä sisältö on pois päältä"
           }
         },
         "fr" : {
@@ -35570,7 +35594,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відповідність вмісту вимкнено"
+            "value" : "Узгоджувати контент вимкнено"
           }
         }
       }
@@ -35581,7 +35605,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přizpůsobit obsah: zapnuto"
+            "value" : "Podle obsahu: zapnuto"
           }
         },
         "da" : {
@@ -35605,7 +35629,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sovita sisältö: päällä"
+            "value" : "Täsmäytä sisältö: päällä"
           }
         },
         "fr" : {
@@ -35665,7 +35689,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відповідність вмісту: увімк."
+            "value" : "Узгоджувати контент: увімк."
           }
         }
       }
@@ -35676,7 +35700,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přizpůsobit obsah: vypnuto"
+            "value" : "Podle obsahu: vypnuto"
           }
         },
         "da" : {
@@ -35700,7 +35724,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sovita sisältö: pois"
+            "value" : "Täsmäytä sisältö: pois"
           }
         },
         "fr" : {
@@ -35760,7 +35784,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відповідність вмісту: вимк."
+            "value" : "Узгоджувати контент: вимк."
           }
         }
       }
@@ -35888,7 +35912,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohita alku"
+            "value" : "Ohita alkutunnus"
           }
         },
         "fr" : {
@@ -35982,7 +36006,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alku ohitettu"
+            "value" : "Alkutunnus ohitettu"
           }
         },
         "fr" : {
@@ -36076,7 +36100,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohita alut automaattisesti"
+            "value" : "Ohita alkutunnukset automaattisesti"
           }
         },
         "fr" : {
@@ -36170,7 +36194,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohita alut, seuraava jakso automaattisesti"
+            "value" : "Ohita alkutunnukset, seuraava jakso automaattisesti"
           }
         },
         "fr" : {
@@ -36797,13 +36821,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kokeile Jellyä ilmaiseksi %lld viikko"
+                  "value" : "Kokeile Jellyä ilmaiseksi %lld viikon ajan"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kokeile Jellyä ilmaiseksi %lld viikkoa"
+                  "value" : "Kokeile Jellyä ilmaiseksi %lld viikon ajan"
                 }
               }
             }
@@ -37515,7 +37539,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly ikuisesti · kertaosto · %@, ei uusiutumista."
+            "value" : "Jelly pysyvästi · kertaosto · %@, ei uusiutumista."
           }
         },
         "fr" : {
@@ -37715,7 +37739,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Jelly feloldva"
+            "value" : "A Jelly fel van oldva"
           }
         },
         "it" : {
@@ -37962,7 +37986,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ sedělo na všech vašich zařízeních.\n\nNa této Apple TV se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes vaše Apple ID; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
+            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ fungovalo na všech vašich zařízeních.\n\nNa této Apple TV se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes vaše Apple ID; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
           }
         },
         "da" : {
@@ -38057,7 +38081,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ sedělo na všech vašich zařízeních.\n\nNa tomto zařízení se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes vaše Apple ID; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
+            "value" : "Jelly o vás neshromažďuje žádná data. Nejsou tu reklamy, analytika ani sledování a %@ z této aplikace nic nedostává.\n\nJelly se připojuje jen k serverům, které si sami nastavíte: k vašemu serveru Jellyfin a pokud chcete, i k vašemu Jellyseerr. Tam se posílá vaše přihlášení, co přehráváte, postup přehrávání a výběr zvuku a titulků, aby „Pokračovat ve sledování“ fungovalo na všech vašich zařízeních.\n\nNa tomto zařízení se ukládají jen klíče relací vašich serverů (v Klíčence) a vaše nastavení. Hesla Jelly neukládá. Předplatné vyřizuje Apple přes vaše Apple ID; Jelly kontroluje stav předplatného jen na tomto zařízení a nic z toho nepředává dál."
           }
         },
         "da" : {
@@ -38363,7 +38387,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly toistaa aina alkuperäisen tiedoston, eikä videota koskaan koodata uudelleen. Minkä Apple TV pystyy itse purkamaan, se toistetaan Applen soittimella aidolla Dolby Visionilla (profiili 7 muodossa 8.1), HDR10+:lla ja Dolby Atmosilla. Tiedosto pakataan tätä varten uudelleen Apple TV:ssä, ei palvelimella. Kaiken muun, kuten AV1:n, VC-1:n ja MPEG-2:n, Jelly purkaa itse. Jelly tunnistaa alut itse vertaamalla vierekkäisten jaksojen ääntä, eikä palvelimen lisäosaa tarvita."
+            "value" : "Jelly toistaa aina alkuperäisen tiedoston, eikä videota koskaan koodata uudelleen. Minkä Apple TV pystyy itse purkamaan, se toistetaan Applen soittimella aidolla Dolby Visionilla (profiili 7 muodossa 8.1), HDR10+:lla ja Dolby Atmosilla. Tiedosto pakataan tätä varten uudelleen Apple TV:ssä, ei palvelimella. Kaiken muun, kuten AV1:n, VC-1:n ja MPEG-2:n, Jelly purkaa itse. Jelly tunnistaa alkutunnukset itse vertaamalla vierekkäisten jaksojen ääntä, eikä palvelimen lisäosaa tarvita."
           }
         },
         "fr" : {
@@ -38387,7 +38411,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly spiller alltid av originalen, og video kodes aldri om. Det Apple TV kan dekode selv, spilles av via Apples spiller med ekte Dolby Vision (profil 7 som 8.1), HDR10+ og Dolby Atmos. Filen pakkes da om på Apple TV, ikke på serveren. Alt annet, som AV1, VC-1, MPEG-2 og mer, dekoder Jelly selv. Intro finner Jelly selv ved å sammenligne lyden i episodene rundt, også uten tillegg på serveren."
+            "value" : "Jelly spiller alltid av originalen, og video kodes aldri om. Det Apple TV kan dekode selv, spilles av via Apples spiller med ekte Dolby Vision (profil 7 som 8.1), HDR10+ og Dolby Atmos. Filen pakkes da om på Apple TV, ikke på serveren. Alt annet, som AV1, VC-1, MPEG-2 og mer, dekoder Jelly selv. Intro finner Jelly selv ved å sammenligne lyden i episodene før og etter, også uten tillegg på serveren."
           }
         },
         "nl" : {
@@ -38457,7 +38481,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly toistaa aina alkuperäisen tiedoston, eikä videota koskaan koodata uudelleen. Minkä laitteesi pystyy itse purkamaan, se toistetaan Applen soittimella. Kaiken muun, kuten AV1:n, VC-1:n ja MPEG-2:n, Jelly purkaa itse. Jelly tunnistaa alut itse vertaamalla vierekkäisten jaksojen ääntä, eikä palvelimen lisäosaa tarvita."
+            "value" : "Jelly toistaa aina alkuperäisen tiedoston, eikä videota koskaan koodata uudelleen. Minkä laitteesi pystyy itse purkamaan, se toistetaan Applen soittimella. Kaiken muun, kuten AV1:n, VC-1:n ja MPEG-2:n, Jelly purkaa itse. Jelly tunnistaa alkutunnukset itse vertaamalla vierekkäisten jaksojen ääntä, eikä palvelimen lisäosaa tarvita."
           }
         },
         "fr" : {
@@ -38481,7 +38505,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly spiller alltid av originalen, og video kodes aldri om. Det enheten din kan dekode selv, spilles av via Apples spiller. Alt annet, som AV1, VC-1, MPEG-2 og mer, dekoder Jelly selv. Intro finner Jelly selv ved å sammenligne lyden i episodene rundt, også uten tillegg på serveren."
+            "value" : "Jelly spiller alltid av originalen, og video kodes aldri om. Det enheten din kan dekode selv, spilles av via Apples spiller. Alt annet, som AV1, VC-1, MPEG-2 og mer, dekoder Jelly selv. Intro finner Jelly selv ved å sammenligne lyden i episodene før og etter, også uten tillegg på serveren."
           }
         },
         "nl" : {
@@ -40920,7 +40944,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nincs"
+            "value" : "Nem észlelhető"
           }
         },
         "it" : {
@@ -41096,7 +41120,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lopeta lasten profiili"
+            "value" : "Poista lasten profiili käytöstä"
           }
         },
         "fr" : {
@@ -41439,7 +41463,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Клацніть, щоб перейти · «Назад», щоб скасувати"
+            "value" : "Натисніть, щоб перейти · «Назад», щоб скасувати"
           }
         }
       }
@@ -41533,7 +41557,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Клацання: відтворити зараз · «Назад»: закрити"
+            "value" : "Натискання: відтворити зараз · «Назад»: закрити"
           }
         }
       }
@@ -41910,7 +41934,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Критики: %lld відсотків"
+            "value" : "Оцінка критиків: %lld %%"
           }
         }
       }
@@ -42429,7 +42453,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Még fut"
+            "value" : "Folyamatban"
           }
         },
         "it" : {
@@ -43726,7 +43750,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přihlaste se k %@. Tip: klávesnicí iPhonu můžete vložit uložená hesla."
+            "value" : "Přihlaste se k serveru %@. Tip: klávesnicí iPhonu můžete vložit uložená hesla."
           }
         },
         "da" : {
@@ -43810,7 +43834,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Увійдіть на %@. Порада: з клавіатурою iPhone можна вставити збережені паролі."
+            "value" : "Увійдіть на сервер %@. Порада: з клавіатурою iPhone можна вставити збережені паролі."
           }
         }
       }
@@ -44468,7 +44492,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "За допомогою Jellyseerr ви замовляєте фільми й серіали, яких ще немає на вашому сервері. Тут видно, що зараз у тренді й що скоро вийде. Досить клацнути «Замовити», і щойно фільм або серіал завантажиться, він з’явиться у вашій медіатеці."
+            "value" : "За допомогою Jellyseerr ви замовляєте фільми й серіали, яких ще немає на вашому сервері. Тут видно, що зараз у тренді й що скоро вийде. Досить натиснути «Замовити», і щойно фільм або серіал завантажиться, він з’явиться у вашій медіатеці."
           }
         }
       }
@@ -46107,7 +46131,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noc"
+            "value" : "V noci"
           }
         },
         "da" : {
@@ -46492,7 +46516,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nové v %@"
+            "value" : "Nové v knihovně %@"
           }
         },
         "da" : {
@@ -49393,7 +49417,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uten abonnement spiller ikke Jelly av noe, men biblioteket og innstillingene er fortsatt tilgjengelige."
+            "value" : "Uten abonnement spiller Jelly ikke av noe, men biblioteket og innstillingene er fortsatt tilgjengelige."
           }
         },
         "nl" : {
@@ -50323,7 +50347,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PIN-kód ismét"
+            "value" : "Adja meg újra a PIN-kódot"
           }
         },
         "it" : {
@@ -50937,7 +50961,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додатне: звук іде пізніше за відео"
+            "value" : "Додатне значення: звук іде пізніше за відео"
           }
         }
       }
@@ -51031,7 +51055,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додатне: субтитри з’являються пізніше"
+            "value" : "Додатне значення: субтитри з’являються пізніше"
           }
         }
       }
@@ -51044,25 +51068,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Zkušební doba: zbývá %lld den"
+                  "value" : "Zkušební období: zbývá %lld den"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Zkušební doba: zbývají %lld dny"
+                  "value" : "Zkušební období: zbývají %lld dny"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Zkušební doba: zbývá %lld dne"
+                  "value" : "Zkušební období: zbývá %lld dne"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Zkušební doba: zbývá %lld dní"
+                  "value" : "Zkušební období: zbývá %lld dní"
                 }
               }
             }
@@ -51351,7 +51375,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zkušební doba: zbývá 1 den"
+            "value" : "Zkušební období: zbývá 1 den"
           }
         },
         "da" : {
@@ -51538,13 +51562,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kokeile kaikkia ominaisuuksia ilmaiseksi %lld viikko. Sen jälkeen Jelly-vuositilaus maksaa %@ vuodessa."
+                  "value" : "Kokeile kaikkia ominaisuuksia ilmaiseksi %lld viikon ajan. Sen jälkeen Jelly-vuositilaus maksaa %@ vuodessa."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kokeile kaikkia ominaisuuksia ilmaiseksi %lld viikkoa. Sen jälkeen Jelly-vuositilaus maksaa %@ vuodessa."
+                  "value" : "Kokeile kaikkia ominaisuuksia ilmaiseksi %lld viikon ajan. Sen jälkeen Jelly-vuositilaus maksaa %@ vuodessa."
                 }
               }
             }
@@ -52138,7 +52162,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Profily na %@"
+            "value" : "Profily na serveru %@"
           }
         },
         "da" : {
@@ -52222,7 +52246,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Профілі на %@"
+            "value" : "Профілі на сервері %@"
           }
         }
       }
@@ -52538,7 +52562,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tarkistaa reitin kohteeseen %@: tavoitettavuuden, nopeuden, kuinka suuri osa kirjastostasi toistuu alkuperäislaatuisena ja milloin yhteys on nopeimmillaan."
+            "value" : "Tarkistaa reitin palvelimeen %@: tavoitettavuuden, nopeuden, kuinka suuri osa kirjastostasi toistuu alkuperäislaatuisena ja milloin yhteys on nopeimmillaan."
           }
         },
         "fr" : {
@@ -53730,7 +53754,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rotten Tomatoes %lld відсотків"
+            "value" : "Rotten Tomatoes: %lld %%"
           }
         }
       }
@@ -57170,7 +57194,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kirjaudu mieluummin Jellyfin-tilillä"
+            "value" : "Kirjaudu sen sijaan Jellyfin-tilillä"
           }
         },
         "fr" : {
@@ -57264,7 +57288,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kirjaudu mieluummin Jellyseerr-tilillä (sähköposti)"
+            "value" : "Kirjaudu sen sijaan Jellyseerr-tilillä (sähköposti)"
           }
         },
         "fr" : {
@@ -57571,7 +57595,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strøm"
+            "value" : "Strømming"
           }
         },
         "nl" : {
@@ -64141,7 +64165,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Очікування %@…"
+            "value" : "Очікування пристрою %@…"
           }
         }
       }
@@ -64245,7 +64269,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Čeká se na zařízení …"
+            "value" : "Čeká se na zařízení…"
           }
         },
         "da" : {
@@ -64263,7 +64287,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando al dispositivo …"
+            "value" : "Esperando al dispositivo…"
           }
         },
         "fi" : {
@@ -64275,25 +64299,25 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En attente de l’appareil …"
+            "value" : "En attente de l’appareil…"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Várakozás az eszközre …"
+            "value" : "Várakozás az eszközre…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In attesa del dispositivo …"
+            "value" : "In attesa del dispositivo…"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Venter på enheten …"
+            "value" : "Venter på enheten…"
           }
         },
         "nl" : {
@@ -64305,13 +64329,13 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oczekiwanie na urządzenie …"
+            "value" : "Oczekiwanie na urządzenie…"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aguardando o dispositivo …"
+            "value" : "Aguardando o dispositivo…"
           }
         },
         "sv" : {
@@ -64329,7 +64353,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Очікування пристрою …"
+            "value" : "Очікування пристрою…"
           }
         }
       }
@@ -66452,7 +66476,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kérés…"
+            "value" : "Kérés küldése…"
           }
         },
         "it" : {
@@ -67931,7 +67955,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro vyžádání nových filmů a seriálů v panelu „Objevovat“. Přihlášení platí pro tento profil. Návrhy: stránky filmů, seriálů a osob pak ukazují i to, co na vašem serveru ještě není, tedy podobné tituly, chybějící díly filmové série a další tvorbu dané osoby. Jsou označené plusem a dají se vyžádat přímo tam."
+            "value" : "Pro vyžádání nových filmů a seriálů v panelu „Objevovat“. Přihlášení platí pro tento profil. Návrhy: stránky filmů, seriálů a osob pak ukazují i to, co na vašem serveru ještě není, tedy podobné tituly, chybějící filmy ze série a další tvorbu dané osoby. Jsou označené plusem a dají se vyžádat přímo tam."
           }
         },
         "da" : {
@@ -68427,7 +68451,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Macisi"
+            "value" : "Mac"
           }
         },
         "fr" : {
@@ -68487,7 +68511,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ваш Mac"
+            "value" : "вашого Mac"
           }
         }
       }
@@ -68521,7 +68545,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPadisi"
+            "value" : "iPad"
           }
         },
         "fr" : {
@@ -68581,7 +68605,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ваш iPad"
+            "value" : "вашого iPad"
           }
         }
       }
@@ -68615,7 +68639,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhonesi"
+            "value" : "iPhone"
           }
         },
         "fr" : {
@@ -68675,7 +68699,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ваш iPhone"
+            "value" : "вашого iPhone"
           }
         }
       }
@@ -68710,7 +68734,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "palvelimesi"
+            "value" : "Jellyfin"
           }
         },
         "fr" : {
@@ -69871,7 +69895,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kautta: %@"
+            "value" : "Välityspalvelin: %@"
           }
         },
         "fr" : {
@@ -69883,7 +69907,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ezen át: %@"
+            "value" : "Proxy: %@"
           }
         },
         "it" : {
@@ -70413,7 +70437,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Přizpůsobit obsah“ je vypnuto: pro automatické HDR, Dolby Vision a 24 Hz ho zapněte v Nastavení Apple TV v části Video a audio."
+            "value" : "Volba „Podle obsahu“ je vypnutá: pro automatické HDR, Dolby Vision a 24 Hz ji zapněte v Nastavení Apple TV v části Video a audio."
           }
         },
         "da" : {
@@ -70437,7 +70461,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "”Sovita sisältö” on pois päältä: laita se päälle Apple TV:n asetuksissa kohdassa Video ja ääni, niin saat automaattisen HDR:n, Dolby Visionin ja 24 Hz:n."
+            "value" : "”Täsmäytä sisältö” on pois päältä: laita se päälle Apple TV:n asetuksissa kohdassa Video ja ääni, niin saat automaattisen HDR:n, Dolby Visionin ja 24 Hz:n."
           }
         },
         "fr" : {
@@ -70449,7 +70473,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A „Tartalom egyeztetése” ki van kapcsolva: az automatikus HDR, Dolby Vision és 24 Hz érdekében kapcsolja be az Apple TV-beállítások Videó és audió menüjében."
+            "value" : "A „Tartalom egyeztetése” ki van kapcsolva: az automatikus HDR, Dolby Vision és 24 Hz érdekében kapcsolja be az Apple TV-beállítások Videó és hang menüjében."
           }
         },
         "it" : {
@@ -70497,7 +70521,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Відповідність вмісту» вимкнено: для автоматичного HDR, Dolby Vision і 24 Гц увімкніть її в Параметрах Apple TV у розділі «Відео й аудіо»."
+            "value" : "«Узгоджувати контент» вимкнено: для автоматичного HDR, Dolby Vision і 24 Гц увімкніть цей параметр у Параметрах Apple TV у розділі «Відео і аудіо»."
           }
         }
       }
@@ -71541,7 +71565,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vaše první závěrečné titulky s Jelly"
+            "value" : "Váš první dokoukaný titul v Jelly"
           }
         },
         "da" : {
@@ -71635,7 +71659,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Závěrečné titulky číslo %lld s Jelly"
+            "value" : "Dokoukaný titul č. %lld v Jelly"
           }
         },
         "da" : {
@@ -71659,7 +71683,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lopputekstit numero %lld Jellyllä"
+            "value" : "%lld. lopputekstisi Jellyllä"
           }
         },
         "fr" : {
@@ -71823,7 +71847,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly vyvíjím sám, jako samostatný vývojář. Každé hodnocení v App Storu mi ohromně pomáhá a všechna čtu osobně. Děkuji!"
+            "value" : "Jelly vyvíjím úplně sám. Každé hodnocení v App Storu mi ohromně pomáhá a všechna čtu osobně. Děkuji!"
           }
         },
         "da" : {
@@ -72035,7 +72059,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En näytä tätä viestiä sinulle enää koskaan. Lupaan sen."
+            "value" : "En näytä tätä viestiä sinulle enää koskaan. Lupaan."
           }
         },
         "fr" : {

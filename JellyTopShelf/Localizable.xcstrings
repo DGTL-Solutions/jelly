@@ -1009,7 +1009,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laatikko"
+            "value" : "Palkki"
           }
         },
         "fr" : {
@@ -2724,7 +2724,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Még fut"
+            "value" : "Folyamatban"
           }
         },
         "it" : {
