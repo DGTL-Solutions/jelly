@@ -61,7 +61,7 @@ def call(method, path, body=None, fatal=True):
             failure = error
             if error.code < 500:
                 break
-        except (TimeoutError, urllib.error.URLError):
+        except (TimeoutError, urllib.error.URLError, ConnectionError):  # ConnectionError: dropped while answering
             if method == "POST" or attempt == 4:
                 raise
         time.sleep(5 * (attempt + 1))
