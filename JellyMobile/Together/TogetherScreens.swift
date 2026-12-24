@@ -3,6 +3,7 @@ import SwiftUI
 /// On a title's page: play it on another device (the Apple TV in the living room) or start it for a group.
 struct PlayElsewhereMenu: View {
     let item: BaseItem
+    @Binding var isEmpty: Bool
     @EnvironmentObject private var model: AppModel
     @AppStorage(SyncPlay.settingKey) private var syncPlayEnabled = false
     @State private var sessions: [RemoteSession] = []
@@ -35,6 +36,7 @@ struct PlayElsewhereMenu: View {
             guard let client = model.client, let session = model.session else { return }
             sessions = (try? await client.controllableSessions(user: session.userID)) ?? []
         }
+        .onChange(of: sessions.isEmpty && !showsSyncPlay, initial: true) { _, value in isEmpty = value }
         .sheet(item: $remote) { RemoteSheet(session: $0).macSheet(width: 440, height: 360) }
         .sheet(isPresented: $showsGroups) { SyncPlayGroupsView(onClose: { showsGroups = false }, syncPlay: model.syncPlay).macSheet() }
         .sensoryFeedback(.success, trigger: sent)

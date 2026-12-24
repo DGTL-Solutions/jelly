@@ -132,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.path.startswith("/api/v1/auth/"):
-            return self.reply({"id": 1, "displayName": "Test"}, headers=[("Set-Cookie", "connect.sid=mock; Path=/; HttpOnly")])
+            return self.reply({"id": 1, "displayName": "Mia"}, headers=[("Set-Cookie", "connect.sid=mock; Path=/; HttpOnly")])
         if self.path.startswith("/api/v1/request"):
             # A wish is approved at once and stays that way until the mock is restarted.
             wished = json.loads(body or b"{}")
@@ -150,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "settings/public":
             return self.reply({"applicationTitle": "Jellyseerr", "localLogin": True, "mediaServerLogin": True, "mediaServerType": 2})
         if path == "auth/me":
-            return self.reply({"id": 1, "displayName": "Test"})
+            return self.reply({"id": 1, "displayName": "Mia"})
         if path.startswith("discover/") or path == "search":
             kinds = {"discover/movies": "movie", "discover/movies/upcoming": "movie", "discover/tv": "tv", "discover/tv/upcoming": "tv"}
             wanted = kinds.get(path)

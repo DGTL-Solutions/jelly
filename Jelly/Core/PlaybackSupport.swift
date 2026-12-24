@@ -311,6 +311,6 @@ enum TechInfo {
 
     static func bitrate(_ source: MediaSource?) -> String? {
         guard let bitrate = source?.bitrate, bitrate > 0 else { return nil }
-        return String(format: "%.1f Mbit/s", Double(bitrate) / 1_000_000)
+        return String(format: "%.1f Mbit/s", locale: .current, Double(bitrate) / 1_000_000)
     }
 }

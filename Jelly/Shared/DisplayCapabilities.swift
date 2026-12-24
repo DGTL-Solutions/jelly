@@ -19,7 +19,11 @@ struct DisplayCapabilities {
         if modes.contains(.hdr10) { formats.append("HDR10") }
         if modes.contains(.hlg) { formats.append("HLG") }
         #if os(tvOS)
-        let matching = window?.avDisplayManager.isDisplayCriteriaMatchingEnabled ?? false
+        var matching = window?.avDisplayManager.isDisplayCriteriaMatchingEnabled ?? false
+        #if DEBUG
+        // Simulator screenshots: JELLY_MATCH shows "Match Content" switched on, which the simulator can't do.
+        if ProcessInfo.processInfo.environment["JELLY_MATCH"] != nil { matching = true }
+        #endif
         #else
         // iPhone and iPad switch the panel's mode themselves; there is no "Match Content" to ask for.
         let matching = false

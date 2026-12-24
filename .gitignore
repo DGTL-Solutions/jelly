@@ -14,7 +14,8 @@ __pycache__/
 /Scripts/asc_appstore.py
 /Scripts/release-appstore.sh
 /Scripts/release-mac.sh
-/Scripts/screenshots-*.sh
+/Scripts/screenshots*.sh
+/Scripts/demo-library.py
 /Scripts/preview-ios.sh
 /Scripts/preview_video.py
 /Scripts/FrameScreenshots.swift

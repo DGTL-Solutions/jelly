@@ -680,6 +680,12 @@ struct HomeScreen: View {
     private static func pickFeatured(_ rows: [HomeLatestRow]) -> [BaseItem] {
         let candidates = rows.flatMap(\.items).filter { ($0.backdropImageTags?.isEmpty == false) && ($0.isMovie || $0.isSeries) }
         let fresh = candidates.filter { !$0.isWatched }
+        #if DEBUG
+        // Screenshots: JELLY_HERO=<item id> puts that title first.
+        if let id = ProcessInfo.processInfo.environment["JELLY_HERO"], let first = candidates.first(where: { $0.id == id }) {
+            return [first] + candidates.filter { $0.id != id }.prefix(5)
+        }
+        #endif
         return Array((fresh.count >= 3 ? fresh : candidates).prefix(12).shuffled().prefix(6))
     }
 }
@@ -735,6 +741,9 @@ private struct HomeHeroCarousel: View {
             // Turns to the next title every few seconds while nobody is swiping.
             guard idle, visible, items.count > 1, !reduceMotion else { return }
             while !Task.isCancelled {
+                #if DEBUG
+                if ProcessInfo.processInfo.environment["JELLY_HERO"] != nil { return }
+                #endif
                 try? await Task.sleep(for: .seconds(8))
                 guard !Task.isCancelled else { return }
                 let index = items.firstIndex { $0.id == currentID } ?? 0
@@ -955,6 +964,10 @@ private struct LibraryPosterGrid<Header: View>: View {
         return Array(repeating: GridItem(.flexible(minimum: 40), spacing: gridSpacing, alignment: .top), count: count)
     }
 
+    private var inlineTitle: some View {
+        Text(title).font(.headline).lineLimit(1).opacity(showsInlineTitle ? 1 : 0)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -978,8 +991,10 @@ private struct LibraryPosterGrid<Header: View>: View {
         .modifier(LibraryCountSubtitle(text: sectionTitle == nil ? countText : nil))
         .toolbar {
             if sectionTitle != nil {
-                ToolbarItem(placement: .principal) {
-                    Text(title).font(.headline).lineLimit(1).opacity(showsInlineTitle ? 1 : 0)
+                if #available(iOS 26.0, macOS 26.0, *) {
+                    ToolbarItem(placement: .principal) { inlineTitle }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .principal) { inlineTitle }
                 }
             }
             if showsControls {
@@ -1306,6 +1321,7 @@ struct ItemDetailScreen: View {
     @State private var error: String?
     @State private var layout = LibraryLayout()
     @State private var showsTitle = false
+    @State private var playsOnlyHere = true
     @State private var watchedTick = 0
     @State private var favoriteTick = 0
     @State private var seasonTick = 0
@@ -1330,6 +1346,12 @@ struct ItemDetailScreen: View {
         let size = layout.size
         if wide { return min(max(size.width * 0.48, 340), size.height * 0.62) }
         return min(size.width * 1.12, size.height * 0.62)
+    }
+
+    private var barTitle: some View {
+        Text(current.isEpisode ? current.seriesName ?? current.name : current.name)
+            .font(.headline).lineLimit(1)
+            .opacity(showsTitle ? 1 : 0)
     }
 
     var body: some View {
@@ -1381,13 +1403,20 @@ struct ItemDetailScreen: View {
         .navigationTitle(current.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text(current.isEpisode ? current.seriesName ?? current.name : current.name)
-                    .font(.headline).lineLimit(1)
-                    .opacity(showsTitle ? 1 : 0)
+            // The title comes in once the artwork has scrolled away; until then the Mac must not draw empty glass around it.
+            if #available(iOS 26.0, macOS 26.0, *) {
+                ToolbarItem(placement: .principal) { barTitle }.sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .principal) { barTitle }
             }
             if current.isPlayable || current.isSeries {
-                ToolbarItem(placement: .topBarTrailing) { PlayElsewhereMenu(item: current) }
+                // Without another device to play on the menu is empty; its glass button must not stay behind.
+                if #available(iOS 26.0, macOS 26.0, *) {
+                    ToolbarItem(placement: .topBarTrailing) { PlayElsewhereMenu(item: current, isEmpty: $playsOnlyHere) }
+                        .sharedBackgroundVisibility(playsOnlyHere ? .hidden : .automatic)
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) { PlayElsewhereMenu(item: current, isEmpty: $playsOnlyHere) }
+                }
             }
         }
         .refreshable { await load() }

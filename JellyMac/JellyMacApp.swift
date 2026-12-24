@@ -70,7 +70,10 @@ final class JellyMacDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
                     if let text = try? String(contentsOf: commands, encoding: .utf8) {
                         try? FileManager.default.removeItem(at: commands)
                         for line in text.split(separator: "\n").map(String.init) {
-                            if line.hasPrefix("jelly://"), let url = URL(string: line) { NSWorkspace.shared.open(url) }
+                            if line.hasPrefix("jelly://"), let url = URL(string: line) {
+                                // This very app, not another installed Jelly that also knows jelly://.
+                                NSWorkspace.shared.open([url], withApplicationAt: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
+                            }
                             else { NotificationCenter.default.post(name: Notification.Name("jellyDebugCommand"), object: line) }
                         }
                     }

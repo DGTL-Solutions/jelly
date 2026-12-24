@@ -14,6 +14,9 @@ actor IMDbRatings {
     nonisolated static let isAvailable: Bool = {
         #if APPSTORE
         return false
+        #elseif DEBUG
+        // Screenshots of the store version (JELLY_ACCESS, see Purchases) come from an ordinary Debug build.
+        return ProcessInfo.processInfo.environment["JELLY_ACCESS"] == nil
         #else
         return true
         #endif

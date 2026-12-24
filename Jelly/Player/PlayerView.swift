@@ -834,7 +834,7 @@ struct DiagnosticsOverlay: View {
                 stats.bufferAhead.map { String(localized: "\($0, specifier: "%.1f") s voraus", comment: "Seconds buffered ahead") })
             row(String(localized: "Hänger", comment: "Diagnostics label: number of stalls"), "\(stats.stalls)")
             row(String(localized: "Bilder", comment: "Diagnostics label: video frames"),
-                [stats.displayFPS.map { String(format: "%.1f fps", $0) },
+                [stats.displayFPS.map { String(format: "%.1f fps", locale: .current, $0) },
                  String(localized: "\(stats.droppedFrames) verloren", comment: "Dropped frames"), String(format: "%.0f/min", stats.droppedPerMinute)]
                 .compactMap { $0 }.joined(separator: " · "))
             row(String(localized: "A/V-Sync", comment: "Diagnostics label: audio/video sync offset"),
@@ -861,7 +861,7 @@ struct DiagnosticsOverlay: View {
 
     private func rate(_ bits: Double?) -> String? {
         guard let bits, bits > 0 else { return nil }
-        return String(format: "%.1f Mbit/s", bits / 1_000_000)
+        return String(format: "%.1f Mbit/s", locale: .current, bits / 1_000_000)
     }
 
     private func verdictText(_ stats: PlaybackStats) -> String {

@@ -1109,7 +1109,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte n'a pas l'autorisation de faire cela."
+            "value" : "Votre compte n'a pas l'autorisation de faire cela."
           }
         },
         "hu" : {
@@ -1203,7 +1203,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur a refusé la connexion. Le plus souvent, ton compte a atteint sa limite d'appareils – déconnecte un autre appareil ou demande à l'administrateur d'augmenter la limite."
+            "value" : "Le serveur a refusé la connexion. Le plus souvent, votre compte a atteint sa limite d'appareils : déconnectez un autre appareil ou demandez à l'administrateur d'augmenter la limite."
           }
         },
         "hu" : {
@@ -2907,7 +2907,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveautés dans ta bibliothèque"
+            "value" : "Nouveautés dans votre bibliothèque"
           }
         },
         "hu" : {

@@ -246,7 +246,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly se connecte à ton serveur Jellyfin sur ton réseau local."
+            "value" : "Jelly se connecte à votre serveur Jellyfin sur votre réseau local."
           }
         },
         "hu" : {
@@ -347,7 +347,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly peut lancer une scène de ton domicile pendant la lecture, par exemple pour tamiser la lumière."
+            "value" : "Jelly peut lancer une scène de votre domicile pendant la lecture, par exemple pour tamiser la lumière."
           }
         },
         "hu" : {

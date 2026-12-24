@@ -194,6 +194,12 @@ struct HomeView: View {
     private static func pickFeatured(_ rows: [LatestRow]) -> [BaseItem] {
         let candidates = rows.flatMap(\.items).filter { ($0.backdropImageTags?.isEmpty == false) && ($0.isMovie || $0.isSeries) }
         let fresh = candidates.filter { !$0.isWatched }
+        #if DEBUG
+        // Screenshots: JELLY_HERO=<item id> puts that title first.
+        if let id = ProcessInfo.processInfo.environment["JELLY_HERO"], let first = candidates.first(where: { $0.id == id }) {
+            return [first] + candidates.filter { $0.id != id }.prefix(5)
+        }
+        #endif
         return Array((fresh.count >= 3 ? fresh : candidates).prefix(12).shuffled().prefix(6))
     }
 }
@@ -232,6 +238,9 @@ struct HeroCarousel: View {
             // Rotate automatically while the viewer is looking at the rows below.
             guard focused == nil, items.count > 1 else { return }
             while !Task.isCancelled {
+                #if DEBUG
+                if ProcessInfo.processInfo.environment["JELLY_HERO"] != nil { return }
+                #endif
                 try? await Task.sleep(for: .seconds(9))
                 guard !Task.isCancelled, focused == nil else { return }
                 let index = items.firstIndex { $0.id == page } ?? 0

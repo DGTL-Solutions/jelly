@@ -891,7 +891,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ de tes titres sont lus en qualité d'origine."
+            "value" : "%@ de vos titres sont lus en qualité d'origine."
           }
         },
         "hu" : {
@@ -985,7 +985,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ de tes titres sont lus en qualité d'origine. Jelly adapte automatiquement les remux 4K très volumineux."
+            "value" : "%@ de vos titres sont lus en qualité d'origine. Jelly adapte automatiquement les remux 4K très volumineux."
           }
         },
         "hu" : {
@@ -1646,7 +1646,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ regarde maintenant avec toi"
+            "value" : "%@ regarde maintenant avec vous"
           }
         },
         "hu" : {
@@ -2924,7 +2924,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld films"
+            "value" : "%lld movies"
           }
         },
         "es" : {
@@ -5516,7 +5516,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld nouveaux épisodes sont dans ta médiathèque."
+            "value" : "%lld nouveaux épisodes sont dans votre bibliothèque."
           }
         },
         "hu" : {
@@ -8048,7 +8048,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everyone in a group sees the same second of the same film – each on their own device, with their own account on this server."
+            "value" : "Everyone in a group sees the same second of the same movie – each on their own device, with their own account on this server."
           }
         },
         "es" : {
@@ -8066,7 +8066,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tous les membres d’un groupe voient la même seconde du même film – chacun sur son appareil, avec son propre compte sur ce serveur."
+            "value" : "Tous les membres d’un groupe voient la même seconde du même film, chacun sur son appareil, avec son propre compte sur ce serveur."
           }
         },
         "hu" : {
@@ -8913,7 +8913,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adapté à ta connexion · jusqu'à %lld Mbit/s"
+            "value" : "Adapté à votre connexion · jusqu'à %lld Mbit/s"
           }
         },
         "hu" : {
@@ -11558,7 +11558,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les deux valeurs proviennent des métadonnées de ton serveur Jellyfin et manquent pour les titres que le serveur n'a pas notés."
+            "value" : "Les deux valeurs proviennent des métadonnées de votre serveur Jellyfin et manquent pour les titres que le serveur n'a pas notés."
           }
         },
         "hu" : {
@@ -11652,7 +11652,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demander le profil au démarrage"
+            "value" : "Choisir le profil au démarrage"
           }
         },
         "hu" : {
@@ -12688,7 +12688,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisis le code PIN existant"
+            "value" : "Saisissez le code PIN existant"
           }
         },
         "hu" : {
@@ -13066,7 +13066,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notes : les scores du public et des critiques proviennent des métadonnées de ton serveur Jellyfin."
+            "value" : "Notes : les scores du public et des critiques proviennent des métadonnées de votre serveur Jellyfin."
           }
         },
         "hu" : {
@@ -14011,7 +14011,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly charge les images de l'onglet « Découvrir » depuis The Movie Database (image.tmdb.org).\n\nPour trouver ton serveur sans rien saisir, Jelly recherche des serveurs Jellyfin sur le réseau local.\n\nLe journal de diagnostic reste sur cette Apple TV. Il ne contient ni mots de passe ni clés d'accès et peut être supprimé dans Réglages › Diagnostic."
+            "value" : "Jelly charge les images de l'onglet « Découvrir » depuis The Movie Database (image.tmdb.org).\n\nPour trouver votre serveur sans rien saisir, Jelly recherche des serveurs Jellyfin sur le réseau local.\n\nLe journal de diagnostic reste sur cette Apple TV. Il ne contient ni mots de passe ni clés d'accès et peut être supprimé dans Réglages › Diagnostic."
           }
         },
         "hu" : {
@@ -14106,7 +14106,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly charge les images de l'onglet « Découvrir » depuis The Movie Database (image.tmdb.org).\n\nPour trouver ton serveur sans rien saisir, Jelly recherche des serveurs Jellyfin sur le réseau local.\n\nLe journal de diagnostic reste sur cet appareil. Il ne contient ni mots de passe ni clés d'accès et peut être supprimé dans Réglages › Diagnostic."
+            "value" : "Jelly charge les images de l'onglet « Découvrir » depuis The Movie Database (image.tmdb.org).\n\nPour trouver votre serveur sans rien saisir, Jelly recherche des serveurs Jellyfin sur le réseau local.\n\nLe journal de diagnostic reste sur cet appareil. Il ne contient ni mots de passe ni clés d'accès et peut être supprimé dans Réglages › Diagnostic."
           }
         },
         "hu" : {
@@ -14672,7 +14672,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lancer le mur d'affiches"
+            "value" : "Lancer le mur de jaquettes"
           }
         },
         "hu" : {
@@ -14860,7 +14860,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte n'a pas l'autorisation de faire cela."
+            "value" : "Votre compte n'a pas l'autorisation de faire cela."
           }
         },
         "hu" : {
@@ -15142,7 +15142,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'abonnement est renouvelé automatiquement pour un an au prix de %@, sauf si tu le résilies au moins 24 heures avant la fin de la période en cours."
+            "value" : "L'abonnement est renouvelé automatiquement pour un an au prix de %@, sauf si vous le résiliez au moins 24 heures avant la fin de la période en cours."
           }
         },
         "hu" : {
@@ -15236,7 +15236,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton Apple TV est connectée en Wi-Fi. Un câble Ethernet rend la lecture des gros fichiers plus stable – surtout en 4K."
+            "value" : "Votre Apple TV est connectée en Wi-Fi. Un câble Ethernet rend la lecture des gros fichiers plus stable, surtout en 4K."
           }
         },
         "hu" : {
@@ -15406,7 +15406,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The kids profile shows only films and series up to this rating."
+            "value" : "The kids profile shows only movies and series up to this rating."
           }
         },
         "es" : {
@@ -15518,7 +15518,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pendant la lecture, la superposition affiche ce que fournit ta connexion, ce dont le film a besoin, la mémoire tampon, les interruptions et les images perdues – et explique clairement la cause des saccades."
+            "value" : "Pendant la lecture, la superposition affiche ce que fournit votre connexion, ce dont le film a besoin, la mémoire tampon, les interruptions et les images perdues, et explique clairement la cause des saccades."
           }
         },
         "hu" : {
@@ -15612,7 +15612,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu pourrais aussi aimer"
+            "value" : "Vous pourriez aussi aimer"
           }
         },
         "hu" : {
@@ -16272,7 +16272,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton abonnement a expiré"
+            "value" : "Votre abonnement a expiré"
           }
         },
         "hu" : {
@@ -16366,7 +16366,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton abonnement annuel est actif"
+            "value" : "Votre abonnement annuel est actif"
           }
         },
         "hu" : {
@@ -16460,7 +16460,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton abonnement annuel est toujours en cours et se renouvellerait. Résilie-le via « Gérer l'abonnement » pour ne pas payer deux fois."
+            "value" : "Votre abonnement annuel est toujours en cours et se renouvellerait. Résiliez-le via « Gérer l'abonnement » pour ne pas payer deux fois."
           }
         },
         "hu" : {
@@ -16554,7 +16554,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton abonnement annuel est toujours en cours et se renouvellerait. Résilie-le pour ne pas payer deux fois : Réglages de l'Apple TV › Profils et comptes › ton profil › Abonnements."
+            "value" : "Votre abonnement annuel est toujours en cours et se renouvellerait. Résiliez-le pour ne pas payer deux fois : Réglages de l'Apple TV › Profils et comptes › votre profil › Abonnements."
           }
         },
         "hu" : {
@@ -16648,7 +16648,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton profil Jellyfin n'est pas autorisé à enregistrer des téléchargements. Tu peux modifier cela dans le tableau de bord Jellyfin sous Utilisateurs › Accès."
+            "value" : "Votre profil Jellyfin n'est pas autorisé à enregistrer des téléchargements. Vous pouvez modifier cela dans le tableau de bord Jellyfin sous Utilisateurs › Accès."
           }
         },
         "hu" : {
@@ -16742,7 +16742,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte Jellyseerr n'a pas l'autorisation de faire cela."
+            "value" : "Votre compte Jellyseerr n'a pas l'autorisation de faire cela."
           }
         },
         "hu" : {
@@ -16836,7 +16836,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte n’est pas autorisé à regarder ensemble sur ce serveur."
+            "value" : "Votre compte n’est pas autorisé à regarder ensemble sur ce serveur."
           }
         },
         "hu" : {
@@ -16930,7 +16930,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte n'est pas autorisé à utiliser la conversion par le serveur. Les titres qui dépassent la vitesse de ta connexion vont saccader."
+            "value" : "Votre compte n'est pas autorisé à utiliser la conversion par le serveur. Les titres qui dépassent la vitesse de votre connexion vont saccader."
           }
         },
         "hu" : {
@@ -17099,13 +17099,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ton compte autorise %lld connexion simultanée ; Jelly sur cette Apple TV l'utilise."
+                  "value" : "Votre compte autorise %lld connexion simultanée ; Jelly sur cette Apple TV l'utilise."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ton compte autorise %lld connexions simultanées ; Jelly sur cette Apple TV en est une."
+                  "value" : "Votre compte autorise %lld connexions simultanées ; Jelly sur cette Apple TV en est une."
                 }
               }
             }
@@ -17334,7 +17334,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte autorise %lld connexions simultanées ; Jelly sur cet appareil en est une."
+            "value" : "Votre compte autorise %lld connexions simultanées ; Jelly sur cet appareil en est une."
           }
         },
         "hu" : {
@@ -17428,7 +17428,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte autorise 1 connexion simultanée ; Jelly sur cette Apple TV l'utilise."
+            "value" : "Votre compte autorise 1 connexion simultanée ; Jelly sur cette Apple TV l'utilise."
           }
         },
         "hu" : {
@@ -17522,7 +17522,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton compte autorise 1 connexion simultanée ; Jelly sur cet appareil l'utilise."
+            "value" : "Votre compte autorise 1 connexion simultanée ; Jelly sur cet appareil l'utilise."
           }
         },
         "hu" : {
@@ -17616,7 +17616,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta demande est arrivée"
+            "value" : "Le titre demandé est disponible"
           }
         },
         "hu" : {
@@ -17710,7 +17710,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta bibliothèque"
+            "value" : "Votre bibliothèque"
           }
         },
         "hu" : {
@@ -17804,7 +17804,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chargement de ta bibliothèque…"
+            "value" : "Chargement de votre bibliothèque…"
           }
         },
         "hu" : {
@@ -17904,7 +17904,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta connexion atteint %@ sur %@ Mbit/s – la lecture peut saccader"
+            "value" : "Votre connexion atteint %@ sur %@ Mbit/s : la lecture peut saccader"
           }
         },
         "hu" : {
@@ -17998,7 +17998,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tes demandes"
+            "value" : "Vos demandes"
           }
         },
         "hu" : {
@@ -18092,7 +18092,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'App Store est injoignable pour le moment. Réessaie dans un instant."
+            "value" : "L'App Store est injoignable pour le moment. Réessayez dans un instant."
           }
         },
         "hu" : {
@@ -18286,7 +18286,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code a expiré. Réessaie."
+            "value" : "Le code a expiré. Réessayez."
           }
         },
         "hu" : {
@@ -19038,7 +19038,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur a refusé la connexion. Le plus souvent, ton compte a atteint sa limite d'appareils – déconnecte un autre appareil ou demande à l'administrateur d'augmenter la limite."
+            "value" : "Le serveur a refusé la connexion. Le plus souvent, votre compte a atteint sa limite d'appareils : déconnectez un autre appareil ou demandez à l'administrateur d'augmenter la limite."
           }
         },
         "hu" : {
@@ -19227,7 +19227,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur passe par Cloudflare. L'offre gratuite de Cloudflare n'autorise pas le streaming vidéo à grande échelle et peut le brider – une connexion directe (p. ex. via un VPN comme Tailscale ou WireGuard) est généralement plus rapide."
+            "value" : "Le serveur passe par Cloudflare. L'offre gratuite de Cloudflare n'autorise pas le streaming vidéo à grande échelle et peut le brider. Une connexion directe (p. ex. via un VPN comme Tailscale ou WireGuard) est généralement plus rapide."
           }
         },
         "hu" : {
@@ -19321,7 +19321,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur convertit %@× plus vite que le temps réel – la qualité adaptée est lue de façon fluide."
+            "value" : "Le serveur convertit %@× plus vite que le temps réel : la qualité adaptée est lue de façon fluide."
           }
         },
         "hu" : {
@@ -19509,7 +19509,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur ne convertit qu'à %@× le temps réel – la qualité adaptée peut saccader. Activer l'accélération matérielle dans le tableau de bord Jellyfin aide."
+            "value" : "Le serveur ne convertit qu'à %@× le temps réel : la qualité adaptée peut saccader. Activer l'accélération matérielle dans le tableau de bord Jellyfin aide."
           }
         },
         "hu" : {
@@ -19697,7 +19697,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur est joint via Internet. La limite est généralement le débit montant de la connexion du serveur – rien n'arrive plus vite que ce débit montant."
+            "value" : "Le serveur est joint via Internet. La limite est généralement le débit montant de la connexion du serveur : rien n'arrive plus vite que ce débit montant."
           }
         },
         "hu" : {
@@ -19791,7 +19791,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce titre se trouve sur le serveur Jellyfin auquel Jellyseerr est connecté – il est introuvable dans ta bibliothèque actuelle."
+            "value" : "Ce titre se trouve sur le serveur Jellyfin auquel Jellyseerr est connecté, mais il est introuvable dans votre bibliothèque actuelle."
           }
         },
         "hu" : {
@@ -20449,7 +20449,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta connexion à Jellyseerr a expiré."
+            "value" : "Votre connexion à Jellyseerr a expiré."
           }
         },
         "hu" : {
@@ -20543,7 +20543,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta connexion n'a pas pu être enregistrée de façon sécurisée."
+            "value" : "Votre connexion n'a pas pu être enregistrée de façon sécurisée."
           }
         },
         "hu" : {
@@ -20825,7 +20825,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour lire la politique de confidentialité sur ton téléphone, scanne le code ou ouvre cette adresse :\n\n%@\n\nL'essentiel est aussi résumé ci-dessous."
+            "value" : "Pour lire la politique de confidentialité sur votre téléphone, scannez le code ou ouvrez cette adresse :\n\n%@\n\nL'essentiel est aussi résumé ci-dessous."
           }
         },
         "hu" : {
@@ -20919,7 +20919,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vitesse varie fortement (par moments seulement %@ Mbit/s). Une mémoire tampon plus grande aide – Jelly précharge jusqu'à 30 s."
+            "value" : "La vitesse varie fortement (par moments seulement %@ Mbit/s). Une mémoire tampon plus grande aide : Jelly précharge jusqu'à 30 s."
           }
         },
         "hu" : {
@@ -21013,7 +21013,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta connexion permet de lire tous les titres en qualité d'origine."
+            "value" : "Votre connexion permet de lire tous les titres en qualité d'origine."
           }
         },
         "hu" : {
@@ -21107,7 +21107,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta connexion supporte même les plus gros fichiers de ta bibliothèque."
+            "value" : "Votre connexion supporte même les plus gros fichiers de votre bibliothèque."
           }
         },
         "hu" : {
@@ -21483,7 +21483,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La lecture continue jusqu’à ce que tu l’arrêtes."
+            "value" : "La lecture continue jusqu’à ce que vous l’arrêtiez."
           }
         },
         "hu" : {
@@ -21673,7 +21673,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La lecture saccade – détails sous ↓ › Infos"
+            "value" : "La lecture saccade : détails sous ↓ › Infos"
           }
         },
         "hu" : {
@@ -21861,7 +21861,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La connexion sécurisée (HTTPS) à %@ a échoué – le certificat n'a pas été accepté."
+            "value" : "La connexion sécurisée (HTTPS) à %@ a échoué : le certificat n'a pas été accepté."
           }
         },
         "hu" : {
@@ -22425,7 +22425,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce code appartient à un autre serveur que ton profil actuel."
+            "value" : "Ce code appartient à un autre serveur que votre profil actuel."
           }
         },
         "hu" : {
@@ -22783,7 +22783,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dims the lights while the film runs and brightens them again on pause. You create the scenes in Apple’s Home app."
+            "value" : "Dims the lights while the movie runs and brightens them again on pause. You create the scenes in Apple’s Home app."
           }
         },
         "es" : {
@@ -22801,7 +22801,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tamise la lumière pendant le film et la rallume en pause. Tu crées les scènes dans l’app Maison d’Apple."
+            "value" : "Tamise la lumière pendant le film et la rallume en pause. Vous créez les scènes dans l’app Maison d’Apple."
           }
         },
         "hu" : {
@@ -24499,7 +24499,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu as acheté Jelly une fois. Rien ne se renouvelle et il n'y a aucun autre frais."
+            "value" : "Vous avez acheté Jelly une fois. Rien ne se renouvelle et il n'y a pas d'autres frais."
           }
         },
         "hu" : {
@@ -24782,7 +24782,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une adresse IP ou un domaine suffit – Jelly essaie automatiquement le protocole et le port."
+            "value" : "Une adresse IP ou un domaine suffit : Jelly essaie automatiquement le protocole et le port."
           }
         },
         "hu" : {
@@ -24876,7 +24876,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un épisode téléchargé est supprimé de l’appareil dès que tu as fini de le regarder. À la fin d’un épisode, tu peux aussi le faire individuellement avec « Supprimer et continuer »."
+            "value" : "Un épisode téléchargé est supprimé de l’appareil dès que vous avez fini de le regarder. À la fin d’un épisode, vous pouvez aussi le faire individuellement avec « Supprimer et continuer »."
           }
         },
         "hu" : {
@@ -25613,7 +25613,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "End of film"
+            "value" : "End of movie"
           }
         },
         "es" : {
@@ -25914,7 +25914,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Découvrir : les titres, descriptions et images proviennent de The Movie Database (TMDB) via ton serveur Jellyseerr. This product uses the TMDB API but is not endorsed or certified by TMDB.\n\nJelly est une app indépendante et non un produit officiel des projets Jellyfin ou Jellyseerr. Les noms appartiennent à leurs projets respectifs."
+            "value" : "Découvrir : les titres, descriptions et images proviennent de The Movie Database (TMDB) via votre serveur Jellyseerr. This product uses the TMDB API but is not endorsed or certified by TMDB.\n\nJelly est une app indépendante et non un produit officiel des projets Jellyfin ou Jellyseerr. Les noms appartiennent à leurs projets respectifs."
           }
         },
         "hu" : {
@@ -27692,7 +27692,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Film or series"
+            "value" : "Movie or series"
           }
         },
         "es" : {
@@ -27786,7 +27786,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play a film or series"
+            "value" : "Play a movie or show"
           }
         },
         "es" : {
@@ -28256,7 +28256,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Group film series"
+            "value" : "Group movie series"
           }
         },
         "es" : {
@@ -28350,7 +28350,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Film series: films your server keeps as a collection – all the Harry Potter films, say – appear as one entry in the film library. Theme music: if your server has a theme tune for a series or film, it plays quietly on the detail page."
+            "value" : "Movie series: movies your server keeps as a collection – all the Harry Potter movies, say – appear as one entry in the movie library. Theme music: if your server has a theme tune for a series or movie, it plays quietly on the detail page."
           }
         },
         "es" : {
@@ -28368,7 +28368,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sagas : les films que ton serveur regroupe en collection – tous les Harry Potter, par exemple – apparaissent comme une seule entrée dans la bibliothèque de films. Musique de générique : si ton serveur a un thème pour une série ou un film, il est joué doucement sur la page de détail."
+            "value" : "Sagas : les films que votre serveur regroupe en collection, par exemple tous les Harry Potter, apparaissent comme une seule entrée dans la bibliothèque de films. Musique de générique : si votre serveur a un thème pour une série ou un film, il est joué doucement sur la page de détail."
           }
         },
         "hu" : {
@@ -28650,7 +28650,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trouve des films, des séries et des épisodes dans ta bibliothèque."
+            "value" : "Trouvez des films, des séries et des épisodes dans votre bibliothèque."
           }
         },
         "hu" : {
@@ -29124,7 +29124,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Libre sur ton Mac : %@"
+            "value" : "Libre sur votre Mac : %@"
           }
         },
         "hu" : {
@@ -29218,7 +29218,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disponible sur ton iPad : %@"
+            "value" : "Disponible sur votre iPad : %@"
           }
         },
         "hu" : {
@@ -29312,7 +29312,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disponible sur ton iPhone : %@"
+            "value" : "Disponible sur votre iPhone : %@"
           }
         },
         "hu" : {
@@ -29501,7 +29501,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Approuvé – dès que le titre sera téléchargé, il apparaîtra dans ta bibliothèque."
+            "value" : "Approuvé : dès que le titre sera téléchargé, il apparaîtra dans votre bibliothèque."
           }
         },
         "hu" : {
@@ -29690,7 +29690,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour les notes IMDb, Jelly télécharge une fois par semaine le jeu de données public des notes d'IMDb directement depuis IMDb, sans transmettre aucune information te concernant. Tu peux désactiver cette option dans Réglages › Notes."
+            "value" : "Pour les notes IMDb, Jelly télécharge une fois par semaine le jeu de données public des notes d'IMDb directement depuis IMDb, sans transmettre aucune information vous concernant. Vous pouvez désactiver cette option dans Réglages › Notes."
           }
         },
         "hu" : {
@@ -29784,7 +29784,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly et l'abonnement annuel Jelly sont régis par le contrat de licence standard d'Apple pour les apps de l'App Store (CLUF). Pour le lire sur ton téléphone, scanne le code ou ouvre cette adresse :\n\n%@"
+            "value" : "Jelly et l'abonnement annuel Jelly sont régis par le contrat de licence standard d'Apple pour les apps de l'App Store (CLUF). Pour le lire sur votre téléphone, scannez le code ou ouvrez cette adresse :\n\n%@"
           }
         },
         "hu" : {
@@ -29878,7 +29878,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour passer automatiquement en HDR, Dolby Vision et 24 Hz : dans Réglages de l'Apple TV › Vidéo et audio › Adapter au contenu, active Adapter à la plage dynamique et Adapter à la fréquence d’images."
+            "value" : "Pour passer automatiquement en HDR, Dolby Vision et 24 Hz : dans Réglages de l'Apple TV › Vidéo et audio › Adapter au contenu, activez Adapter à la plage dynamique et Adapter à la fréquence d’images."
           }
         },
         "hu" : {
@@ -30630,7 +30630,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu aimes Jelly ?"
+            "value" : "Vous aimez Jelly ?"
           }
         },
         "hu" : {
@@ -31855,7 +31855,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demandé – un administrateur doit encore approuver ta demande. Le titre apparaîtra ensuite automatiquement dans ta bibliothèque."
+            "value" : "Demandé : un administrateur doit encore approuver votre demande. Le titre apparaîtra ensuite automatiquement dans votre bibliothèque."
           }
         },
         "hu" : {
@@ -34408,7 +34408,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notes IMDb : Information courtesy of IMDb (https://www.imdb.com). Used with permission. Pour cela, Jelly télécharge le jeu de données d'IMDb destiné à un usage privé et non commercial directement depuis IMDb sur cet Apple TV.\n\nRotten Tomatoes : les scores des critiques proviennent des métadonnées de ton serveur Jellyfin. Rotten Tomatoes est une marque de Fandango Media, LLC."
+            "value" : "Notes IMDb : Information courtesy of IMDb (https://www.imdb.com). Used with permission. Pour cela, Jelly télécharge le jeu de données d'IMDb destiné à un usage privé et non commercial directement depuis IMDb sur cette Apple TV.\n\nRotten Tomatoes : les scores des critiques proviennent des métadonnées de votre serveur Jellyfin. Rotten Tomatoes est une marque de Fandango Media, LLC."
           }
         },
         "hu" : {
@@ -34503,7 +34503,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notes IMDb : Information courtesy of IMDb (https://www.imdb.com). Used with permission. Pour cela, Jelly télécharge le jeu de données d'IMDb destiné à un usage privé et non commercial directement depuis IMDb sur cet appareil.\n\nRotten Tomatoes : les scores des critiques proviennent des métadonnées de ton serveur Jellyfin. Rotten Tomatoes est une marque de Fandango Media, LLC."
+            "value" : "Notes IMDb : Information courtesy of IMDb (https://www.imdb.com). Used with permission. Pour cela, Jelly télécharge le jeu de données d'IMDb destiné à un usage privé et non commercial directement depuis IMDb sur cet appareil.\n\nRotten Tomatoes : les scores des critiques proviennent des métadonnées de votre serveur Jellyfin. Rotten Tomatoes est une marque de Fandango Media, LLC."
           }
         },
         "hu" : {
@@ -34597,7 +34597,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les notes IMDb proviennent du jeu de données public des notes d'IMDb et sont mises à jour chaque semaine. Les scores Rotten Tomatoes proviennent des métadonnées de ton serveur Jellyfin et sont absents pour les titres dont le serveur n'a pas de score des critiques."
+            "value" : "Les notes IMDb proviennent du jeu de données public des notes d'IMDb et sont mises à jour chaque semaine. Les scores Rotten Tomatoes proviennent des métadonnées de votre serveur Jellyfin et sont absents pour les titres dont le serveur n'a pas de score des critiques."
           }
         },
         "hu" : {
@@ -34973,7 +34973,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecte-toi à Jelly"
+            "value" : "Connectez-vous à Jelly"
           }
         },
         "hu" : {
@@ -35161,7 +35161,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans ta bibliothèque"
+            "value" : "Dans votre bibliothèque"
           }
         },
         "hu" : {
@@ -36200,7 +36200,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passer l'intro, épisode suivant automatique"
+            "value" : "Intros passées et épisode suivant lancé automatiquement"
           }
         },
         "hu" : {
@@ -36388,7 +36388,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Souscrire l'abonnement annuel"
+            "value" : "S'abonner pour un an"
           }
         },
         "hu" : {
@@ -36576,7 +36576,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque mesure est enregistrée, y compris les mesures automatiques avant les films volumineux. Une fois que des mesures ont été faites à différents moments de la journée, tu verras ici quand ta connexion est la plus rapide."
+            "value" : "Chaque mesure est enregistrée, y compris les mesures automatiques avant les films volumineux. Une fois que des mesures ont été faites à différents moments de la journée, vous verrez ici quand votre connexion est la plus rapide."
           }
         },
         "hu" : {
@@ -36839,13 +36839,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Essaie Jelly gratuitement pendant %lld semaine"
+                  "value" : "Essayez Jelly gratuitement pendant %lld semaine"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Essaie Jelly gratuitement pendant %lld semaines"
+                  "value" : "Essayez Jelly gratuitement pendant %lld semaines"
                 }
               }
             }
@@ -37169,7 +37169,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'Apple TV, l'iPhone, l'iPad et le Mac utilisant ce compte Apple. Pour résilier : Réglages de l'Apple TV › Profils et comptes › ton profil › Abonnements."
+            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de votre compte Apple ; l'abonnement s'applique à l'Apple TV, l'iPhone, l'iPad et le Mac utilisant ce compte Apple. Pour résilier : Réglages de l'Apple TV › Profils et comptes › votre profil › Abonnements."
           }
         },
         "hu" : {
@@ -37263,7 +37263,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'iPhone, l'iPad, le Mac et l'Apple TV utilisant ce compte Apple. Pour résilier : Réglages › ton nom › Abonnements."
+            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de votre compte Apple ; l'abonnement s'applique à l'iPhone, l'iPad, le Mac et l'Apple TV utilisant ce compte Apple. Pour résilier : Réglages › votre nom › Abonnements."
           }
         },
         "hu" : {
@@ -37357,7 +37357,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de ton compte Apple ; l'abonnement s'applique à l'iPhone, l'iPad, le Mac et l'Apple TV utilisant ce compte Apple. Pour résilier : Réglages Système › ton nom › Contenu multimédia et achats › Abonnements."
+            "value" : "Abonnement annuel Jelly · 1 an · %@ par an. Le paiement est débité de votre compte Apple ; l'abonnement s'applique à l'iPhone, l'iPad, le Mac et l'Apple TV utilisant ce compte Apple. Pour résilier : Réglages Système › votre nom › Contenu multimédia et achats › Abonnements."
           }
         },
         "hu" : {
@@ -37545,7 +37545,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly n’est pas autorisé à accéder à ton domicile. Autorise-le dans les réglages de l’Apple TV sous Confidentialité › HomeKit."
+            "value" : "Jelly n’est pas autorisé à accéder à votre domicile. Autorisez-le dans les réglages de l’Apple TV sous Confidentialité › HomeKit."
           }
         },
         "hu" : {
@@ -37921,7 +37921,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly peut rester connecté à plusieurs serveurs Jellyfin, par exemple le tien et celui d'amis. Passe de l'un à l'autre ici sans te reconnecter."
+            "value" : "Jelly peut rester connecté à plusieurs serveurs Jellyfin, par exemple le vôtre et celui d'amis. Passez de l'un à l'autre ici sans vous reconnecter."
           }
         },
         "hu" : {
@@ -38015,7 +38015,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly se connecte une seule fois et mémorise la session pour ce profil. Ton mot de passe n'est pas enregistré."
+            "value" : "Jelly se connecte une seule fois et mémorise la session pour ce profil. Votre mot de passe n'est pas enregistré."
           }
         },
         "hu" : {
@@ -38110,7 +38110,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly ne collecte aucune donnée te concernant. Il n'y a ni publicité, ni analyse, ni suivi, et %@ ne reçoit rien de cette app.\n\nJelly se connecte uniquement aux serveurs que tu configures toi-même : ton serveur Jellyfin et, si tu le souhaites, ton Jellyseerr. Ta connexion, ce que tu lis, ta progression de lecture ainsi que tes choix d'audio et de sous-titres y sont envoyés, pour que « Continuer à regarder » soit à jour sur tous tes appareils.\n\nSur cet Apple TV, seuls les clés de session de tes serveurs (dans le trousseau) et tes réglages sont enregistrés. Jelly n'enregistre pas les mots de passe. Les abonnements sont gérés par Apple via ton compte Apple ; Jelly vérifie l'état de ton abonnement uniquement sur cet appareil et ne le partage pas."
+            "value" : "Jelly ne collecte aucune donnée vous concernant. Il n'y a ni publicité, ni analyse, ni suivi, et %@ ne reçoit rien de cette app.\n\nJelly se connecte uniquement aux serveurs que vous configurez vous-même : votre serveur Jellyfin et, si vous le souhaitez, votre Jellyseerr. Votre connexion, ce que vous lisez, votre progression de lecture ainsi que vos choix d'audio et de sous-titres y sont envoyés, pour que « Reprendre » soit à jour sur tous vos appareils.\n\nSur cette Apple TV, seules les clés de session de vos serveurs (dans le trousseau) et vos réglages sont enregistrés. Jelly n'enregistre pas les mots de passe. Les abonnements sont gérés par Apple via votre compte Apple ; Jelly vérifie l'état de votre abonnement uniquement sur cet appareil et ne le partage pas."
           }
         },
         "hu" : {
@@ -38205,7 +38205,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly ne collecte aucune donnée te concernant. Il n'y a ni publicité, ni analyse, ni suivi, et %@ ne reçoit rien de cette app.\n\nJelly se connecte uniquement aux serveurs que tu configures toi-même : ton serveur Jellyfin et, si tu le souhaites, ton Jellyseerr. Ta connexion, ce que tu lis, ta progression de lecture ainsi que tes choix d'audio et de sous-titres y sont envoyés, pour que « Continuer à regarder » soit à jour sur tous tes appareils.\n\nSur cet appareil, seuls les clés de session de tes serveurs (dans le trousseau) et tes réglages sont enregistrés. Jelly n'enregistre pas les mots de passe. Les abonnements sont gérés par Apple via ton compte Apple ; Jelly vérifie l'état de ton abonnement uniquement sur cet appareil et ne le partage pas."
+            "value" : "Jelly ne collecte aucune donnée vous concernant. Il n'y a ni publicité, ni analyse, ni suivi, et %@ ne reçoit rien de cette app.\n\nJelly se connecte uniquement aux serveurs que vous configurez vous-même : votre serveur Jellyfin et, si vous le souhaitez, votre Jellyseerr. Votre connexion, ce que vous lisez, votre progression de lecture ainsi que vos choix d'audio et de sous-titres y sont envoyés, pour que « Reprendre » soit à jour sur tous vos appareils.\n\nSur cet appareil, seules les clés de session de vos serveurs (dans le trousseau) et vos réglages sont enregistrés. Jelly n'enregistre pas les mots de passe. Les abonnements sont gérés par Apple via votre compte Apple ; Jelly vérifie l'état de votre abonnement uniquement sur cet appareil et ne le partage pas."
           }
         },
         "hu" : {
@@ -38393,7 +38393,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly lit les films avec AetherEngine et FFmpeg et utilise pour cela les logiciels libres suivants. Merci à toutes les personnes qui y contribuent. Clique sur une entrée pour voir sa provenance et le texte complet de sa licence."
+            "value" : "Jelly lit les films avec AetherEngine et FFmpeg et utilise pour cela les logiciels libres suivants. Merci à toutes les personnes qui y contribuent. Cliquez sur une entrée pour voir sa provenance et le texte complet de sa licence."
           }
         },
         "hu" : {
@@ -38487,7 +38487,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly lit toujours l'original : la vidéo n'est jamais réencodée. Ce que l'Apple TV peut décoder elle-même passe par le lecteur d'Apple avec un véritable Dolby Vision (profil 7 en tant que 8.1), HDR10+ et Dolby Atmos ; pour cela, le fichier est réempaqueté sur l'Apple TV, pas sur le serveur. Tout le reste – AV1, VC-1, MPEG-2 et plus – est décodé par Jelly. Jelly détecte lui-même les intros en comparant l'audio des épisodes voisins, sans plug-in sur le serveur."
+            "value" : "Jelly lit toujours l'original : la vidéo n'est jamais réencodée. Ce que l'Apple TV peut décoder elle-même passe par le lecteur d'Apple avec un véritable Dolby Vision (profil 7 en tant que 8.1), HDR10+ et Dolby Atmos ; pour cela, le fichier est réempaqueté sur l'Apple TV, pas sur le serveur. Tout le reste (AV1, VC-1, MPEG-2 et plus) est décodé par Jelly. Jelly détecte lui-même les intros en comparant l'audio des épisodes voisins, sans plug-in sur le serveur."
           }
         },
         "hu" : {
@@ -38581,7 +38581,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly lit toujours l'original : la vidéo n'est jamais réencodée. Ce que ton appareil peut décoder lui-même passe par le lecteur d'Apple ; tout le reste – AV1, VC-1, MPEG-2 et plus – est décodé par Jelly. Jelly détecte lui-même les intros en comparant l'audio des épisodes voisins, sans plug-in sur le serveur."
+            "value" : "Jelly lit toujours l'original : la vidéo n'est jamais réencodée. Ce que votre appareil peut décoder lui-même passe par le lecteur d'Apple ; tout le reste (AV1, VC-1, MPEG-2 et plus) est décodé par Jelly. Jelly détecte lui-même les intros en comparant l'audio des épisodes voisins, sans plug-in sur le serveur."
           }
         },
         "hu" : {
@@ -39239,7 +39239,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jellyseerr n'a pas pu te connecter à Jellyfin. En général, le mot de passe est incorrect ou ton compte Jellyfin a atteint le nombre maximal de connexions simultanées ; dans ce cas, déconnecte un autre appareil et réessaie."
+            "value" : "Jellyseerr n'a pas pu vous connecter à Jellyfin. En général, le mot de passe est incorrect ou votre compte Jellyfin a atteint le nombre maximal de connexions simultanées ; dans ce cas, déconnectez un autre appareil et réessayez."
           }
         },
         "hu" : {
@@ -40374,7 +40374,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun serveur trouvé automatiquement. Saisis simplement l'adresse."
+            "value" : "Aucun serveur trouvé automatiquement. Saisissez simplement l'adresse."
           }
         },
         "hu" : {
@@ -41503,7 +41503,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clique pour aller à ce point · Retour pour annuler"
+            "value" : "Cliquez pour aller à ce point · Retour pour annuler"
           }
         },
         "hu" : {
@@ -41691,7 +41691,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Juste – suffisant seulement pour les petits fichiers"
+            "value" : "Juste : suffisant seulement pour les petits fichiers"
           }
         },
         "hu" : {
@@ -42731,7 +42731,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion actuellement à %.0f Mbit/s – Jelly passe en qualité adaptée. Original dans ↓ › Qualité"
+            "value" : "Connexion actuellement à %.0f Mbit/s : Jelly passe en qualité adaptée. Original dans ↓ › Qualité"
           }
         },
         "hu" : {
@@ -42831,7 +42831,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion revenue à %.0f Mbit/s – meilleure qualité (jusqu'à %lld Mbit/s)"
+            "value" : "Connexion revenue à %.0f Mbit/s : meilleure qualité (jusqu'à %lld Mbit/s)"
           }
         },
         "hu" : {
@@ -42925,7 +42925,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion revenue à %.0f Mbit/s – retour à la qualité originale"
+            "value" : "Connexion revenue à %.0f Mbit/s : retour à la qualité originale"
           }
         },
         "hu" : {
@@ -43019,7 +43019,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion : %@ Mbit/s – Jelly omet les pistes audio inutilisées, l'image reste originale"
+            "value" : "Connexion à %@ Mbit/s : Jelly omet les pistes audio inutilisées, l'image reste originale"
           }
         },
         "hu" : {
@@ -43120,7 +43120,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion : %@ sur %@ Mbit/s – qualité adaptée. Original dans ↓ › Qualité"
+            "value" : "Connexion à %@ sur %@ Mbit/s : qualité adaptée. Original dans ↓ › Qualité"
           }
         },
         "hu" : {
@@ -43874,7 +43874,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecte-toi à %@. Astuce : avec le clavier de l'iPhone, tu peux insérer des mots de passe enregistrés."
+            "value" : "Connectez-vous à %@. Astuce : avec le clavier de l'iPhone, vous pouvez insérer des mots de passe enregistrés."
           }
         },
         "hu" : {
@@ -43968,7 +43968,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecte-toi d’abord à Jelly sur cet iPhone."
+            "value" : "Connectez-vous d’abord à Jelly sur cet iPhone."
           }
         },
         "hu" : {
@@ -44156,7 +44156,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mesure la connexion à ton serveur et indique ce qui est lu en qualité originale, ce qui est adapté, ce qui pose problème et à quel moment de la journée ta connexion est la plus rapide."
+            "value" : "Mesure la connexion à votre serveur et indique ce qui est lu en qualité originale, ce qui est adapté, ce qui pose problème et à quel moment de la journée votre connexion est la plus rapide."
           }
         },
         "hu" : {
@@ -44344,7 +44344,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecter avec un code : confirme la connexion dans l'app Jellyfin sur ton téléphone, sans rien saisir."
+            "value" : "Se connecter avec un code : confirmez la connexion dans l'app Jellyfin sur votre téléphone, sans rien saisir."
           }
         },
         "hu" : {
@@ -44438,7 +44438,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scanne avec Jelly sur ton iPhone et confirme"
+            "value" : "Scannez avec Jelly sur votre iPhone et confirmez"
           }
         },
         "hu" : {
@@ -44532,7 +44532,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec Jellyseerr, tu peux demander des films et des séries qui ne sont pas encore sur ton serveur. Tu vois ici ce qui est tendance et ce qui sort bientôt : il suffit de cliquer sur « Demander », et dès que le titre est téléchargé, il apparaît dans ta bibliothèque."
+            "value" : "Avec Jellyseerr, vous pouvez demander des films et des séries qui ne sont pas encore sur votre serveur. Vous voyez ici ce qui est tendance et ce qui sort bientôt : il suffit de cliquer sur « Demander », et dès que le titre est téléchargé, il apparaît dans votre bibliothèque."
           }
         },
         "hu" : {
@@ -44626,7 +44626,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec Jellyseerr, tu peux demander des films et des séries qui ne sont pas encore sur ton serveur. Tu vois ici ce qui est tendance et ce qui sort bientôt : il suffit de toucher « Demander », et dès que le titre est téléchargé, il apparaît dans ta bibliothèque."
+            "value" : "Avec Jellyseerr, vous pouvez demander des films et des séries qui ne sont pas encore sur votre serveur. Vous voyez ici ce qui est tendance et ce qui sort bientôt : il suffit de toucher « Demander », et dès que le titre est téléchargé, il apparaît dans votre bibliothèque."
           }
         },
         "hu" : {
@@ -44720,7 +44720,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec SyncPlay, tous les membres d’un groupe sur ton serveur voient la même seconde – le bouton apparaît sur la page de détail."
+            "value" : "Avec SyncPlay, tous les membres d’un groupe sur votre serveur voient la même seconde ; le bouton apparaît sur la page de détail."
           }
         },
         "hu" : {
@@ -44814,7 +44814,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec ton compte Jellyfin"
+            "value" : "Avec votre compte Jellyfin"
           }
         },
         "hu" : {
@@ -44908,7 +44908,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec ton compte Jellyseerr"
+            "value" : "Avec votre compte Jellyseerr"
           }
         },
         "hu" : {
@@ -45002,7 +45002,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec l'abonnement annuel Jelly à %@ par an, tu peux lire tes films et tes séries."
+            "value" : "Avec l'abonnement annuel Jelly à %@ par an, vous pouvez lire vos films et vos séries."
           }
         },
         "hu" : {
@@ -45379,7 +45379,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notification quand une demande est arrivée"
+            "value" : "Notification quand un titre demandé est disponible"
           }
         },
         "hu" : {
@@ -45954,7 +45954,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After the film"
+            "value" : "After the movie"
           }
         },
         "es" : {
@@ -46048,7 +46048,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The player closes after the film."
+            "value" : "The player closes after the movie."
           }
         },
         "es" : {
@@ -46734,7 +46734,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveau dans ta bibliothèque"
+            "value" : "Nouveau dans votre bibliothèque"
           }
         },
         "hu" : {
@@ -47018,7 +47018,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveaux épisodes : pour les séries que tu es en train de regarder. Le système réveille Jelly de temps en temps en arrière-plan – la notification peut donc arriver un peu plus tard. Rien ne passe par des serveurs tiers."
+            "value" : "Nouveaux épisodes : pour les séries que vous êtes en train de regarder. Le système réveille Jelly de temps en temps en arrière-plan ; la notification peut donc arriver un peu plus tard. Rien ne passe par des serveurs tiers."
           }
         },
         "hu" : {
@@ -48552,7 +48552,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune scène trouvée pour l’instant. Crée des scènes dans l’app Maison sur ton iPhone, par exemple « Soirée film »."
+            "value" : "Aucune scène trouvée pour l’instant. Créez des scènes dans l’app Maison sur votre iPhone, par exemple « Soirée film »."
           }
         },
         "hu" : {
@@ -48646,7 +48646,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas encore dans ta médiathèque"
+            "value" : "Pas encore dans votre bibliothèque"
           }
         },
         "hu" : {
@@ -49475,7 +49475,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Without a subscription, Jelly doesn't play anything; your library and settings remain accessible."
+            "value" : "Without a subscription or the one-time purchase, Jelly doesn't play anything; your library and settings remain accessible."
           }
         },
         "es" : {
@@ -49493,7 +49493,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sans abonnement, Jelly ne lit rien ; ta bibliothèque et les réglages restent accessibles."
+            "value" : "Sans abonnement ni achat unique, Jelly ne lit rien ; votre bibliothèque et les réglages restent accessibles."
           }
         },
         "hu" : {
@@ -50341,7 +50341,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis un code PIN pour les parents"
+            "value" : "Choisissez un code PIN pour les parents"
           }
         },
         "hu" : {
@@ -50435,7 +50435,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Répète le code PIN"
+            "value" : "Répétez le code PIN"
           }
         },
         "hu" : {
@@ -51674,13 +51674,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Essaie toutes les fonctionnalités gratuitement pendant %lld semaine. Ensuite, l'abonnement annuel Jelly coûte %@ par an."
+                  "value" : "Essayez toutes les fonctionnalités gratuitement pendant %lld semaine. Ensuite, l'abonnement annuel Jelly coûte %@ par an."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Essaie toutes les fonctionnalités gratuitement pendant %lld semaines. Ensuite, l'abonnement annuel Jelly coûte %@ par an."
+                  "value" : "Essayez toutes les fonctionnalités gratuitement pendant %lld semaines. Ensuite, l'abonnement annuel Jelly coûte %@ par an."
                 }
               }
             }
@@ -52568,7 +52568,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifie que le serveur fonctionne et que l'adresse est correcte (%@)."
+            "value" : "Vérifiez que le serveur fonctionne et que l'adresse est correcte (%@)."
           }
         },
         "hu" : {
@@ -52662,7 +52662,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifie la connexion à %@ : accessibilité, vitesse, part de ta bibliothèque lue en qualité originale et moment où ta connexion est la plus rapide."
+            "value" : "Vérifie la connexion à %@ : accessibilité, vitesse, part de votre bibliothèque lue en qualité originale et moment où votre connexion est la plus rapide."
           }
         },
         "hu" : {
@@ -52851,7 +52851,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mémoire tampon faible – connexion à sa limite"
+            "value" : "Mémoire tampon faible : connexion à sa limite"
           }
         },
         "hu" : {
@@ -54179,7 +54179,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scanne le code QR avec Jelly sur ton iPhone – ou saisis le code dans Jellyfin sous Profil › Quick Connect."
+            "value" : "Scannez le code QR avec Jelly sur votre iPhone, ou saisissez le code dans Jellyfin sous Profil › Quick Connect."
           }
         },
         "hu" : {
@@ -55693,7 +55693,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reprends en un geste ce que tu regardais."
+            "value" : "Reprenez en un geste ce que vous regardiez."
           }
         },
         "hu" : {
@@ -55787,7 +55787,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reprend ce que tu regardais en dernier dans Jelly."
+            "value" : "Reprend ce que vous regardiez en dernier dans Jelly."
           }
         },
         "hu" : {
@@ -55975,7 +55975,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voici à quoi ressembleront tes sous-titres."
+            "value" : "Voici à quoi ressembleront vos sous-titres."
           }
         },
         "hu" : {
@@ -56069,7 +56069,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dès que ton serveur contiendra des films ou des séries, ils apparaîtront ici."
+            "value" : "Dès que votre serveur contiendra des films ou des séries, ils apparaîtront ici."
           }
         },
         "hu" : {
@@ -56333,7 +56333,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plays a film or the next episode of a series from your Jellyfin library."
+            "value" : "Plays a movie or the next episode of a series from your Jellyfin library."
           }
         },
         "es" : {
@@ -56351,7 +56351,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lit un film ou le prochain épisode d’une série de ta bibliothèque Jellyfin."
+            "value" : "Lit un film ou le prochain épisode d’une série de votre bibliothèque Jellyfin."
           }
         },
         "hu" : {
@@ -57576,7 +57576,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stéréo – quand l'espace est limité"
+            "value" : "Stéréo, quand l'espace est limité"
           }
         },
         "hu" : {
@@ -58141,7 +58141,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche des films et séries que tu aimerais demander via Jellyseerr."
+            "value" : "Recherchez des films et séries que vous aimeriez demander via Jellyseerr."
           }
         },
         "hu" : {
@@ -58596,7 +58596,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap %@ on a film or episode to save it for the road – it plays without a connection to your server."
+            "value" : "Tap %@ on a movie or episode to save it for the road – it plays without a connection to your server."
           }
         },
         "es" : {
@@ -58614,7 +58614,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touche %@ sur un film ou un épisode pour l'emporter partout – il se lit sans connexion à ton serveur."
+            "value" : "Touchez %@ sur un film ou un épisode pour l'emporter partout : il se lit sans connexion à votre serveur."
           }
         },
         "hu" : {
@@ -59085,7 +59085,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son en 5.1 – sur iPhone et iPad, difficile à distinguer de l'original"
+            "value" : "Son en 5.1 : sur iPhone et iPad, difficile à distinguer de l'original"
           }
         },
         "hu" : {
@@ -60621,7 +60621,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Préparation des sous-titres – la première fois, cela peut prendre un moment"
+            "value" : "Préparation des sous-titres : la première fois, cela peut prendre un moment"
           }
         },
         "hu" : {
@@ -60715,7 +60715,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sous-titres tels que stylisés, Jellyseerr intégré"
+            "value" : "Sous-titres avec tous leurs styles, Jellyseerr intégré"
           }
         },
         "hu" : {
@@ -61373,7 +61373,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecte ton serveur Jellyseerr"
+            "value" : "Connectez votre serveur Jellyseerr"
           }
         },
         "hu" : {
@@ -61467,7 +61467,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecte un autre serveur Jellyfin. Tes connexions existantes sont conservées ; tu peux changer de serveur dans les Réglages."
+            "value" : "Connectez un autre serveur Jellyfin. Vos connexions existantes sont conservées ; vous pouvez changer de serveur dans les Réglages."
           }
         },
         "hu" : {
@@ -62125,7 +62125,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion interrompue – Jelly se reconnecte…"
+            "value" : "Connexion interrompue : Jelly se reconnecte…"
           }
         },
         "hu" : {
@@ -62320,7 +62320,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion trop lente : %.0f sur %.0f Mbit/s – ↓ › Qualité"
+            "value" : "Connexion trop lente (%.0f sur %.0f Mbit/s) : ↓ › Qualité"
           }
         },
         "hu" : {
@@ -63169,7 +63169,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Profite bien de tes films et séries."
+            "value" : "Profitez bien de vos films et séries."
           }
         },
         "hu" : {
@@ -63640,7 +63640,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avant les gros fichiers, Jelly mesure brièvement ce que ta connexion au serveur peut supporter. Si cela ne suffit pas, Jelly retire d'abord les pistes audio inutilisées (sans perte) et ne demande qu'ensuite au serveur de réduire la qualité."
+            "value" : "Avant les gros fichiers, Jelly mesure brièvement ce que votre connexion au serveur peut supporter. Si cela ne suffit pas, Jelly retire d'abord les pistes audio inutilisées (sans perte) et ne demande qu'ensuite au serveur de réduire la qualité."
           }
         },
         "hu" : {
@@ -63734,7 +63734,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avant les gros fichiers, Jelly mesure brièvement ce que ta connexion au serveur peut supporter. Si cela ne suffit pas, Jelly retire d'abord les pistes audio inutilisées (sans perte) et ne demande qu'ensuite au serveur de réduire la qualité. Modifiable à tout moment dans le lecteur sous ↓ › Qualité."
+            "value" : "Avant les gros fichiers, Jelly mesure brièvement ce que votre connexion au serveur peut supporter. Si cela ne suffit pas, Jelly retire d'abord les pistes audio inutilisées (sans perte) et ne demande qu'ensuite au serveur de réduire la qualité. Modifiable à tout moment dans le lecteur sous ↓ › Qualité."
           }
         },
         "hu" : {
@@ -64017,7 +64017,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand ta connexion est-elle la plus rapide ?"
+            "value" : "Quand votre connexion est-elle la plus rapide ?"
           }
         },
         "hu" : {
@@ -64564,7 +64564,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Whatever someone in the group starts, pauses or skips happens for everyone. Just pick a film or an episode and press Play."
+            "value" : "Whatever someone in the group starts, pauses or skips happens for everyone. Just pick a movie or an episode and press Play."
           }
         },
         "es" : {
@@ -64582,7 +64582,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce que quelqu’un du groupe lance, met en pause ou avance se produit chez tout le monde. Choisis simplement un film ou un épisode et appuie sur Lire."
+            "value" : "Ce que quelqu’un du groupe lance, met en pause ou avance se produit chez tout le monde. Choisissez simplement un film ou un épisode et appuyez sur Lire."
           }
         },
         "hu" : {
@@ -65132,7 +65132,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While the film plays"
+            "value" : "While the movie plays"
           }
         },
         "es" : {
@@ -65244,7 +65244,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand tu restes inactif dans les menus, les jaquettes de tes films et séries remplissent l'écran et se retournent l'une après l'autre – comme autrefois dans iTunes. Appuie sur n'importe quel bouton pour quitter ; au bout d'une heure, l'Apple TV se met en veille."
+            "value" : "Quand vous restez inactif dans les menus, les jaquettes de vos films et séries remplissent l'écran et se retournent l'une après l'autre, comme autrefois dans iTunes. Appuyez sur n'importe quel bouton pour quitter ; au bout d'une heure, l'Apple TV se met en veille."
           }
         },
         "hu" : {
@@ -66941,7 +66941,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis ton serveur Jellyfin. Les serveurs de ton réseau sont détectés automatiquement."
+            "value" : "Choisissez votre serveur Jellyfin. Les serveurs de votre réseau sont détectés automatiquement."
           }
         },
         "hu" : {
@@ -67035,7 +67035,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis un serveur pour basculer dessus – la bibliothèque, « Reprendre » et Top Shelf suivent le serveur actif. Tes connexions restent enregistrées."
+            "value" : "Choisissez un serveur pour basculer dessus : la bibliothèque, « Reprendre » et Top Shelf suivent le serveur actif. Vos connexions restent enregistrées."
           }
         },
         "hu" : {
@@ -67129,7 +67129,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis un serveur pour basculer dessus. La bibliothèque et « Reprendre » suivent le serveur actif ; tes connexions restent enregistrées."
+            "value" : "Choisissez un serveur pour basculer dessus. La bibliothèque et « Reprendre » suivent le serveur actif ; vos connexions restent enregistrées."
           }
         },
         "hu" : {
@@ -67512,7 +67512,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À la maison, Jelly communique directement avec le serveur sur ton réseau local (%@) – plus rapide qu'en passant par Internet."
+            "value" : "À la maison, Jelly communique directement avec le serveur sur votre réseau local (%@), plus rapide qu'en passant par Internet."
           }
         },
         "hu" : {
@@ -67606,7 +67606,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trop lent – la qualité ajustée peut saccader"
+            "value" : "Trop lent : la qualité adaptée peut saccader"
           }
         },
         "hu" : {
@@ -68061,7 +68061,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For requesting new films and series in the “Discover” tab. The sign-in applies to this profile. Suggestions: the pages of films, series and people then also show what isn’t on your server yet – similar titles, missing parts of a film series, the person’s other work – marked with a plus and ready to request right there."
+            "value" : "For requesting new movies and series in the “Discover” tab. The sign-in applies to this profile. Suggestions: the pages of movies, series and people then also show what isn’t on your server yet – similar titles, missing parts of a movie series, the person’s other work – marked with a plus and ready to request right there."
           }
         },
         "es" : {
@@ -68079,7 +68079,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour demander de nouveaux films et séries dans l’onglet « Explorer ». La connexion vaut pour ce profil. Suggestions : les pages des films, des séries et des personnes montrent alors aussi ce qui n’est pas encore sur ton serveur – titres similaires, volets manquants d’une saga, autres films de la personne –, marqué d’un plus et à demander directement de là."
+            "value" : "Pour demander de nouveaux films et séries dans l’onglet « Découvrir ». La connexion vaut pour ce profil. Suggestions : les pages des films, des séries et des personnes montrent alors aussi ce qui n’est pas encore sur votre serveur (titres similaires, volets manquants d’une saga, autres films de la personne), marqué d’un plus et à demander directement de là."
           }
         },
         "hu" : {
@@ -68551,7 +68551,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ton Mac"
+            "value" : "votre Mac"
           }
         },
         "hu" : {
@@ -68645,7 +68645,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ton iPad"
+            "value" : "votre iPad"
           }
         },
         "hu" : {
@@ -68739,7 +68739,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ton iPhone"
+            "value" : "votre iPhone"
           }
         },
         "hu" : {
@@ -68834,7 +68834,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ton serveur"
+            "value" : "votre serveur"
           }
         },
         "hu" : {
@@ -69806,7 +69806,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre Jellyfin sur ton téléphone ou ton ordinateur, touche ton profil › Quick Connect, puis saisis ce code."
+            "value" : "Ouvrez Jellyfin sur votre téléphone ou votre ordinateur, touchez votre profil › Quick Connect, puis saisissez ce code."
           }
         },
         "hu" : {
@@ -70278,7 +70278,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » est maintenant dans ta bibliothèque."
+            "value" : "« %@ » est maintenant dans votre bibliothèque."
           }
         },
         "hu" : {
@@ -70466,7 +70466,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton serveur convertit « Meilleure » et « Bonne » pendant le téléchargement. La taille est une limite maximale ; le fichier est généralement plus petit."
+            "value" : "Votre serveur convertit « Meilleure » et « Bonne » pendant le téléchargement. La taille est une limite maximale ; le fichier est généralement plus petit."
           }
         },
         "hu" : {
@@ -70561,7 +70561,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Adapter au contenu » est désactivé : pour activer automatiquement HDR, Dolby Vision et 24 Hz, active-le dans les Réglages de l'Apple TV sous Vidéo et audio."
+            "value" : "« Adapter au contenu » est désactivé : pour activer automatiquement HDR, Dolby Vision et 24 Hz, activez-le dans les Réglages de l'Apple TV sous Vidéo et audio."
           }
         },
         "hu" : {
@@ -70655,7 +70655,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Original » lit le fichier sans modification. « Piste audio sélectionnée uniquement » reste sans perte. Avec une limite de débit, le serveur réduit la qualité de l'image – utile seulement si ta connexion ne suffit pas."
+            "value" : "« Original » lit le fichier sans modification. « Piste audio sélectionnée uniquement » reste sans perte. Avec une limite de débit, le serveur réduit la qualité de l'image ; utile seulement si votre connexion ne suffit pas."
           }
         },
         "hu" : {
@@ -70843,7 +70843,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ par an, renouvellement automatique. Valable sur Apple TV, iPhone, iPad et Mac avec ton compte Apple. Pour résilier : Réglages de l'Apple TV › Profils et comptes › ton profil › Abonnements."
+            "value" : "%@ par an, renouvellement automatique. Valable sur Apple TV, iPhone, iPad et Mac avec votre compte Apple. Pour résilier : Réglages de l'Apple TV › Profils et comptes › votre profil › Abonnements."
           }
         },
         "hu" : {
@@ -70937,7 +70937,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ par an, renouvellement automatique. Valable sur iPhone, iPad, Mac et Apple TV avec ton compte Apple. Pour résilier : « Gérer l'abonnement » ou Réglages › ton nom › Abonnements."
+            "value" : "%@ par an, renouvellement automatique. Valable sur iPhone, iPad, Mac et Apple TV avec votre compte Apple. Pour résilier : « Gérer l'abonnement » ou Réglages › votre nom › Abonnements."
           }
         },
         "hu" : {
@@ -71031,7 +71031,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ par an, renouvellement automatique. Valable sur iPhone, iPad, Mac et Apple TV avec ton compte Apple. Pour résilier : « Gérer l'abonnement » ou Réglages Système › ton nom › Contenu multimédia et achats › Abonnements."
+            "value" : "%@ par an, renouvellement automatique. Valable sur iPhone, iPad, Mac et Apple TV avec votre compte Apple. Pour résilier : « Gérer l'abonnement » ou Réglages Système › votre nom › Contenu multimédia et achats › Abonnements."
           }
         },
         "hu" : {
@@ -71219,7 +71219,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des téléchargements pour la route, même sans connexion"
+            "value" : "Téléchargements à emporter partout, même sans connexion"
           }
         },
         "hu" : {
@@ -71313,7 +71313,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acheter une fois : %@, pour toujours"
+            "value" : "Achat unique : %@, pour toujours"
           }
         },
         "hu" : {
@@ -71595,7 +71595,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jelly est à toi pour toujours"
+            "value" : "Jelly est à vous pour toujours"
           }
         },
         "hu" : {
@@ -71783,7 +71783,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton premier générique de fin avec Jelly"
+            "value" : "Votre premier générique de fin avec Jelly"
           }
         },
         "hu" : {
@@ -71971,7 +71971,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ton avis me ferait énormément plaisir."
+            "value" : "Votre avis me ferait énormément plaisir."
           }
         },
         "hu" : {
@@ -72159,7 +72159,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scanne le code avec l'appareil photo de ton iPhone. Noter prend moins d'une minute."
+            "value" : "Scannez le code avec l'appareil photo de votre iPhone. Cela prend moins d'une minute."
           }
         },
         "hu" : {
@@ -72253,7 +72253,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je ne t'afficherai plus jamais ce message. Promis."
+            "value" : "Je ne vous afficherai plus jamais ce message. Promis."
           }
         },
         "hu" : {
