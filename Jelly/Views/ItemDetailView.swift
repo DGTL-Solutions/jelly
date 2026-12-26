@@ -23,6 +23,9 @@ struct ItemDetailView: View {
     @State private var inGroup = false
     @AppStorage(SyncPlay.settingKey) private var syncPlayEnabled = false
     @State private var scrolled = false
+    @State private var episodeRow = ScrollPosition()
+    @State private var positioned = false
+    @FocusState private var focusedEpisode: String?
     @FocusState private var focus: Focus?
 
     enum Focus: Hashable { case play }
@@ -100,6 +103,7 @@ struct ItemDetailView: View {
                 if !current.metadataLine.isEmpty { Text(current.metadataLine) }
                 RatingBadges(item: current)
                 TechBadges(badges: TechInfo.badges(source))
+                if item.origin != nil { Label(model.serverName(item.origin), systemImage: "server.rack") }
             }
             .font(.callout)
             .foregroundStyle(.white.opacity(0.8))
@@ -158,11 +162,17 @@ struct ItemDetailView: View {
             }
             if current.isEpisode, let seriesID = current.seriesId {
                 let seriesName = current.seriesName ?? String(localized: "Serie", comment: "Item type: TV series")
-                Button { openItem(BaseItem(id: seriesID, name: seriesName, type: "Series")) } label: {
+                Button { openItem(current.related(id: seriesID, name: seriesName, type: "Series")) } label: {
                     Label("Zur Serie", systemImage: "tv")
                 }
             }
-            if syncPlayEnabled, SyncPlay.isAllowed(model.user) {
+            // The same title on further servers, e.g. with more seasons or in a better quality.
+            ForEach(item.copies ?? [], id: \.self) { copy in
+                Button { openItem(current.copy(copy)) } label: {
+                    Label("Auf \(model.serverName(copy.origin)) öffnen", systemImage: "server.rack")
+                }
+            }
+            if item.origin == nil, syncPlayEnabled, SyncPlay.isAllowed(model.user) {
                 Button { showsGroups = true } label: {
                     Image(systemName: inGroup ? "person.2.fill" : "person.2")
                 }
@@ -201,31 +211,46 @@ struct ItemDetailView: View {
             }
             .scrollClipDisabled()
             .focusSection()
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 40) {
-                        ForEach(episodes) { EpisodeCard(episode: $0).id($0.id) }
-                    }
-                    .padding(.horizontal, Theme.edge)
-                    .padding(.vertical, 26)
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Self.episodeSpacing) {
+                    ForEach(episodes) { EpisodeCard(episode: $0, focus: $focusedEpisode) }
                 }
-                .scrollClipDisabled()
-                .scrollIndicators(.hidden)
-                .focusSection()
-                .onChange(of: episodes) {
-                    if let target = episodes.first(where: { $0.id == nextUp?.id }) ?? episodes.first(where: { !$0.isWatched }) {
-                        proxy.scrollTo(target.id, anchor: .leading)
-                    }
-                }
+                .padding(.vertical, 26)
             }
+            .contentMargins(.horizontal, Theme.edge, for: .scrollContent)
+            .scrollPosition($episodeRow)
+            .scrollClipDisabled()
+            .scrollIndicators(.hidden)
+            .focusSection()
+            // At the end of a season the next episode isn't the leftmost card: "down" goes to it all the same.
+            .defaultFocus($focusedEpisode, nextIndex.map { episodes[$0].id }, priority: .userInitiated)
+            // Only for a new season, not when an episode was marked: the row must not move away under the focus.
+            .onChange(of: episodes.map(\.id)) { positioned = false; showNextEpisode() }
+            // While the row is still below the screen it doesn't take the position; it does once it comes into view.
+            .onScrollVisibilityChange(threshold: 0.01) { visible in if visible { showNextEpisode(); positioned = !episodes.isEmpty } }
             .frame(minHeight: 420)
         }
+    }
+
+    private static let episodeSpacing: CGFloat = 40
+
+    private var nextIndex: Int? {
+        episodes.firstIndex { $0.id == nextUp?.id } ?? episodes.firstIndex { !$0.isWatched }
+    }
+
+    /// Moves the row to the next episode, the first time it is on screen. By distance, not by ID: the lazy row doesn't
+    /// know cards it hasn't built yet. A row that fits on the screen stays where it is.
+    private func showNextEpisode() {
+        guard !positioned, let index = nextIndex else { return }
+        let step = EpisodeCard.width + Self.episodeSpacing
+        let last = CGFloat(episodes.count) * step - Self.episodeSpacing + 2 * Theme.edge - 1920
+        episodeRow.scrollTo(x: min(CGFloat(index) * step, max(0, last)))
     }
 
     // MARK: Data
 
     private func load() async {
-        guard let client = model.client, let session = model.session else { return }
+        guard let (client, session) = model.account(item.origin) else { return }
         do {
             let full = try await client.item(user: session.userID, id: item.id)
             details = full
@@ -257,7 +282,7 @@ struct ItemDetailView: View {
     }
 
     private func loadEpisodes() async {
-        guard let seasonID = selectedSeason, let client = model.client, let session = model.session else { return }
+        guard let seasonID = selectedSeason, let (client, session) = model.account(item.origin) else { return }
         let seriesID = details?.id ?? item.id
         if let list = try? await client.episodes(user: session.userID, seriesID: seriesID, seasonID: seasonID), selectedSeason == seasonID {
             withAnimation(.easeOut(duration: 0.25)) { episodes = list }
@@ -268,7 +293,7 @@ struct ItemDetailView: View {
     /// is there from the first second. Only when the page stays open for a moment, not while scrolling past.
     private func prepareIntro(_ episode: BaseItem) async {
         try? await Task.sleep(for: .seconds(3))
-        guard !Task.isCancelled, let client = model.client, let session = model.session else { return }
+        guard !Task.isCancelled, let (client, session) = model.account(item.origin) else { return }
         Task.detached(priority: .utility) { _ = await IntroFinder.shared.intro(for: episode, client: client, user: session.userID) }
     }
 
@@ -309,19 +334,21 @@ struct ItemDetailView: View {
 }
 
 struct EpisodeCard: View {
+    static let width: CGFloat = 440
     let episode: BaseItem
+    let focus: FocusState<String?>.Binding
     @EnvironmentObject private var model: AppModel
-    @FocusState private var focused: Bool
+    private var focused: Bool { focus.wrappedValue == episode.id }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button { model.play(episode) } label: {
                 ItemArtwork(item: episode, style: .landscape, pixelWidth: 900)
-                    .frame(width: 440, height: 248)
+                    .frame(width: Self.width, height: 248)
                     .cardDecorations(episode)
             }
             .buttonStyle(.card)
-            .focused($focused)
+            .focused(focus, equals: episode.id)
             .contextMenu { ItemActions(item: episode) }
             VStack(alignment: .leading, spacing: 6) {
                 Text([episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " "))
@@ -334,7 +361,7 @@ struct EpisodeCard: View {
             .padding(.top, focused ? 26 : 14)
             .animation(.easeOut(duration: 0.2), value: focused)
         }
-        .frame(width: 440, alignment: .leading)
+        .frame(width: Self.width, alignment: .leading)
     }
 }
 
@@ -350,7 +377,7 @@ struct PersonCard: View {
                     Theme.placeholder
                     Text(initials).font(.system(size: 54, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.4))
                     if let tag = person.primaryImageTag {
-                        RemoteImage(url: model.client?.imageURL(item: person.id, kind: .primary, tag: tag, width: 360))
+                        RemoteImage(url: model.account(person.origin)?.client.imageURL(item: person.id, kind: .primary, tag: tag, width: 360))
                     }
                 }
                 .frame(width: 180, height: 180)

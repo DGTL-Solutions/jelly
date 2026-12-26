@@ -203,7 +203,7 @@ private struct LibraryTitleArtwork: View {
     @State private var resolved = false
 
     private var title: String { item.isEpisode ? item.seriesName ?? item.name : item.name }
-    private var logoURL: URL? { model.client?.logoURL(item, width: 800) }
+    private var logoURL: URL? { model.client(for: item)?.logoURL(item, width: 800) }
 
     var body: some View {
         Group {
@@ -311,7 +311,7 @@ private struct LibraryPersonPhoto: View {
                 .font(.system(size: size * 0.3, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.4))
             if let tag = person.primaryImageTag {
-                RemoteImage(url: model.client?.imageURL(item: person.id, kind: .primary, tag: tag, width: Int(size * 3)))
+                RemoteImage(url: model.account(person.origin)?.client.imageURL(item: person.id, kind: .primary, tag: tag, width: Int(size * 3)))
             }
         }
         .frame(width: size, height: size)
@@ -385,7 +385,7 @@ private struct LibraryEpisodeTile: View {
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                         HStack(spacing: 6) {
-                            if let record = downloads.record(itemID: episode.id, profileKey: model.session?.key) {
+                            if let record = downloads.record(itemID: episode.id, profileKey: episode.origin ?? model.session?.key) {
                                 if record.state == .finished {
                                     Image(systemName: "arrow.down.circle.fill").foregroundStyle(Theme.accent)
                                         .accessibilityLabel(Text("Heruntergeladen"))
@@ -756,7 +756,7 @@ private struct HomeHeroCarousel: View {
         ZStack(alignment: wide ? .bottomLeading : .bottom) {
             ZStack {
                 Theme.placeholder
-                RemoteImage(url: model.client?.artworkURL(item, .backdrop, width: wide ? 1920 : 1280))
+                RemoteImage(url: model.client(for: item)?.artworkURL(item, .backdrop, width: wide ? 1920 : 1280))
             }
             .visualEffect { content, proxy in
                 // Pulling the page down enlarges the artwork instead of showing a gap.
@@ -835,35 +835,6 @@ private struct HomeHeroCarousel: View {
 
 // MARK: - Libraries
 
-private enum LibrarySort: String, CaseIterable, Identifiable {
-    case name, added, released, rating
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .name: return String(localized: "Name", comment: "Library sort order: by name")
-        case .added: return String(localized: "Zuletzt hinzugefügt", comment: "Library sort order: recently added")
-        case .released: return String(localized: "Erscheinungsdatum", comment: "Library sort order: release date")
-        case .rating: return String(localized: "Bewertung", comment: "Library sort order: by rating")
-        }
-    }
-    var symbol: String {
-        switch self {
-        case .name: return "textformat"
-        case .added: return "clock"
-        case .released: return "calendar"
-        case .rating: return "star"
-        }
-    }
-    var fields: (String, String) {
-        switch self {
-        case .name: return ("SortName", "Ascending")
-        case .added: return ("DateCreated,SortName", "Descending")
-        case .released: return ("PremiereDate,ProductionYear,SortName", "Descending")
-        case .rating: return ("CommunityRating,SortName", "Descending")
-        }
-    }
-}
-
 struct LibraryScreen: View {
     let title: String
     let types: [String]
@@ -871,6 +842,10 @@ struct LibraryScreen: View {
     var personID: String?
     /// Only these items: the films of a series Jelly grouped itself.
     var ids: [String] = []
+    /// The server `parentID` and `personID` belong to (see `BaseItem.origin`).
+    var origin: String?
+    /// The films of a series with parts on several servers.
+    var members: [ItemCopy] = []
 
     init(title: String, types: [String], parentID: String? = nil, personID: String? = nil) {
         self.title = title
@@ -896,13 +871,15 @@ struct LibraryScreen: View {
         if let series = library.filmSeries {
             self.init(title: library.name, types: ["Movie"])
             ids = series.memberIDs
+            if series.members.contains(where: { $0.origin != nil }) { members = series.members }
         } else {
             self.init(title: library.name, types: types, parentID: library.id)
+            origin = library.origin
         }
     }
 
     var body: some View {
-        LibraryPosterGrid(title: title, types: types, parentID: parentID, personID: personID, ids: ids) { _ in EmptyView() }
+        LibraryPosterGrid(title: title, types: types, parentID: parentID, personID: personID, ids: ids, origin: origin, members: members) { _ in EmptyView() }
     }
 }
 
@@ -914,6 +891,10 @@ private struct LibraryPosterGrid<Header: View>: View {
     var personID: String?
     /// Only these items: the films of a series Jelly grouped itself.
     var ids: [String] = []
+    /// The server `parentID` and `personID` belong to (see `BaseItem.origin`).
+    var origin: String?
+    /// The films of a series with parts on several servers.
+    var members: [ItemCopy] = []
     /// People pages: a section heading above the grid instead of a large navigation title.
     var sectionTitle: String?
     var initialSort = LibrarySort.name
@@ -934,8 +915,13 @@ private struct LibraryPosterGrid<Header: View>: View {
     @State private var layout = LibraryLayout(alignsWithTitle: true)
     @State private var showsInlineTitle = false
     @State private var measuredWidth: CGFloat = 0
+    @State private var missing: [String] = []
     @AppStorage(LibraryFilters.groupingKey) private var groupsCollections = true
+    @AppStorage(AppModel.allServersKey) private var allServers = false
 
+    /// "Filme" and "Serien", not a single library: these can show all servers.
+    private var canCombine: Bool { parentID == nil && personID == nil && ids.isEmpty && model.canCombineServers }
+    private var combined: Bool { members.isEmpty ? allServers && canCombine : true }
     private var activeSort: LibrarySort { sort ?? initialSort }
     private var items: [BaseItem] { entries.items }
     private var total: Int { serverTotal - entries.merged }
@@ -975,6 +961,7 @@ private struct LibraryPosterGrid<Header: View>: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if $0 > 0 { measuredWidth = $0 } }
                 header(layout)
                 titleRow
+                if !missing.isEmpty { MissingServers(names: missing).font(.footnote) }
                 grid
                 if let footer, loadedOnce, !loading, entries.loaded >= serverTotal { footer(layout) }
             }
@@ -1010,9 +997,13 @@ private struct LibraryPosterGrid<Header: View>: View {
         .refreshable { await load(reset: true) }
         .sensoryFeedback(.selection, trigger: filter)
         .sensoryFeedback(.selection, trigger: sort)
-        .task(id: "\(activeSort.rawValue)-\(filter.key)-\(groupsCollections)-\(model.refreshID)") { await load(reset: true) }
-        .task(id: model.session?.key) {
-            guard showsControls, let client = model.client, let session = model.session else { return }
+        .task(id: "\(activeSort.rawValue)-\(filter.key)-\(groupsCollections)-\(allServers)-\(model.refreshID)") { await load(reset: true) }
+        .task(id: "\(model.session?.key ?? "")-\(allServers)") {
+            guard showsControls, let (client, session) = model.account(origin) else { return }
+            if combined {
+                genres = await model.allGenres(types: types)
+                return
+            }
             genres = (try? await client.genres(user: session.userID, parentID: parentID, types: types)) ?? []
         }
     }
@@ -1071,7 +1062,7 @@ private struct LibraryPosterGrid<Header: View>: View {
     }
 
     private var filterMenu: some View {
-        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil)
+        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil, allServers: canCombine ? $allServers : nil)
     }
 
     private func loadMoreIfNeeded(after item: BaseItem) {
@@ -1081,11 +1072,16 @@ private struct LibraryPosterGrid<Header: View>: View {
     }
 
     private func load(reset: Bool) async {
-        guard let client = model.client, let session = model.session else { return }
+        guard let (client, session) = model.account(origin) else { return }
         if !reset && (loading || entries.loaded >= serverTotal) { return }
         if reset { generation += 1 }
         let run = generation
         loading = true
+        if combined {
+            await loadAllServers(run)
+            return
+        }
+        missing = []
         var query = JellyfinClient.ItemQuery(types: types, parentID: parentID, sortBy: activeSort.fields.0, sortOrder: activeSort.fields.1,
                                             start: reset ? 0 : entries.loaded, limit: 60)
         filter.apply(to: &query)
@@ -1110,6 +1106,24 @@ private struct LibraryPosterGrid<Header: View>: View {
         loadedOnce = true
         // A page that went entirely into series adds no card whose appearance would ask for the next one.
         if pageAddedNothing { await load(reset: false) }
+    }
+
+    /// Every server's titles at once, each one shown once.
+    private func loadAllServers(_ run: Int) async {
+        let grouping = canGroup && filter.groups(types: types, personID: personID, enabled: groupsCollections)
+        do {
+            let all = try await model.allTitles(types: types, members: members, sort: activeSort, filter: filter, grouping: grouping)
+            guard run == generation else { return }
+            entries = all.grid
+            serverTotal = all.grid.loaded
+            missing = all.missing
+            error = nil
+        } catch {
+            guard run == generation else { return }
+            if !libraryIsCancellation(error) { self.error = libraryErrorText(error) }
+        }
+        loading = false
+        loadedOnce = true
     }
 }
 
@@ -1262,7 +1276,7 @@ struct SearchScreen: View {
     }
 
     private func search(_ term: String, debounce: Bool) async {
-        guard term.count >= 2, let client = model.client, let session = model.session else {
+        guard term.count >= 2, model.session != nil else {
             results = []
             failed = false
             searchedTerm = ""
@@ -1276,10 +1290,10 @@ struct SearchScreen: View {
         }
         let query = JellyfinClient.ItemQuery(types: ["Movie", "Series", "Episode"], search: term, sortBy: "SortName", limit: 60)
         do {
-            let page = try await client.items(user: session.userID, query)
+            let found = try await model.search(query)
             guard !Task.isCancelled, self.term == term else { return }
             withAnimation(.easeOut(duration: 0.2)) {
-                results = page.items
+                results = found
                 failed = false
                 searchedTerm = term
             }
@@ -1330,7 +1344,7 @@ struct ItemDetailScreen: View {
     private var seasonLink: Bool { item.type == "Season" && item.seriesId != nil }
     private var stub: BaseItem {
         guard seasonLink, let seriesID = item.seriesId else { return item }
-        return BaseItem(id: seriesID, name: item.seriesName ?? item.name, type: "Series")
+        return item.related(id: seriesID, name: item.seriesName ?? item.name, type: "Series")
     }
     private var current: BaseItem { details ?? stub }
     private var source: MediaSource? {
@@ -1409,7 +1423,7 @@ struct ItemDetailScreen: View {
             } else {
                 ToolbarItem(placement: .principal) { barTitle }
             }
-            if current.isPlayable || current.isSeries {
+            if item.origin == nil, current.isPlayable || current.isSeries {
                 // Without another device to play on the menu is empty; its glass button must not stay behind.
                 if #available(iOS 26.0, macOS 26.0, *) {
                     ToolbarItem(placement: .topBarTrailing) { PlayElsewhereMenu(item: current, isEmpty: $playsOnlyHere) }
@@ -1426,7 +1440,7 @@ struct ItemDetailScreen: View {
         .task(id: model.refreshID) { await load() }
         .themeMusic(for: item)
         // Handoff: the same page opens on the iPad or Mac nearby; it also makes the title findable in Spotlight.
-        .userActivity(ItemActivity.type, isActive: details != nil) { ItemActivity.fill($0, item: current, serverID: model.session?.serverID) }
+        .userActivity(ItemActivity.type, isActive: details != nil && item.origin == nil) { ItemActivity.fill($0, item: current, serverID: model.session?.serverID) }
         .task(id: selectedSeason) { await loadEpisodes() }
     }
 
@@ -1438,7 +1452,7 @@ struct ItemDetailScreen: View {
                 let minY = proxy.frame(in: .scrollView(axis: .vertical)).minY
                 ZStack {
                     Theme.placeholder
-                    RemoteImage(url: model.client?.artworkURL(current, current.isEpisode ? .landscape : .backdrop, width: wide ? 1920 : 1280))
+                    RemoteImage(url: model.client(for: current)?.artworkURL(current, current.isEpisode ? .landscape : .backdrop, width: wide ? 1920 : 1280))
                 }
                 // Stretches when pulled down, drifts slower than the page when scrolled up.
                 .frame(width: proxy.size.width, height: proxy.size.height + max(0, minY))
@@ -1488,6 +1502,9 @@ struct ItemDetailScreen: View {
             .foregroundStyle(.white.opacity(0.8))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
+            if item.origin != nil {
+                Label(model.serverName(item.origin), systemImage: "server.rack").font(.footnote).foregroundStyle(.white.opacity(0.8))
+            }
             let badges = TechInfo.badges(source)
             if !badges.isEmpty { LibraryTechBadges(badges: badges) }
         }
@@ -1626,9 +1643,20 @@ struct ItemDetailScreen: View {
             }
             .accessibilityLabel("Version")
         }
+        // The same title on further servers, e.g. with more seasons or in a better quality.
+        if let copies = item.copies, !copies.isEmpty {
+            Menu {
+                ForEach(copies, id: \.self) { copy in
+                    Button("Auf \(model.serverName(copy.origin)) öffnen") { openItem(current.copy(copy)) }
+                }
+            } label: {
+                Image(systemName: "server.rack").modifier(LibraryCircleIcon())
+            }
+            .accessibilityLabel("Server")
+        }
         if current.isEpisode, let seriesID = current.seriesId {
             let seriesName = current.seriesName ?? String(localized: "Serie", comment: "Item type: TV series")
-            Button { openItem(BaseItem(id: seriesID, name: seriesName, type: "Series")) } label: {
+            Button { openItem(current.related(id: seriesID, name: seriesName, type: "Series")) } label: {
                 Image(systemName: "tv")
             }
             .buttonStyle(LibraryCircleButtonStyle())
@@ -1638,7 +1666,7 @@ struct ItemDetailScreen: View {
 
     /// Episodes of the shown season not saved yet, for "Staffel herunterladen".
     private var seasonDownloads: [BaseItem] {
-        episodes.filter { $0.seasonId == selectedSeason && DownloadCenter.shared.record(itemID: $0.id, profileKey: model.session?.key) == nil }
+        episodes.filter { $0.seasonId == selectedSeason && DownloadCenter.shared.record(itemID: $0.id, profileKey: $0.origin ?? model.session?.key) == nil }
     }
 
     private var seriesPlayTitle: String {
@@ -1774,7 +1802,7 @@ struct ItemDetailScreen: View {
     // MARK: Data
 
     private func load() async {
-        guard let client = model.client, let session = model.session else { return }
+        guard let (client, session) = model.account(item.origin) else { return }
         do {
             let full = try await client.item(user: session.userID, id: stub.id)
             details = full
@@ -1829,7 +1857,7 @@ struct ItemDetailScreen: View {
     }
 
     private func loadEpisodes() async {
-        guard let seasonID = selectedSeason, let client = model.client, let session = model.session else { return }
+        guard let seasonID = selectedSeason, let (client, session) = model.account(item.origin) else { return }
         guard let seriesID = current.isEpisode ? current.seriesId : current.id else { return }
         loadingEpisodes = true
         defer { if selectedSeason == seasonID { loadingEpisodes = false } }
@@ -1842,7 +1870,7 @@ struct ItemDetailScreen: View {
     /// is there from the first second. Only when the page stays open for a moment, not while scrolling past.
     private func prepareIntro(_ episode: BaseItem) async {
         try? await Task.sleep(for: .seconds(3))
-        guard !Task.isCancelled, let client = model.client, let session = model.session else { return }
+        guard !Task.isCancelled, let (client, session) = model.account(item.origin) else { return }
         Task.detached(priority: .utility) { _ = await IntroFinder.shared.intro(for: episode, client: client, user: session.userID) }
     }
 
@@ -1882,14 +1910,14 @@ struct PersonScreen: View {
     @State private var openedWish: SeerrClient.Title?
 
     var body: some View {
-        LibraryPosterGrid(title: person.name, types: ["Movie", "Series"], personID: person.id,
+        LibraryPosterGrid(title: person.name, types: ["Movie", "Series"], personID: person.id, origin: person.origin,
                    sectionTitle: String(localized: "Bekannt aus", comment: "Titles a person is known for"),
                    initialSort: .released, footer: missing.isEmpty ? nil : { AnyView(missingShelf($0)) }) { layout in
             header(layout)
         }
         .navigationDestination(item: $openedWish) { SeerrDetailScreen(title: $0) }
         .task(id: model.refreshID) {
-            guard let client = model.client, let session = model.session else { return }
+            guard let (client, session) = model.account(person.origin) else { return }
             if details == nil { details = try? await client.item(user: session.userID, id: person.id) }
             guard let details else { return }
             let credits = await SeerrSuggestions.missingCredits(for: details, model: model)

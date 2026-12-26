@@ -37,7 +37,7 @@ struct BrowseStack<Root: View>: View {
             if item.isFolder && item.type != "Season" {
                 path.append(.library(item))
             } else if item.type == "Season", let seriesID = item.seriesId {
-                path.append(.item(BaseItem(id: seriesID, name: item.seriesName ?? item.name, type: "Series")))
+                path.append(.item(item.related(id: seriesID, name: item.seriesName ?? item.name, type: "Series")))
             } else {
                 path.append(.item(item))
             }
@@ -62,7 +62,7 @@ struct ItemArtwork: View {
                 }
             }
             .foregroundStyle(.white.opacity(0.35))
-            RemoteImage(url: model.client?.artworkURL(item, style, width: pixelWidth))
+            RemoteImage(url: model.client(for: item)?.artworkURL(item, style, width: pixelWidth))
         }
     }
 }
@@ -139,7 +139,7 @@ struct ItemActions: View {
         if item.isEpisode, let seriesID = item.seriesId {
             Button {
                 Task {
-                    guard let client = model.client, let session = model.session,
+                    guard let (client, session) = model.account(item.origin),
                           let series = try? await client.item(user: session.userID, id: seriesID) else { return }
                     openItem(series)
                 }
@@ -220,7 +220,7 @@ struct TitleLogo: View {
             }
         }
         .task(id: item.id) {
-            guard let url = model.client?.logoURL(item) else { logo = nil; return }
+            guard let url = model.client(for: item)?.logoURL(item) else { logo = nil; return }
             let image = await ImagePipeline.shared.image(url)
             withAnimation(.easeOut(duration: 0.25)) { logo = image }
         }
@@ -263,7 +263,7 @@ struct BackdropView: View {
     var body: some View {
         ZStack {
             Theme.background
-            RemoteImage(url: model.client?.artworkURL(item, .backdrop, width: 1920))
+            RemoteImage(url: model.client(for: item)?.artworkURL(item, .backdrop, width: 1920))
                 .blur(radius: receded ? 40 : 0)
                 .scaleEffect(receded ? 1.08 : 1)
             LinearGradient(stops: [.init(color: .black.opacity(0.85), location: 0), .init(color: .black.opacity(0.35), location: 0.55), .init(color: .clear, location: 1)],

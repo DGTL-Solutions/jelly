@@ -142,6 +142,7 @@ final class DownloadCenter: NSObject, ObservableObject {
                 .filter { $0.seriesID == seriesID && $0.state == .finished && order($0) > order(record) }
                 .min { order($0) < order($1) }
             media.nextEpisode = next.flatMap(self.item)
+            media.nextEpisode?.origin = item.origin
         }
         return media
     }

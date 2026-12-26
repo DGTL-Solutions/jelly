@@ -1,26 +1,5 @@
 import SwiftUI
 
-enum LibrarySort: String, CaseIterable, Identifiable {
-    case name, added, released, rating
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .name: return String(localized: "Name", comment: "Library sort order: by name")
-        case .added: return String(localized: "Zuletzt hinzugefügt", comment: "Library sort order: recently added")
-        case .released: return String(localized: "Erscheinungsdatum", comment: "Library sort order: release date")
-        case .rating: return String(localized: "Bewertung", comment: "Library sort order: by rating")
-        }
-    }
-    var fields: (String, String) {
-        switch self {
-        case .name: return ("SortName", "Ascending")
-        case .added: return ("DateCreated,SortName", "Descending")
-        case .released: return ("PremiereDate,ProductionYear,SortName", "Descending")
-        case .rating: return ("CommunityRating,SortName", "Descending")
-        }
-    }
-}
-
 struct LibraryGridView: View {
     let title: String
     let types: [String]
@@ -31,6 +10,10 @@ struct LibraryGridView: View {
     var footer: AnyView?
     /// Only these items: the films of a series Jelly grouped itself.
     var ids: [String] = []
+    /// The server `parentID` and `personID` belong to (see `BaseItem.origin`).
+    var origin: String?
+    /// The films of a series with parts on several servers.
+    var members: [ItemCopy] = []
 
     @EnvironmentObject private var model: AppModel
     @State private var grid = FilmSeriesGrid()
@@ -40,7 +23,9 @@ struct LibraryGridView: View {
     @State private var sort = LibrarySort.name
     @State private var filter = LibraryFilters()
     @State private var genres: [String] = []
+    @State private var missing: [String] = []
     @AppStorage(LibraryFilters.groupingKey) private var groupsCollections = true
+    @AppStorage(AppModel.allServersKey) private var allServers = false
 
     private let columns = Array(repeating: GridItem(.fixed(250), spacing: 50, alignment: .top), count: 6)
     private var items: [BaseItem] { grid.items }
@@ -48,11 +33,16 @@ struct LibraryGridView: View {
     /// A film list that may show series as one entry; never the films of a series itself.
     private var canGroup: Bool { ids.isEmpty && LibraryFilters.canGroup(types: types, personID: personID) }
 
-    init(title: String, types: [String], parentID: String? = nil, personID: String? = nil, header: AnyView? = nil, footer: AnyView? = nil) {
+    /// "Filme" and "Serien", not a single library: these can show all servers.
+    private var canCombine: Bool { parentID == nil && personID == nil && ids.isEmpty && model.canCombineServers }
+    private var combined: Bool { members.isEmpty ? allServers && canCombine : true }
+
+    init(title: String, types: [String], parentID: String? = nil, personID: String? = nil, origin: String? = nil, header: AnyView? = nil, footer: AnyView? = nil) {
         self.title = title
         self.types = types
         self.parentID = parentID
         self.personID = personID
+        self.origin = origin
         self.header = header
         self.footer = footer
     }
@@ -74,8 +64,9 @@ struct LibraryGridView: View {
         if let series = library.filmSeries {
             self.init(title: library.name, types: ["Movie"])
             ids = series.memberIDs
+            if series.members.contains(where: { $0.origin != nil }) { members = series.members }
         } else {
-            self.init(title: library.name, types: types, parentID: library.id)
+            self.init(title: library.name, types: types, parentID: library.id, origin: library.origin)
         }
     }
 
@@ -86,12 +77,14 @@ struct LibraryGridView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 30) {
                     Text(title).font(.title2.weight(.bold))
                     if total > 0 { Text("\(total) Titel").font(.callout).foregroundStyle(.secondary) }
+                    if !missing.isEmpty { MissingServers(names: missing).font(.callout) }
                     Spacer()
                     if personID == nil {
                         Menu {
                             Picker("Sortieren", selection: $sort) { ForEach(LibrarySort.allCases) { Text($0.title).tag($0) } }
                         } label: { Label(sort.title, systemImage: "arrow.up.arrow.down") }
-                        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil)
+                        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil,
+                                          allServers: canCombine ? $allServers : nil)
                     }
                 }
                 .focusSection()
@@ -109,6 +102,9 @@ struct LibraryGridView: View {
                                 .onAppear { if item.id == items.last?.id { Task { await load(reset: false) } } }
                         }
                     }
+                    // The whole width: with a title or two on the left, "down" from the buttons on the right still gets there.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .focusSection()
                 }
                 if loading { ProgressView().frame(maxWidth: .infinity).padding(40) }
                 if let footer, !loading, grid.loaded >= serverTotal { footer.padding(.horizontal, -Theme.edge).padding(.top, 20) }
@@ -119,18 +115,27 @@ struct LibraryGridView: View {
         .scrollClipDisabled()
         .ignoresSafeArea(edges: .horizontal)
         .background(Theme.background.ignoresSafeArea())
-        .task(id: "\(sort.rawValue)-\(filter.key)-\(groupsCollections)-\(model.refreshID)") { await load(reset: true) }
-        .task(id: model.session?.key) {
-            guard personID == nil, let client = model.client, let session = model.session else { return }
+        .task(id: "\(sort.rawValue)-\(filter.key)-\(groupsCollections)-\(allServers)-\(model.refreshID)") { await load(reset: true) }
+        .task(id: "\(model.session?.key ?? "")-\(allServers)") {
+            guard personID == nil, let (client, session) = model.account(origin) else { return }
+            if combined {
+                genres = await model.allGenres(types: types)
+                return
+            }
             genres = (try? await client.genres(user: session.userID, parentID: parentID, types: types)) ?? []
         }
     }
 
     private func load(reset: Bool) async {
-        guard let client = model.client, let session = model.session else { return }
+        guard let (client, session) = model.account(origin) else { return }
         if !reset && (loading || grid.loaded >= serverTotal) { return }
         loading = true
         defer { loading = false }
+        if combined {
+            await loadAllServers()
+            return
+        }
+        missing = []
         var query = JellyfinClient.ItemQuery(types: types, parentID: parentID, sortBy: sort.fields.0, sortOrder: sort.fields.1,
                                             start: reset ? 0 : grid.loaded, limit: 60)
         filter.apply(to: &query)
@@ -148,6 +153,21 @@ struct LibraryGridView: View {
             error = nil
         } catch is CancellationError {
         } catch let failure as URLError where failure.code == .cancelled {
+        } catch {
+            self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    /// Every server's titles at once, each one shown once.
+    private func loadAllServers() async {
+        let grouping = canGroup && filter.groups(types: types, personID: personID, enabled: groupsCollections)
+        do {
+            let all = try await model.allTitles(types: types, members: members, sort: sort, filter: filter, grouping: grouping)
+            grid = all.grid
+            serverTotal = all.grid.loaded
+            missing = all.missing
+            error = nil
+        } catch is CancellationError {
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
@@ -190,14 +210,14 @@ struct SearchView: View {
         .searchable(text: $query, prompt: "Filme, Serien, Folgen")
         .task(id: query) {
             let term = query.trimmingCharacters(in: .whitespaces)
-            guard term.count >= 2, let client = model.client, let session = model.session else { results = []; return }
+            guard term.count >= 2, model.session != nil else { results = []; return }
             searching = true
             defer { searching = false }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             let query = JellyfinClient.ItemQuery(types: ["Movie", "Series", "Episode"], search: term, sortBy: "SortName", limit: 60)
-            if let page = try? await client.items(user: session.userID, query), !Task.isCancelled {
-                withAnimation { results = page.items }
+            if let found = try? await model.search(query), !Task.isCancelled {
+                withAnimation { results = found }
             }
         }
     }
@@ -211,10 +231,10 @@ struct PersonView: View {
 
     var body: some View {
         LibraryGridView(title: String(localized: "Bekannt aus", comment: "Titles a person is known for"), types: ["Movie", "Series"],
-                        personID: person.id, header: AnyView(header), footer: missing.isEmpty ? nil : AnyView(missingShelf))
+                        personID: person.id, origin: person.origin, header: AnyView(header), footer: missing.isEmpty ? nil : AnyView(missingShelf))
             .navigationDestination(item: $openedWish) { SeerrDetailView(title: $0).toolbar(.hidden, for: .tabBar) }
             .task(id: model.refreshID) {
-                guard let client = model.client, let session = model.session,
+                guard let (client, session) = model.account(person.origin),
                       let details = try? await client.item(user: session.userID, id: person.id) else { return }
                 let credits = await SeerrSuggestions.missingCredits(for: details, model: model)
                 if !Task.isCancelled { missing = credits }
@@ -242,7 +262,7 @@ struct PersonView: View {
                 Circle().fill(Theme.placeholder)
                 Image(systemName: "person.fill").font(.system(size: 80)).foregroundStyle(.white.opacity(0.3))
                 if let tag = person.primaryImageTag {
-                    RemoteImage(url: model.client?.imageURL(item: person.id, kind: .primary, tag: tag, width: 500)).clipShape(Circle())
+                    RemoteImage(url: model.account(person.origin)?.client.imageURL(item: person.id, kind: .primary, tag: tag, width: 500)).clipShape(Circle())
                 }
             }
             .frame(width: 240, height: 240)

@@ -90,6 +90,7 @@ struct SettingsPage<Content: View>: View {
 private struct AccountSettingsPage: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage("askProfileOnLaunch") private var askProfileOnLaunch = true
+    @AppStorage(AppModel.allServersKey) private var allServers = false
     @State private var settingUpKids = false
 
     var body: some View {
@@ -103,6 +104,7 @@ private struct AccountSettingsPage: View {
     private var servers: some View {
         SettingsSection(String(localized: "Server", comment: "Settings section: Jellyfin servers"), footer: model.servers.count > 1
                         ? String(localized: "Wähle einen Server, um zu wechseln – Bibliothek, Weiterschauen und Top Shelf folgen dem aktiven Server. Die Anmeldungen bleiben gespeichert.")
+                            + (model.canCombineServers ? "\n\n" + AppModel.allServersExplanation : "")
                         : String(localized: "Jelly kann mit mehreren Jellyfin-Servern verbunden bleiben, zum Beispiel deinem eigenen und dem von Freunden. Gewechselt wird hier, ohne neue Anmeldung.")) {
             ForEach(model.servers) { server in
                 Button { model.switchTo(server: server) } label: {
@@ -110,6 +112,7 @@ private struct AccountSettingsPage: View {
                 }
             }
             Button { model.addServer() } label: { SettingsRowLabel(String(localized: "Server hinzufügen"), icon: "plus") }
+            if model.canCombineServers { SettingsToggle(String(localized: "Alle Server anzeigen"), isOn: $allServers) }
         }
     }
 

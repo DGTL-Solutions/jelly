@@ -1,5 +1,34 @@
 import SwiftUI
 
+enum LibrarySort: String, CaseIterable, Identifiable {
+    case name, added, released, rating
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .name: return String(localized: "Name", comment: "Library sort order: by name")
+        case .added: return String(localized: "Zuletzt hinzugefügt", comment: "Library sort order: recently added")
+        case .released: return String(localized: "Erscheinungsdatum", comment: "Library sort order: release date")
+        case .rating: return String(localized: "Bewertung", comment: "Library sort order: by rating")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .name: return "textformat"
+        case .added: return "clock"
+        case .released: return "calendar"
+        case .rating: return "star"
+        }
+    }
+    var fields: (String, String) {
+        switch self {
+        case .name: return ("SortName", "Ascending")
+        case .added: return ("DateCreated,SortName", "Descending")
+        case .released: return ("PremiereDate,ProductionYear,SortName", "Descending")
+        case .rating: return ("CommunityRating,SortName", "Descending")
+        }
+    }
+}
+
 /// Several library filters at once: "Komödien, ungesehen, ab 2010, mindestens 7 Sterne".
 struct LibraryFilters: Equatable {
     var unwatched = false
@@ -44,9 +73,15 @@ struct LibraryFilterMenu: View {
     let genres: [String]
     /// Film libraries: the switch for grouping film series.
     var grouping: Binding<Bool>?
+    /// "Filme" and "Serien" with several servers connected: the switch for showing all of them at once.
+    var allServers: Binding<Bool>?
 
     var body: some View {
         Menu {
+            if let allServers {
+                Toggle(isOn: allServers) { Label("Alle Server anzeigen", systemImage: "server.rack") }
+                if grouping == nil { Divider() }
+            }
             if let grouping {
                 Toggle(isOn: grouping) { Label("Filmreihen gruppieren", systemImage: "rectangle.stack") }
                 Divider()
@@ -90,6 +125,16 @@ struct LibraryFilterMenu: View {
             Label(filters.isEmpty ? String(localized: "Filter") : String(localized: "Filter (\(filters.count))"),
                   systemImage: filters.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
         }
+    }
+}
+
+/// "Alle Server anzeigen": which servers didn't answer, so nobody wonders where their titles are.
+struct MissingServers: View {
+    let names: [String]
+
+    var body: some View {
+        Label("Gerade nicht erreichbar: \(names.joined(separator: ", "))", systemImage: "exclamationmark.triangle")
+            .foregroundStyle(.orange).lineLimit(1)
     }
 }
 
@@ -141,7 +186,9 @@ struct FilmSeriesGrid {
         series.primaryImageAspectRatio = first.primaryImageAspectRatio
         series.productionYear = first.productionYear
         series.childCount = ordered.count
-        series.filmSeries = FilmSeries(collectionID: collection, memberIDs: ordered.map(\.id), artworkID: first.id)
+        series.origin = first.origin
+        series.filmSeries = FilmSeries(collectionID: collection, memberIDs: ordered.map(\.id), artworkID: first.id,
+                                       members: ordered.map { ItemCopy(origin: $0.origin, id: $0.id) })
         return series
     }
 

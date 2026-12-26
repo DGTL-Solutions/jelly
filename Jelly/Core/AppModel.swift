@@ -84,7 +84,8 @@ final class AppModel: ObservableObject {
         }
         debugAutoLogin()
         // A copy of the signed-in account that poses as a second server, to try switching without another server.
-        if ProcessInfo.processInfo.environment["JELLY_SECOND_SERVER"] != nil, let session, !store.accounts.contains(where: { $0.serverID == "debug-second" }) {
+        // An address instead signs in there too, for "Alle Server anzeigen" (see debugSecondLogin).
+        if let second = ProcessInfo.processInfo.environment["JELLY_SECOND_SERVER"], !second.hasPrefix("http"), let session, !store.accounts.contains(where: { $0.serverID == "debug-second" }) {
             var copy = session
             copy.serverID = "debug-second"
             copy.serverName = "Testserver"
@@ -98,6 +99,67 @@ final class AppModel: ObservableObject {
 
     var client: JellyfinClient? {
         session.map { JellyfinClient(server: homeAddress ?? $0.server, token: $0.token, deviceID: deviceID, maxRating: kidsRating) }
+    }
+
+    // MARK: Other servers
+
+    /// Connections to the other servers, with the address that answered last and when (`nil` client: none did).
+    private var others: [String: (client: JellyfinClient?, checked: Date)] = [:]
+
+    /// One account per other server, for "Alle Server anzeigen": the profile of the same name, otherwise the one used
+    /// last there. Never a kids profile.
+    var otherAccounts: [Session] {
+        guard let session else { return [] }
+        return servers.filter { $0.id != session.serverKey }.compactMap { server in
+            let accounts = server.accounts.filter { KidsPIN.rating(for: $0) == nil }
+            return accounts.first { $0.name.caseInsensitiveCompare(session.name) == .orderedSame }
+                ?? accounts.first { $0.key == lastProfiles[server.id] } ?? accounts.first
+        }
+    }
+
+    /// The server and profile a title belongs to: `item.origin`, or the active one.
+    func account(_ origin: String?) -> (client: JellyfinClient, session: Session)? {
+        guard let origin, origin != session?.key else {
+            guard let client, let session else { return nil }
+            return (client, session)
+        }
+        guard let account = accounts.first(where: { $0.key == origin }) else { return nil }
+        return (others[origin]?.client ?? otherClient(account, at: account.server), account)
+    }
+
+    func client(for item: BaseItem) -> JellyfinClient? { account(item.origin)?.client }
+
+    func serverName(_ origin: String?) -> String {
+        let account = origin == nil ? session : accounts.first { $0.key == origin }
+        return servers.first { $0.id == account?.serverKey }?.name ?? "Jellyfin"
+    }
+
+    private func otherClient(_ account: Session, at address: URL) -> JellyfinClient {
+        var client = JellyfinClient(server: address, token: account.token, deviceID: deviceID)
+        client.origin = account.key
+        return client
+    }
+
+    /// Finds the address another server answers at, in the home network or outside; `nil` after three seconds without
+    /// an answer. Asked again after a minute.
+    func reach(_ account: Session) async -> JellyfinClient? {
+        if let known = others[account.key], Date().timeIntervalSince(known.checked) < 60 { return known.client }
+        let lan = account.serverID.flatMap { lanAddresses[$0] }?.compactMap(URL.init(string:)) ?? []
+        let address = await withTaskGroup(of: URL?.self) { group -> URL? in
+            for url in ([account.server] + lan).uniqued() {
+                let client = anonymousClient(url)
+                group.addTask {
+                    guard let info = try? await client.publicInfo(timeout: 3) else { return nil }
+                    return account.serverID == nil || info.id == account.serverID ? url : nil
+                }
+            }
+            for await case let url? in group { group.cancelAll(); return url }
+            return nil
+        }
+        guard !Task.isCancelled else { return nil }
+        let client = address.map { otherClient(account, at: $0) }
+        others[account.key] = (client, Date())
+        return client
     }
 
     // MARK: Home network
@@ -290,6 +352,7 @@ final class AppModel: ObservableObject {
     }
 
     private func persistAccounts() {
+        others = [:]
         accounts = store.accounts
         if (try? SecureStore.save(store)) == nil {
             // A keychain failure only costs the automatic sign-in on the next launch; the session itself is valid.
@@ -387,7 +450,8 @@ final class AppModel: ObservableObject {
         }
         let start = fromBeginning || item.progress > 0.97 ? 0 : item.resumeSeconds
         // In a FaceTime call the system asks whether to start for everyone (SharePlay).
-        if sharePlay.isEligible, mediaSourceID == nil, offlineCopy(item) == nil {
+        // It and SyncPlay go through the active server; a title of another one plays for this device alone.
+        if item.origin == nil, sharePlay.isEligible, mediaSourceID == nil, offlineCopy(item) == nil {
             Task {
                 if await sharePlay.offer(item, seconds: start) { return }
                 playback = PlaybackRequest(item: item, fromBeginning: fromBeginning)
@@ -395,7 +459,7 @@ final class AppModel: ObservableObject {
             return
         }
         // In a SyncPlay group the title starts for everyone; the server then tells each member – this device too – to open it.
-        if syncPlay.group != nil, mediaSourceID == nil {
+        if item.origin == nil, syncPlay.group != nil, mediaSourceID == nil {
             syncPlay.start(item, at: start)
             return
         }
@@ -419,12 +483,14 @@ final class AppModel: ObservableObject {
         playback = PlaybackRequest(item: item, startSeconds: seconds, startsPaused: true)
     }
 
+    private var playsTogether: Bool { playback?.item.origin == nil }
+
     /// Opens the line to the server for the active profile (remote control, SyncPlay).
     func connectLink() {
         link.onSyncPlay = { [weak self] type, data in self?.syncPlay.handle(type, data) }
         if PlaybackHub.shared.coordinators.isEmpty {
-            PlaybackHub.shared.coordinators = [{ [weak self] in self?.sharePlay.isActive == true ? self?.sharePlay : nil },
-                                               { [weak self] in self?.syncPlay.group != nil ? self?.syncPlay : nil }]
+            PlaybackHub.shared.coordinators = [{ [weak self] in self?.playsTogether == true && self?.sharePlay.isActive == true ? self?.sharePlay : nil },
+                                               { [weak self] in self?.playsTogether == true && self?.syncPlay.group != nil ? self?.syncPlay : nil }]
             sharePlay.listen()
         }
         link.connect()
@@ -475,13 +541,13 @@ final class AppModel: ObservableObject {
     }
 
     func setWatched(_ item: BaseItem, _ watched: Bool) async {
-        guard let client, let session else { return }
+        guard let (client, session) = account(item.origin) else { return }
         try? await client.setPlayed(user: session.userID, id: item.id, watched)
         contentChanged()
     }
 
     func setFavorite(_ item: BaseItem, _ favorite: Bool) async {
-        guard let client, let session else { return }
+        guard let (client, session) = account(item.origin) else { return }
         try? await client.setFavorite(user: session.userID, id: item.id, favorite)
         contentChanged()
     }
@@ -522,6 +588,18 @@ final class AppModel: ObservableObject {
         if let id = env["JELLY_PLAY"], let item = try? await client.item(user: session.userID, id: id) { play(item) }
     }
 
+    /// Simulator testing only: JELLY_SECOND_SERVER=http://… adds that server with the same user, without switching to it.
+    private func debugSecondLogin() async {
+        let env = ProcessInfo.processInfo.environment
+        guard let address = env["JELLY_SECOND_SERVER"], address.hasPrefix("http"), let username = env["JELLY_USER"],
+              let (url, info) = try? await ServerLocator.resolve(address), !store.accounts.contains(where: { $0.serverID == info.id }),
+              let result = try? await anonymousClient(url).authenticate(username: username, password: env["JELLY_PASSWORD"] ?? "") else { return }
+        store.accounts.append(Session(server: url, token: result.accessToken, userID: result.user.id, name: result.user.name,
+                                      serverID: info.id, serverName: info.serverName, imageTag: result.user.primaryImageTag))
+        persistAccounts()
+        contentChanged()
+    }
+
     /// Simulator testing only: JELLY_SERVER / JELLY_USER / JELLY_PASSWORD from the launch environment.
     private func debugAutoLogin() {
         let env = ProcessInfo.processInfo.environment
@@ -539,6 +617,7 @@ final class AppModel: ObservableObject {
                 let password = env["JELLY_PASSWORD"] ?? ""
                 let result = try await anonymousClient(url).authenticate(username: username, password: password)
                 signIn(server: url, info: info, result: result, password: password)
+                await debugSecondLogin()
             } catch {
                 print("[Jelly] Debug login failed: \(error)")
             }
@@ -550,7 +629,7 @@ final class AppModel: ObservableObject {
 extension AppModel {
     /// Plays the next unwatched episode of a series, or its first episode.
     func playSeries(_ series: BaseItem) async {
-        guard let client, let session else { return }
+        guard let (client, session) = account(series.origin) else { return }
         if let next = try? await client.nextUp(user: session.userID, seriesID: series.id, limit: 1).first {
             play(next)
         } else if let first = try? await client.episodes(user: session.userID, seriesID: series.id).first {

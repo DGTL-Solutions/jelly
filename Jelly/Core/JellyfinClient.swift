@@ -9,6 +9,8 @@ struct JellyfinClient: Sendable {
     var cache = ResponseCache.Mode.off
     /// Kids profile: only items up to this age rating (Jellyfin's rating name, e.g. "FSK-12").
     var maxRating: String?
+    /// Another server than the active one: the account its answers are marked with (`BaseItem.origin`).
+    var origin: String?
 
     static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     /// How the server lists this device in its dashboard and sessions; the iPhone and iPad app sets "iPhone" or "iPad"
@@ -92,7 +94,12 @@ struct JellyfinClient: Sendable {
     }
 
     func get<T: Decodable>(_ path: String, query: [String: String] = [:]) async throws -> T {
-        try JSONDecoder.jellyfin.decode(T.self, from: await send(path, query: query))
+        marked(try JSONDecoder.jellyfin.decode(T.self, from: await send(path, query: query)))
+    }
+
+    private func marked<T>(_ answer: T) -> T {
+        guard let origin, let titles = answer as? HasOrigin else { return answer }
+        return titles.from(origin) as? T ?? answer
     }
 
     /// Jellyfin 10.9 moved user-scoped routes. Older servers answer 404 on the new paths.
@@ -106,7 +113,7 @@ struct JellyfinClient: Sendable {
     }
 
     private func get<T: Decodable>(_ path: String, legacy: String, query: [String: String] = [:]) async throws -> T {
-        try JSONDecoder.jellyfin.decode(T.self, from: await send(path, legacy: legacy, query: query))
+        marked(try JSONDecoder.jellyfin.decode(T.self, from: await send(path, legacy: legacy, query: query)))
     }
 
     // MARK: Authentication

@@ -183,7 +183,7 @@ struct PlayerOptionsPanel: View {
                         ZStack {
                             Theme.placeholder
                             if let tag = chapter.imageTag {
-                                RemoteImage(url: model.client?.url("Items/\(player.item.id)/Images/Chapter/\(index)", query: ["tag": tag, "maxWidth": "400"]))
+                                RemoteImage(url: model.client(for: player.item)?.url("Items/\(player.item.id)/Images/Chapter/\(index)", query: ["tag": tag, "maxWidth": "400"]))
                             } else {
                                 Text(verbatim: "\(index + 1)").font(.title2.weight(.bold)).foregroundStyle(.white.opacity(0.35))
                             }

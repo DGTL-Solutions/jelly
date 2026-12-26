@@ -16,6 +16,7 @@ struct SettingsScreen: View {
     @AppStorage(WishNotifications.settingKey) private var wishNotifications = false
     @AppStorage(EpisodeNotifications.settingKey) private var episodeNotifications = false
     @AppStorage(LibraryFilters.groupingKey) private var groupsCollections = true
+    @AppStorage(AppModel.allServersKey) private var allServers = false
     @AppStorage("askProfileOnLaunch") private var askProfileOnLaunch = true
     @AppStorage("subtitleSize") private var subtitleSize = SubtitleSize.standard
     @AppStorage("subtitleBackground") private var subtitleBackground = SubtitleBackground.shadow
@@ -243,11 +244,15 @@ struct SettingsScreen: View {
                 .accessibilityAddTraits(server.id == model.session?.serverKey ? .isSelected : [])
             }
             Button { model.addServer() } label: { Label("Server hinzufügen", systemImage: "plus") }
+            if model.canCombineServers {
+                Toggle(isOn: $allServers) { Label("Alle Server anzeigen", systemImage: "square.stack.3d.up") }
+            }
         } header: {
             Text("Server", comment: "Settings section: Jellyfin servers")
         } footer: {
             Text(model.servers.count > 1
                  ? String(localized: "Wähle einen Server, um zu wechseln. Bibliothek und Weiterschauen folgen dem aktiven Server; die Anmeldungen bleiben gespeichert.")
+                    + (model.canCombineServers ? "\n\n" + AppModel.allServersExplanation : "")
                  : String(localized: "Jelly kann mit mehreren Jellyfin-Servern verbunden bleiben, zum Beispiel deinem eigenen und dem von Freunden. Gewechselt wird hier, ohne neue Anmeldung."))
         }
     }

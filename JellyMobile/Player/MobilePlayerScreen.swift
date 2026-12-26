@@ -16,7 +16,9 @@ struct MobilePlayerScreen: View {
     }
 
     var body: some View {
-        MobilePlaybackSession(request: request, client: client, userID: userID) { request = $0 }
+        // The title picked meanwhile may lie on another server than the one this began with.
+        let account = model.account(request.item.origin)
+        MobilePlaybackSession(request: request, client: account?.client ?? client, userID: account?.session.userID ?? userID) { request = $0 }
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
             .onChange(of: model.playback?.id) { _, _ in if let new = model.playback, new.id != request.id { request = new } }
@@ -323,7 +325,7 @@ struct PlaybackStage: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: ui.fills)
         .task {
             // Now Playing, AirPlay and Picture in Picture hook into the engine before it loads anything.
-            system.bind(player: player, client: model.client)
+            system.bind(player: player, client: model.client(for: player.item))
             if let engine = player.aether { pip.bind(engine) }
             pip.onStopInBackground = { [weak player] in player?.enterBackground() }
             await player.start(fromBeginning: request.fromBeginning, mediaSourceID: request.mediaSourceID,
@@ -338,7 +340,7 @@ struct PlaybackStage: View {
             system.tearDown()
             ReviewPrompt.notePlayback(fraction: player.duration > 0 ? player.position / player.duration : 0,
                                       ended: player.phase == .ended)
-            DownloadCenter.shared.notePlayback(itemID: player.item.id, profileKey: model.session?.key, position: player.position,
+            DownloadCenter.shared.notePlayback(itemID: player.item.id, profileKey: player.item.origin ?? model.session?.key, position: player.position,
                                                ended: player.phase == .ended, offline: player.offline != nil)
             player.stop()
             model.contentChanged()
@@ -504,7 +506,7 @@ struct PlaybackStage: View {
     /// (not while streaming), and only its own file.
     private func deleteCurrentDownload() {
         guard player.offline != nil,
-              let record = DownloadCenter.shared.record(itemID: player.item.id, profileKey: model.session?.key)
+              let record = DownloadCenter.shared.record(itemID: player.item.id, profileKey: player.item.origin ?? model.session?.key)
         else { return }
         DownloadCenter.shared.remove(record)
     }

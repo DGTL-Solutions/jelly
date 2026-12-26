@@ -15,7 +15,9 @@ struct PlayerView: View {
     }
 
     var body: some View {
-        PlaybackScreen(request: request, client: client, userID: userID) { request = $0 }
+        // The title picked meanwhile may lie on another server than the one this began with.
+        let account = model.account(request.item.origin)
+        PlaybackScreen(request: request, client: account?.client ?? client, userID: account?.session.userID ?? userID) { request = $0 }
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
             .onChange(of: model.playback?.id) { _, _ in if let new = model.playback, new.id != request.id { request = new } }
@@ -538,7 +540,7 @@ struct PlaybackScreen: View {
                             ZStack {
                                 Theme.placeholder
                                 if let tag = chapter.imageTag {
-                                    RemoteImage(url: model.client?.url("Items/\(player.item.id)/Images/Chapter/\(index)", query: ["tag": tag, "maxWidth": "600"]))
+                                    RemoteImage(url: model.client(for: player.item)?.url("Items/\(player.item.id)/Images/Chapter/\(index)", query: ["tag": tag, "maxWidth": "600"]))
                                 } else {
                                     Text("\(index + 1)").font(.system(size: 64, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.35))
                                 }

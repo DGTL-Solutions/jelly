@@ -68,7 +68,7 @@ struct ArtworkImage: View {
             Image(systemName: item.isSeries || item.isEpisode ? "tv" : item.isFolder ? "rectangle.stack" : "film")
                 .font(.system(size: 28, weight: .light))
                 .foregroundStyle(.white.opacity(0.3))
-            RemoteImage(url: model.client?.artworkURL(item, style, width: pixelWidth))
+            RemoteImage(url: model.client(for: item)?.artworkURL(item, style, width: pixelWidth))
         }
     }
 }
@@ -183,13 +183,13 @@ struct MobileItemActions: View {
         if item.isEpisode, let seriesID = item.seriesId {
             Button {
                 Task {
-                    guard let client = model.client, let session = model.session,
+                    guard let (client, session) = model.account(item.origin),
                           let series = try? await client.item(user: session.userID, id: seriesID) else { return }
                     openItem(series)
                 }
             } label: { Label("Staffel wählen", systemImage: "list.number") }
         }
-        if item.isPlayable, DownloadCenter.shared.record(itemID: item.id, profileKey: model.session?.key) == nil,
+        if item.isPlayable, DownloadCenter.shared.record(itemID: item.id, profileKey: item.origin ?? model.session?.key) == nil,
            model.user?.policy?.enableContentDownloading ?? true {
             Button { DownloadCenter.pick.open([item], title: item.name) } label: {
                 Label("Herunterladen", systemImage: "arrow.down.circle")
@@ -248,7 +248,7 @@ struct MobileErrorView: View {
     @ObservedObject private var downloads = DownloadCenter.shared
 
     /// Without a connection, saved films and episodes still play.
-    private var hasDownloads: Bool { downloads.records(profileKey: model.session?.key).contains { $0.state == .finished } }
+    private var hasDownloads: Bool { model.shownDownloads.contains { $0.state == .finished } }
 
     var body: some View {
         ContentUnavailableView {

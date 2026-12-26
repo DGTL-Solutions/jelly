@@ -52,7 +52,7 @@ struct MobileRootView: View {
         .animation(.easeInOut(duration: 0.25), value: model.showsOnboarding)
         .task(id: model.session?.key) { await model.offerTrialIfNeeded() }
         .fullScreenCover(item: $model.playback) { request in
-            if let client = model.client, let session = model.session {
+            if let (client, session) = model.account(request.item.origin) {
                 MobilePlayerScreen(request: request, client: client, userID: session.userID)
             }
         }
@@ -83,7 +83,7 @@ struct MobileRootView: View {
         }
         #endif
         .task {
-            model.offlineCopy = { [weak model] item in DownloadCenter.shared.offlineMedia(for: item, profileKey: model?.session?.key) }
+            model.offlineCopy = { [weak model] item in DownloadCenter.shared.offlineMedia(for: item, profileKey: item.origin ?? model?.session?.key) }
         }
         // Back from the player right after a film or episode ran to its end is a good moment to ask for a rating –
         // never in the middle of one, and never after playback failed or was given up early.
@@ -124,7 +124,7 @@ struct MainTabs: View {
                     HomeScreen().overlay(alignment: .topTrailing) {
                         HStack(spacing: 10) {
                             TogetherStatusButton(syncPlay: model.syncPlay)
-                            if !downloadsInTabs, !downloads.records(profileKey: model.session?.key).isEmpty {
+                            if !downloadsInTabs, !model.shownDownloads.isEmpty {
                                 DownloadsButton(isPresented: $showsDownloads)
                             }
                             if !settingsInTabs { SettingsButton(isPresented: $showsSettings, floating: true) }
@@ -184,6 +184,10 @@ struct MainTabs: View {
                 }
             }
         }
+        // The player can't open over a sheet: a download tapped in the downloads or settings sheet closes it.
+        .onChange(of: model.playback?.id) { _, id in
+            if id != nil { showsSettings = false; showsDownloads = false }
+        }
         // Without a connection at launch the start page can't load; downloads still play.
         // After an episode: send its position, and keep the next ones ready if the viewer asked for that.
         .onChange(of: model.playback == nil) { _, closed in
@@ -203,9 +207,12 @@ struct MainTabs: View {
     }
 
     private func syncDownloads() async {
-        guard let client = model.client, let session = model.session else { return }
-        await DownloadCenter.shared.sync(client: client, session: session)
-        await DownloadCenter.shared.keepNextEpisodes(client: client, session: session, audioLanguage: model.user?.configuration?.audioLanguagePreference)
+        for origin in model.shownOrigins {
+            guard let (client, session) = model.account(origin),
+                  origin == nil || !DownloadCenter.shared.records(profileKey: origin).isEmpty else { continue }
+            await DownloadCenter.shared.sync(client: client, session: session)
+            await DownloadCenter.shared.keepNextEpisodes(client: client, session: session, audioLanguage: model.user?.configuration?.audioLanguagePreference)
+        }
     }
 
     #if DEBUG
@@ -262,7 +269,7 @@ private struct DownloadsButton: View {
     @ObservedObject private var downloads = DownloadCenter.shared
 
     private var loading: [DownloadRecord] {
-        downloads.records(profileKey: model.session?.key).filter { $0.state == .downloading || $0.state == .preparing }
+        model.shownDownloads.filter { $0.state == .downloading || $0.state == .preparing }
     }
 
     var body: some View {

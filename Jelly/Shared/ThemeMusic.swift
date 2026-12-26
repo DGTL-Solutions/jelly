@@ -91,7 +91,7 @@ private struct ThemeMusicModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: model.playback == nil) {
-                guard model.playback == nil, let client = model.client, let session = model.session else { return }
+                guard model.playback == nil, let (client, session) = model.account(item.origin) else { return }
                 await ThemeMusic.shared.start(for: item, client: client, user: session.userID)
             }
             .onChange(of: model.playback?.id) { _, id in if id != nil { ThemeMusic.shared.stop() } }

@@ -142,7 +142,7 @@ struct DownloadQualitySheet: View {
     /// Sizes from the server's stream info; for several episodes the sum, each episode falling back to its next
     /// larger option where a step down isn't worth it.
     private func load() async {
-        guard allowed, let client = model.client, let session = model.session else { loading = false; return }
+        guard allowed, let (client, session) = model.account(pick.items.first?.origin) else { loading = false; return }
         var perItem: [[DownloadOption]] = []
         for item in pick.items {
             guard let info = try? await client.playbackInfo(user: session.userID, itemID: item.id),
@@ -159,7 +159,7 @@ struct DownloadQualitySheet: View {
     }
 
     private func start(_ quality: DownloadQuality) async {
-        guard let client = model.client, let session = model.session else { return }
+        guard let (client, session) = model.account(pick.items.first?.origin) else { return }
         starting = quality
         defer { starting = nil }
         do {
@@ -184,7 +184,7 @@ struct DownloadStatusButton<Style: ButtonStyle>: View {
     @ObservedObject private var downloads = DownloadCenter.shared
     @State private var confirmsRemoval = false
 
-    private var record: DownloadRecord? { downloads.record(itemID: item.id, profileKey: model.session?.key) }
+    private var record: DownloadRecord? { downloads.record(itemID: item.id, profileKey: item.origin ?? model.session?.key) }
 
     var body: some View {
         Group {
@@ -249,6 +249,13 @@ struct DownloadRing: View {
 
 // MARK: - Downloads tab
 
+extension AppModel {
+    /// The current profile's downloads, with "Alle Server anzeigen" also those from the other servers.
+    var shownDownloads: [DownloadRecord] {
+        shownOrigins.flatMap { DownloadCenter.shared.records(profileKey: $0 ?? session?.key) }
+    }
+}
+
 /// Everything saved on this device for the current profile: films, then series with their episodes. Works without
 /// a connection; positions watched offline go to the server later.
 struct DownloadsScreen: View {
@@ -258,7 +265,7 @@ struct DownloadsScreen: View {
     @ObservedObject private var downloads = DownloadCenter.shared
 
     private var mine: [DownloadRecord] {
-        downloads.records(profileKey: model.session?.key).sorted { $0.added > $1.added }
+        model.shownDownloads.sorted { $0.added > $1.added }
     }
 
     private var movies: [DownloadRecord] { mine.filter { $0.seriesID == nil } }
@@ -369,7 +376,8 @@ private struct DownloadRow: View {
     }
 
     private func play() {
-        guard record.state == .finished, let item = downloads.item(record) else { return }
+        guard record.state == .finished, var item = downloads.item(record) else { return }
+        if record.profileKey != model.session?.key { item.origin = record.profileKey }
         model.play(item)
     }
 }

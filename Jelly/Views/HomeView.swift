@@ -251,7 +251,7 @@ struct HeroCarousel: View {
 
     private func slide(_ item: BaseItem) -> some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(url: model.client?.artworkURL(item, .backdrop, width: 1920))
+            RemoteImage(url: model.client(for: item)?.artworkURL(item, .backdrop, width: 1920))
             LinearGradient(stops: [.init(color: .black.opacity(0.8), location: 0), .init(color: .black.opacity(0.2), location: 0.6), .init(color: .clear, location: 1)],
                            startPoint: .leading, endPoint: .trailing)
             LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: Theme.background, location: 1)], startPoint: .top, endPoint: .bottom)

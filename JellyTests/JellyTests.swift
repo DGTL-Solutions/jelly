@@ -177,4 +177,56 @@ final class JellyTests: XCTestCase {
         XCTAssertEqual(query.years.first, 1990); XCTAssertEqual(query.years.count, 10)
         XCTAssertEqual(filters.count, 5)
     }
+
+    private func title(_ id: String, _ name: String, year: Int? = nil, type: String = "Movie", ids: [String: String] = [:], origin: String? = nil) -> BaseItem {
+        var item = BaseItem(id: id, name: name, type: type)
+        item.productionYear = year
+        item.providerIds = ids
+        item.origin = origin
+        return item
+    }
+
+    /// "Alle Server anzeigen": every title once, the active server's copy first.
+    func testMergingServers() {
+        let mine = [title("a", "Der Herr der Ringe", year: 2001, ids: ["Tmdb": "120"]),
+                    title("b", "Dune", year: 2021, ids: ["Tmdb": "438631"]), title("c", "Dune", year: 2021, ids: ["Tmdb": "438631"]),
+                    title("d", "Heimvideo", year: 2020)]
+        let friend = [title("x", "The Lord of the Rings", year: 2001, ids: ["Tmdb": "120", "Imdb": "tt0120737"], origin: "f"),
+                      title("y", "Dune", year: 2021, ids: ["Tmdb": "999"], origin: "f"),
+                      title("z", "HEIMVIDEO", year: 2020, ids: ["Imdb": "tt1"], origin: "f"),
+                      title("s", "Dune", year: 2021, type: "Series", ids: ["Tmdb": "438631"], origin: "f")]
+        let third = [title("q", "LOTR", ids: ["Imdb": "tt0120737"], origin: "t"), title("n", "Neu", year: 2024, origin: "t")]
+        let merged = ServerMerge.merge([mine, friend, third])
+        // Both own copies of Dune stay; a film of the same name with another number and the series are titles of their own.
+        XCTAssertEqual(merged.map(\.id), ["a", "b", "c", "d", "y", "s", "n"])
+        XCTAssertEqual(merged[0].copies, [ItemCopy(origin: "f", id: "x"), ItemCopy(origin: "t", id: "q")])
+        XCTAssertNil(merged[0].origin)
+        XCTAssertEqual(merged[3].copies?.first?.id, "z")
+        XCTAssertEqual(merged[4].origin, "f")
+    }
+
+    func testSortingMergedTitles() {
+        var old = title("1", "Zebra"), new = title("2", "affe"), none = title("3", "Bär")
+        old.dateCreated = "2020-01-01T00:00:00Z"; new.dateCreated = "2024-01-01T00:00:00Z"
+        old.communityRating = 9; new.communityRating = 5
+        none.sortName = "aa"
+        XCTAssertEqual(ServerMerge.sort([old, new, none], by: .name).map(\.id), ["3", "2", "1"])
+        XCTAssertEqual(ServerMerge.sort([none, old, new], by: .added).map(\.id), ["2", "1", "3"])
+        XCTAssertEqual(ServerMerge.sort([none, new, old], by: .rating).map(\.id), ["1", "2", "3"])
+    }
+
+    /// Answers of another server carry its account, down to the people of a title; the active server's stay unmarked.
+    func testFilmSeriesAcrossServersKeepsOrigins() {
+        var grid = FilmSeriesGrid()
+        grid.replace(with: [title("2", "Alien 2", year: 1986, ids: ["TmdbCollection": "8091"]),
+                            title("1", "Alien", year: 1979, ids: ["TmdbCollection": "8091"], origin: "f")], grouping: true)
+        XCTAssertEqual(grid.items.count, 1)
+        XCTAssertEqual(grid.items[0].origin, "f")
+        XCTAssertEqual(grid.items[0].filmSeries?.members, [ItemCopy(origin: "f", id: "1"), ItemCopy(origin: nil, id: "2")])
+        var film = title("9", "Film")
+        film.people = [Person(id: "p", name: "Person")]
+        let marked = ItemsResponse(items: [film], totalRecordCount: 1).from("f")
+        XCTAssertEqual(marked.items[0].origin, "f")
+        XCTAssertEqual(marked.items[0].people?.first?.origin, "f")
+    }
 }

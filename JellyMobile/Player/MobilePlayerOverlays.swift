@@ -269,7 +269,7 @@ struct PlayerBackdrop: View {
     var body: some View {
         ZStack {
             Theme.background
-            RemoteImage(url: model.client?.artworkURL(item, .backdrop, width: 1600))
+            RemoteImage(url: model.client(for: item)?.artworkURL(item, .backdrop, width: 1600))
             LinearGradient(colors: [.black.opacity(0.2), .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
@@ -290,7 +290,7 @@ struct PlayerPreparingView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            RemoteImage(url: model.client?.artworkURL(item, .backdrop, width: 1600))
+            RemoteImage(url: model.client(for: item)?.artworkURL(item, .backdrop, width: 1600))
                 .ignoresSafeArea()
             LinearGradient(colors: [.black.opacity(0.45), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
@@ -338,7 +338,7 @@ struct PlayerTitleLogo: View {
             }
         }
         .task(id: item.id) {
-            guard let url = model.client?.logoURL(item) else { logo = nil; return }
+            guard let url = model.client(for: item)?.logoURL(item) else { logo = nil; return }
             let image = await ImagePipeline.shared.image(url)
             withAnimation(.easeOut(duration: 0.25)) { logo = image }
         }

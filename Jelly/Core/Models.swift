@@ -117,6 +117,8 @@ struct Person: Decodable, Hashable, Identifiable {
     var role: String?
     var type: String?
     var primaryImageTag: String?
+    /// The account of the other server this person was loaded from (see `BaseItem.origin`).
+    var origin: String?
 }
 
 /// A film series Jelly put together itself: the films that TMDB puts in one collection.
@@ -126,6 +128,8 @@ struct FilmSeries: Decodable, Hashable {
     var memberIDs: [String]
     /// The film whose poster and backdrop the series shows: the first one.
     var artworkID: String
+    /// Where each film lies, with "Alle Server anzeigen".
+    var members: [ItemCopy] = []
 }
 
 struct BaseItem: Decodable, Identifiable, Hashable {
@@ -170,9 +174,16 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     var trickplay: [String: [String: TrickplayInfo]]?
     /// Set only on a film series Jelly put together itself (see `FilmSeriesGrid`); the server never sends it.
     var filmSeries: FilmSeries?
+    var sortName: String?
+    var dateCreated: String?
+    /// "Alle Server anzeigen": the account (`Session.key`) of the other server this title was loaded from; `nil` on the
+    /// active server. Jelly sets it itself, and `AppModel.account` finds the way back to that server.
+    var origin: String?
+    /// The same title on further servers.
+    var copies: [ItemCopy]?
 
     static func == (lhs: BaseItem, rhs: BaseItem) -> Bool {
-        lhs.id == rhs.id && lhs.userData == rhs.userData && lhs.name == rhs.name
+        lhs.id == rhs.id && lhs.origin == rhs.origin && lhs.copies == rhs.copies && lhs.userData == rhs.userData && lhs.name == rhs.name
     }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
@@ -235,6 +246,59 @@ struct BaseItem: Decodable, Identifiable, Hashable {
         let kind = isSeries ? String(localized: "Serie", comment: "Item type: TV series") : runtimeText
         return [productionYear.map(String.init), kind].compactMap { $0 }.joined(separator: " · ")
     }
+}
+
+// MARK: - Titles of other servers
+
+/// Where a title lies: the account whose server has it (`nil` is the active one) and its ID there.
+struct ItemCopy: Decodable, Hashable {
+    var origin: String?
+    let id: String
+}
+
+/// Answers that remember which server they came from, so a title from another server keeps finding its pictures,
+/// episodes and files there.
+protocol HasOrigin {
+    func from(_ origin: String) -> Self
+}
+
+extension BaseItem: HasOrigin {
+    func from(_ origin: String) -> BaseItem {
+        var item = self
+        item.origin = origin
+        item.people = people?.map { $0.from(origin) }
+        return item
+    }
+
+    /// The page of the same title on another server.
+    func copy(_ copy: ItemCopy) -> BaseItem {
+        var item = BaseItem(id: copy.id, name: name, type: type)
+        item.origin = copy.origin
+        return item
+    }
+
+    /// A page of its own for a title this one names, on the same server.
+    func related(id: String, name: String, type: String) -> BaseItem {
+        var item = BaseItem(id: id, name: name, type: type)
+        item.origin = origin
+        return item
+    }
+}
+
+extension Person: HasOrigin {
+    func from(_ origin: String) -> Person {
+        var person = self
+        person.origin = origin
+        return person
+    }
+}
+
+extension ItemsResponse: HasOrigin {
+    func from(_ origin: String) -> ItemsResponse { ItemsResponse(items: items.from(origin), totalRecordCount: totalRecordCount) }
+}
+
+extension Array: HasOrigin where Element: HasOrigin {
+    func from(_ origin: String) -> [Element] { map { $0.from(origin) } }
 }
 
 // MARK: - Playback metadata

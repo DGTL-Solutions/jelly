@@ -44,7 +44,7 @@ struct RootView: View {
         }
         .task(id: model.session?.key) { await model.offerTrialIfNeeded() }
         .fullScreenCover(item: $model.playback) { request in
-            if let client = model.client, let session = model.session {
+            if let (client, session) = model.account(request.item.origin) {
                 PlayerView(request: request, client: client, userID: session.userID)
             }
         }

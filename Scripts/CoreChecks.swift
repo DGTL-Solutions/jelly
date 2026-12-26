@@ -233,6 +233,35 @@ struct CoreChecks {
         precondition(JellyError.connection(code: URLError.cannotFindHost.rawValue, host: "jf.example.com", seconds: 0).errorDescription?
             .contains("jf.example.com") == true)
         precondition(JellyError.connection(code: -9999, host: "h", seconds: 1).errorDescription == "Keine Verbindung zum Server h (Fehler -9999).")
+        // "Alle Server anzeigen": every title once, the active server's copy first; both own copies of a film stay, a film
+        // of the same name with another number and a series are titles of their own.
+        func title(_ id: String, _ name: String, _ year: Int?, _ ids: [String: String] = [:], type: String = "Movie", origin: String? = nil) -> BaseItem {
+            var item = BaseItem(id: id, name: name, type: type)
+            (item.productionYear, item.providerIds, item.origin) = (year, ids, origin)
+            return item
+        }
+        let merged = ServerMerge.merge([
+            [title("a", "Der Herr der Ringe", 2001, ["Tmdb": "120"]), title("b", "Dune", 2021, ["Tmdb": "438631"]),
+             title("c", "Dune", 2021, ["Tmdb": "438631"]), title("d", "Heimvideo", 2020)],
+            [title("x", "The Lord of the Rings", 2001, ["Tmdb": "120", "Imdb": "tt0120737"], origin: "f"), title("y", "Dune", 2021, ["Tmdb": "999"], origin: "f"),
+             title("z", "HEIMVIDEO", 2020, ["Imdb": "tt1"], origin: "f"), title("s", "Dune", 2021, ["Tmdb": "438631"], type: "Series", origin: "f")],
+            [title("q", "LOTR", nil, ["Imdb": "tt0120737"], origin: "t"), title("n", "Neu", 2024, origin: "t")]
+        ])
+        precondition(merged.map(\.id) == ["a", "b", "c", "d", "y", "s", "n"], "\(merged.map(\.id))")
+        precondition(merged[0].copies == [ItemCopy(origin: "f", id: "x"), ItemCopy(origin: "t", id: "q")] && merged[0].origin == nil)
+        precondition(merged[3].copies?.first?.id == "z" && merged[4].origin == "f")
+        var old = title("1", "Zebra", nil), new = title("2", "affe", nil), bear = title("3", "Bär", nil)
+        (old.dateCreated, new.dateCreated) = ("2020-01-01T00:00:00Z", "2024-01-01T00:00:00Z")
+        (old.communityRating, new.communityRating, bear.sortName) = (9, 5, "aa")
+        precondition(ServerMerge.sort([old, new, bear], by: .name).map(\.id) == ["3", "2", "1"])
+        precondition(ServerMerge.sort([bear, old, new], by: .added).map(\.id) == ["2", "1", "3"])
+        precondition(ServerMerge.sort([bear, new, old], by: .rating).map(\.id) == ["1", "2", "3"])
+        var mixed = FilmSeriesGrid()
+        mixed.replace(with: [title("2", "Alien 2", 1986, ["TmdbCollection": "8091"]), title("1", "Alien", 1979, ["TmdbCollection": "8091"], origin: "f")], grouping: true)
+        precondition(mixed.items.count == 1 && mixed.items[0].origin == "f")
+        precondition(mixed.items[0].filmSeries?.members == [ItemCopy(origin: "f", id: "1"), ItemCopy(origin: nil, id: "2")])
+        precondition(ItemsResponse(items: [old], totalRecordCount: 1).from("f").items[0].origin == "f")
+
         // Film series: films of one TMDB collection become one entry, across pages, in the server's order.
         func movie(_ id: String, _ name: String, _ year: Int, _ collection: String?) throws -> BaseItem {
             let ids = collection.map { #"{"Tmdb":"1","TmdbCollection":"\#($0)"}"# } ?? #"{"Tmdb":"1"}"#
