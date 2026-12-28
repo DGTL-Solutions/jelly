@@ -200,16 +200,17 @@ enum SubtitleColor: String, CaseIterable, Identifiable {
 }
 
 enum SubtitleSize: String, CaseIterable, Identifiable {
-    case small, standard, large
+    case extraSmall, small, standard, large
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .extraSmall: return String(localized: "Sehr klein", comment: "Subtitle size")
         case .small: return String(localized: "Klein", comment: "Subtitle size")
         case .standard: return String(localized: "Standard", comment: "Subtitle size")
         case .large: return String(localized: "Groß", comment: "Subtitle size")
         }
     }
-    var points: CGFloat { ["small": 46, "standard": 56, "large": 68][rawValue]! }
+    var points: CGFloat { ["extraSmall": 36, "small": 46, "standard": 56, "large": 68][rawValue]! }
 }
 
 /// Human-readable technical labels for a media source ("4K", "Dolby Vision", "Dolby Atmos", "5.1").

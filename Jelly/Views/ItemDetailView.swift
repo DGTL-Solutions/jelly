@@ -159,6 +159,8 @@ struct ItemDetailView: View {
                         ForEach(sources) { Text($0.name ?? $0.id).tag(Optional($0.id)) }
                     }
                 } label: { Label("Version", systemImage: "square.stack") }
+                    // tvOS doesn't name a menu after its label.
+                    .accessibilityLabel("Version")
             }
             if current.isEpisode, let seriesID = current.seriesId {
                 let seriesName = current.seriesName ?? String(localized: "Serie", comment: "Item type: TV series")
@@ -349,9 +351,10 @@ struct EpisodeCard: View {
             }
             .buttonStyle(.card)
             .focused(focus, equals: episode.id)
+            .accessibilityLabel(cardLabel(title, episode.remainingText ?? episode.runtimeText, watched: episode.isWatched))
             .contextMenu { ItemActions(item: episode) }
             VStack(alignment: .leading, spacing: 6) {
-                Text([episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " "))
+                Text(title)
                     .font(.caption.weight(.semibold)).lineLimit(1)
                 if let overview = episode.overview {
                     Text(overview).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
@@ -360,8 +363,13 @@ struct EpisodeCard: View {
             }
             .padding(.top, focused ? 26 : 14)
             .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
         }
         .frame(width: Self.width, alignment: .leading)
+    }
+
+    private var title: String {
+        [episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " ")
     }
 }
 
@@ -386,6 +394,7 @@ struct PersonCard: View {
             .buttonStyle(.borderless)
             .buttonBorderShape(.circle)
             .focused($focused)
+            .accessibilityLabel(cardLabel(person.name, person.role?.nonEmpty ?? roleName))
             VStack(spacing: 4) {
                 Text(person.name).font(.caption.weight(.semibold)).lineLimit(1)
                 Text(person.role?.nonEmpty ?? roleName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -393,6 +402,7 @@ struct PersonCard: View {
             .frame(width: 200)
             .offset(y: focused ? 10 : 0)
             .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
         }
     }
 

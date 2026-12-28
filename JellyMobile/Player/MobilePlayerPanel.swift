@@ -117,11 +117,7 @@ struct PlayerOptionsPanel: View {
                 PlayerTrackList(options: player.subtitleOptions, selected: player.subtitleIndex ?? -1) { player.selectSubtitle($0) }
             }
             PlayerPanelSection(title: String(localized: "Größe", comment: "Subtitle size")) {
-                Picker(String(localized: "Größe", comment: "Subtitle size"), selection: $subtitleSize) {
-                    ForEach(SubtitleSize.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                SubtitleSizeBar(selection: $subtitleSize)
             }
             PlayerPanelSection(title: String(localized: "Hintergrund", comment: "Subtitle background")) {
                 Picker(String(localized: "Hintergrund", comment: "Subtitle background"), selection: $subtitleBackground) {
@@ -387,5 +383,59 @@ struct PlayerBadges: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The four subtitle sizes, looking like the segmented pickers below it. A segmented picker makes all segments equally
+/// wide and cuts off "Bardzo małe" or "Стандартний"; here each one is as wide as its name.
+private struct SubtitleSizeBar: View {
+    @Binding var selection: SubtitleSize
+
+    var body: some View {
+        NaturalWidthRow {
+            ForEach(SubtitleSize.allCases) { size in
+                Button { selection = size } label: {
+                    Text(size.title)
+                        .font(.system(size: 13, weight: size == selection ? .semibold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 7)
+                        .frame(minHeight: 28)
+                        .frame(maxWidth: .infinity)
+                        .background(Capsule().fill(.white.opacity(size == selection ? 0.3 : 0)))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(size == selection ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Capsule().fill(.white.opacity(0.1)))
+        .animation(.easeOut(duration: 0.15), value: selection)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Größe", comment: "Subtitle size"))
+    }
+}
+
+/// Fills the row: every view gets its natural width plus an equal share of what is left, or less in proportion when
+/// the names need more than there is.
+private struct NaturalWidthRow: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let natural = sizes.map(\.width).reduce(0, +)
+        return CGSize(width: proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? natural, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let natural = widths.reduce(0, +)
+        guard natural > 0 else { return }
+        let left = bounds.width - natural
+        var x = bounds.minX
+        for (view, width) in zip(subviews, widths) {
+            let given = left >= 0 ? width + left / CGFloat(subviews.count) : width * bounds.width / natural
+            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: given, height: bounds.height))
+            x += given
+        }
     }
 }

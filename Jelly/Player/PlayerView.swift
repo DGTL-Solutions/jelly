@@ -456,6 +456,8 @@ struct PlaybackScreen: View {
                     }
                 }
                 .focusSection()
+                // Going up from the content leads back to the tab it belongs to, not to the one that happens to be above.
+                .defaultFocus($focus, .tab(panelTab), priority: .userInitiated)
                 .onChange(of: focus) { _, value in
                     // Tabs switch on focus, like Apple's info panel.
                     if case .tab(let tab) = value { panelTab = tab }
@@ -487,7 +489,7 @@ struct PlaybackScreen: View {
         HStack(alignment: .top, spacing: 60) {
             TrackColumn(title: String(localized: "Spur", comment: "Column header: subtitle/audio tracks"),
                         options: player.subtitleOptions, selected: player.subtitleIndex ?? -1,
-                        focus: $focus, focusValue: Focus.subtitle) { player.selectSubtitle($0) }
+                        focus: $focus, focusValue: Focus.subtitle, width: 560) { player.selectSubtitle($0) }
             VStack(alignment: .leading, spacing: 26) {
                 choice(String(localized: "Größe", comment: "Subtitle size"), SubtitleSize.allCases, $subtitleSize) { $0.title }
                 choice(String(localized: "Hintergrund", comment: "Subtitle background"), SubtitleBackground.allCases,
@@ -609,7 +611,7 @@ struct PlaybackScreen: View {
             Text(title.uppercased()).font(.caption.weight(.bold)).tracking(2).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 ForEach(values) { value in
-                    Button(label(value)) { binding.wrappedValue = value }
+                    Button { binding.wrappedValue = value } label: { Text(label(value)).lineLimit(1).minimumScaleFactor(0.8) }
                         .buttonStyle(PillButtonStyle(selected: binding.wrappedValue == value))
                 }
             }
@@ -696,6 +698,8 @@ struct TrackColumn: View {
     let selected: Int
     let focus: FocusState<PlaybackScreen.Focus?>.Binding
     let focusValue: (Int) -> PlaybackScreen.Focus
+    /// The subtitles tab has a narrower column, so four sizes fit next to it in every language.
+    var width: CGFloat = 640
     let choose: (Int) -> Void
 
     var body: some View {
@@ -725,7 +729,7 @@ struct TrackColumn: View {
             .frame(maxHeight: 420)
             .padding(.horizontal, -10)
         }
-        .frame(width: 640)
+        .frame(width: width)
         .focusSection()
     }
 }

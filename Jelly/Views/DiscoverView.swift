@@ -398,6 +398,7 @@ struct SeerrCard: View {
             }
             .buttonStyle(.card)
             .focused($focused)
+            .accessibilityLabel(cardLabel(title.displayTitle, title.year, kind, download?.cardText ?? title.status.label))
             .contextMenu {
                 if let onWish, title.status == .none {
                     Button(action: onWish) { Label("Wünschen", systemImage: "plus") }
@@ -412,7 +413,6 @@ struct SeerrCard: View {
                     } else if title.status == .processing {
                         Text("Wartet auf Download").foregroundStyle(.secondary)
                     } else {
-                        let kind = title.isSeries ? String(localized: "Serie", comment: "TV series") : String(localized: "Film", comment: "Movie")
                         Text([title.year, kind].compactMap { $0 }.joined(separator: " · "))
                             .foregroundStyle(.secondary)
                     }
@@ -422,8 +422,13 @@ struct SeerrCard: View {
             .padding(.top, focused ? 26 : 14)
             .opacity(focused ? 1 : 0.85)
             .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
         }
         .frame(width: width, alignment: .leading)
+    }
+
+    private var kind: String {
+        title.isSeries ? String(localized: "Serie", comment: "TV series") : String(localized: "Film", comment: "Movie")
     }
 }
 
@@ -445,6 +450,7 @@ struct WishAllCard: View {
             }
             .buttonStyle(.card)
             .focused($focused)
+            .accessibilityLabel(cardLabel(String(localized: "Alle wünschen"), String(localized: "\(count) Filme")))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Alle wünschen").font(.caption.weight(.semibold)).lineLimit(1)
                 Text("\(count) Filme").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -452,6 +458,7 @@ struct WishAllCard: View {
             .padding(.top, focused ? 26 : 14)
             .opacity(focused ? 1 : 0.85)
             .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
         }
         .frame(width: width, alignment: .leading)
     }

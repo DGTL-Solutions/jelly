@@ -122,9 +122,14 @@ struct LibraryFilterMenu: View {
                 Button(role: .destructive) { filters = LibraryFilters() } label: { Label("Zurücksetzen", systemImage: "xmark.circle") }
             }
         } label: {
-            Label(filters.isEmpty ? String(localized: "Filter") : String(localized: "Filter (\(filters.count))"),
-                  systemImage: filters.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+            Label(title, systemImage: filters.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
         }
+        // tvOS doesn't name a menu after its label.
+        .accessibilityLabel(title)
+    }
+
+    private var title: String {
+        filters.isEmpty ? String(localized: "Filter") : String(localized: "Filter (\(filters.count))")
     }
 }
 

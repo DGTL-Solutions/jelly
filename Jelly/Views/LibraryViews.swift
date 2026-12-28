@@ -83,6 +83,8 @@ struct LibraryGridView: View {
                         Menu {
                             Picker("Sortieren", selection: $sort) { ForEach(LibrarySort.allCases) { Text($0.title).tag($0) } }
                         } label: { Label(sort.title, systemImage: "arrow.up.arrow.down") }
+                            // tvOS doesn't name a menu after its label.
+                            .accessibilityLabel(cardLabel(String(localized: "Sortieren"), sort.title))
                         LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil,
                                           allServers: canCombine ? $allServers : nil)
                     }

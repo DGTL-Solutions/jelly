@@ -92,6 +92,7 @@ struct MediaCard: View {
             }
             .buttonStyle(.card)
             .focused($focused)
+            .accessibilityLabel(cardLabel(title, subtitle, watched: item.isWatched))
             .contextMenu { ItemActions(item: item, includesDetails: action != nil) }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -101,6 +102,7 @@ struct MediaCard: View {
             .padding(.top, focused ? 26 : 14)
             .opacity(focused ? 1 : 0.85)
             .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
         }
         .frame(width: width, alignment: .leading)
     }
@@ -116,6 +118,13 @@ struct MediaCard: View {
         if item.isFolder { return nil }
         return item.subtitleLine.nonEmpty
     }
+}
+
+/// What VoiceOver reads on a card. The caption stands below the button, so without this the button would only have the
+/// placeholder symbol behind the artwork to name itself after ("Film").
+func cardLabel(_ parts: String?..., watched: Bool = false) -> String {
+    (parts.compactMap { $0?.nonEmpty } + (watched ? [String(localized: "Gesehen", comment: "VoiceOver: this title has been watched")] : []))
+        .joined(separator: ", ")
 }
 
 /// Long-press menu shared by cards.
@@ -212,6 +221,7 @@ struct TitleLogo: View {
                 Image(uiImage: logo).resizable().scaledToFit()
                     .frame(maxWidth: maxWidth, maxHeight: maxHeight, alignment: .bottomLeading)
                     .shadow(color: .black.opacity(0.5), radius: 20)
+                    .accessibilityLabel(item.isEpisode ? item.seriesName ?? item.name : item.name)
             } else {
                 Text(item.isEpisode ? item.seriesName ?? item.name : item.name)
                     .font(font).lineLimit(2).minimumScaleFactor(0.6)
