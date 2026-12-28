@@ -114,9 +114,6 @@ struct SettingsScreen: View {
             .sheet(isPresented: $connectingSeerr) { SeerrConnectSheet().macSheet() }
             .sheet(isPresented: $settingUpKids) { KidsSetupView { settingUpKids = false }.macSheet(height: 560) }
             .manageSubscriptionsSheet(isPresented: $managingSubscription)
-            .confirmationDialog(signOutTitle, isPresented: $confirmingSignOut, titleVisibility: .hidden) {
-                Button(signOutTitle, role: .destructive) { Task { await model.signOut() } }
-            }
         }
     }
 
@@ -286,6 +283,10 @@ struct SettingsScreen: View {
             }
             Button(role: .destructive) { confirmingSignOut = true } label: {
                 Label(signOutTitle, systemImage: "rectangle.portrait.and.arrow.right").foregroundStyle(.red)
+            }
+            // On the button itself: from the page below, iOS doesn't show it.
+            .confirmationDialog(signOutTitle, isPresented: $confirmingSignOut, titleVisibility: .hidden) {
+                Button(signOutTitle, role: .destructive) { Task { await model.signOut() } }
             }
         } header: {
             Text(current.map { String(localized: "Profile auf \($0.name)") } ?? String(localized: "Profile auf diesem Server"))
