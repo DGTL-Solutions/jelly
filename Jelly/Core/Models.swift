@@ -71,6 +71,8 @@ struct UserDto: Decodable, Identifiable, Hashable {
         var maxActiveSessions: Int?
         var enableContentDownloading: Bool?
         var syncPlayAccess: String?
+        /// Searching and adding subtitles, since Jellyfin 10.9; before that only admins could.
+        var enableSubtitleManagement: Bool?
     }
 
     struct Configuration: Decodable, Hashable {
@@ -352,6 +354,31 @@ struct MediaSource: Decodable, Hashable, Identifiable {
     var video: MediaStream? { streams.first { $0.type == "Video" } }
     var audioStreams: [MediaStream] { streams.filter { $0.type == "Audio" } }
     var subtitleStreams: [MediaStream] { streams.filter { $0.type == "Subtitle" } }
+
+    /// Where a track sits in the file itself. Jellyfin lists separate files first and numbers everything after them, so
+    /// with two subtitle files next to a film its first track has the number 2. Nil for a separate file.
+    func fileIndex(of stream: MediaStream) -> Int? {
+        guard stream.isExternal != true else { return nil }
+        return stream.index - streams.filter { $0.isExternal == true && $0.index < stream.index }.count
+    }
+
+    /// The number a track of `earlier` has now that files were added.
+    func index(of index: Int?, in earlier: MediaSource) -> Int? {
+        guard let stream = earlier.streams.first(where: { $0.index == index }) else { return nil }
+        return streams.first {
+            $0.type == stream.type && $0.path == stream.path && fileIndex(of: $0) == earlier.fileIndex(of: stream)
+        }?.index
+    }
+
+    /// The separate subtitle file that `earlier` didn't have yet.
+    func addedSubtitle(since earlier: MediaSource) -> MediaStream? {
+        let known = Set(earlier.subtitleStreams.compactMap { $0.isExternal == true ? $0.path : nil })
+        let files = subtitleStreams.filter { $0.isExternal == true }
+        if let new = files.first(where: { $0.path != nil && !known.contains($0.path!) }) { return new }
+        // A server that keeps its paths to itself: one more file than before, and the last one is taken for it.
+        return known.isEmpty && files.allSatisfy { $0.path == nil }
+            && files.count > earlier.subtitleStreams.filter { $0.isExternal == true }.count ? files.last : nil
+    }
 }
 
 /// Files embedded in the container, e.g. the fonts an ASS subtitle track was authored with.
@@ -379,6 +406,8 @@ struct MediaStream: Decodable, Hashable, Identifiable {
     var isDefault: Bool?
     var isForced: Bool?
     var isExternal: Bool?
+    /// Of a separate file, on the server.
+    var path: String?
     var isInterlaced: Bool?
     var isTextSubtitleStream: Bool?
     var width: Int?

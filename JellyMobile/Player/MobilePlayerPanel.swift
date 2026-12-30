@@ -11,6 +11,8 @@ struct PlayerOptionsPanel: View {
     @AppStorage("subtitleBackground") private var subtitleBackground = SubtitleBackground.shadow
     @AppStorage("subtitleColor") private var subtitleColor = SubtitleColor.white
     @ObservedObject private var sleep = SleepTimer.shared
+    @StateObject private var subtitleSearch = SubtitleSearch()
+    @State private var findsSubtitles = false
 
     private var tabs: [MobilePanelTab] {
         MobilePanelTab.allCases.filter { ($0 != .chapters || !player.chapters.isEmpty) && ($0 != .quality || player.offline == nil) }
@@ -40,6 +42,8 @@ struct PlayerOptionsPanel: View {
         }
         .allowsHitTesting(ui.panelOpen)
         .sensoryFeedback(.selection, trigger: ui.panelTab)
+        .onChange(of: ui.panelOpen) { closeSubtitleSearch() }
+        .onChange(of: ui.panelTab) { closeSubtitleSearch() }
     }
 
     private var panel: some View {
@@ -62,7 +66,7 @@ struct PlayerOptionsPanel: View {
             ScrollView {
                 Group {
                     switch ui.panelTab {
-                    case .subtitles: subtitlesTab
+                    case .subtitles: if findsSubtitles { subtitleSearchTab } else { subtitlesTab }
                     case .audio: audioTab
                     case .quality: qualityTab
                     case .chapters: chaptersTab
@@ -115,6 +119,20 @@ struct PlayerOptionsPanel: View {
         VStack(alignment: .leading, spacing: 22) {
             PlayerPanelSection(title: trackHeader) {
                 PlayerTrackList(options: player.subtitleOptions, selected: player.subtitleIndex ?? -1) { player.selectSubtitle($0) }
+                if SubtitleSearch.isOffered(for: player, model: model) {
+                    Button {
+                        subtitleSearch.open(player, preferred: model.user?.configuration?.subtitleLanguagePreference)
+                        withAnimation(.easeOut(duration: 0.2)) { findsSubtitles = true }
+                    } label: {
+                        Label("Untertitel suchen", systemImage: "magnifyingglass")
+                            .font(.body)
+                            .padding(.horizontal, 12).padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PlayerRowStyle())
+                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
             }
             PlayerPanelSection(title: String(localized: "Größe", comment: "Subtitle size")) {
                 SubtitleSizeBar(selection: $subtitleSize)
@@ -134,6 +152,44 @@ struct PlayerOptionsPanel: View {
                 .labelsHidden()
             }
         }
+    }
+
+    /// What the server's providers have in the chosen language.
+    private var subtitleSearchTab: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Button { closeSubtitleSearch() } label: { Label("Zurück", systemImage: "chevron.left").contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                Picker(String(localized: "Sprache", comment: "Column header: language to search subtitles in"),
+                       selection: Binding(get: { subtitleSearch.language }, set: { subtitleSearch.choose($0, player: player) })) {
+                    ForEach(subtitleSearch.languages) { Text($0.name).tag($0.code) }
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
+                .disabled(subtitleSearch.isLoading)
+            }
+            if let hint = subtitleSearch.hint {
+                HStack(spacing: 10) {
+                    if subtitleSearch.state == .searching || subtitleSearch.isLoading { ProgressView() }
+                    Text(hint).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if !subtitleSearch.results.isEmpty {
+                PlayerTrackList(options: subtitleSearch.results.indices.map { index in
+                    TrackOption(id: index, title: subtitleSearch.results[index].title, detail: subtitleSearch.results[index].detail)
+                }, selected: -1) { index in
+                    subtitleSearch.add(subtitleSearch.results[index], player: player) { ui.closePanel() }
+                }
+                .disabled(subtitleSearch.isLoading)
+            }
+        }
+    }
+
+    private func closeSubtitleSearch() {
+        subtitleSearch.close()
+        findsSubtitles = false
     }
 
     private var audioTab: some View {

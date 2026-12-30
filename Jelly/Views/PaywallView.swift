@@ -236,6 +236,8 @@ struct RateAppView: View {
                 }
             }
             .frame(maxWidth: 880, alignment: .leading)
+            // Without its button the page has nothing else to focus: the focus went to the tab bar, where Back leaves the app.
+            .focusable(onClose == nil)
             VStack(spacing: 28) {
                 QRCode(text: AppInfo.reviewURL).frame(width: 360, height: 360)
                     .shadow(color: Self.glow.opacity(0.35), radius: 60)

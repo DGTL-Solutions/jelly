@@ -51,6 +51,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var homeAddress: URL?
     /// The active profile's Jellyseerr sign-in, for "Erkunden".
     @Published private(set) var seerr: SeerrAccount?
+    /// What the Jellyseerr account may do; `nil` until Jellyseerr was asked.
+    @Published private(set) var seerrPermissions: SeerrPermissions?
+    private var seerrRenewal: Task<Void, Never>?
+    private var seerrRenewedAt: Date?
+    /// The title whose page should open with the options for wishing (from a card's menu).
+    @Published var choosingOptionsFor: SeerrClient.Title.ID?
     /// The App Store version's trial and purchase (always unlocked in builds from source).
     let purchases = Purchases()
     /// The offer: trial, full version, restore.
@@ -363,6 +369,8 @@ final class AppModel: ObservableObject {
     // MARK: Jellyseerr
 
     private func loadSeerr() {
+        seerrPermissions = nil
+        seerrRenewedAt = nil
         seerr = session.flatMap { SecureStore.data(for: "seerr:\($0.key)") }.flatMap { try? JSONDecoder().decode(SeerrAccount.self, from: $0) }
     }
 
@@ -371,8 +379,21 @@ final class AppModel: ObservableObject {
         session.flatMap { UserDefaults.standard.url(forKey: "seerrServer:\($0.key)") }
     }
 
+    /// Asks Jellyseerr once per connection what the account may do.
+    func loadSeerrPermissions() async {
+        guard seerrPermissions == nil, let account = seerr else { return }
+        do {
+            let user = try await account.client.me()
+            guard seerr == account else { return }
+            seerrPermissions = SeerrPermissions(rawValue: user.permissions ?? 0)
+        } catch SeerrError.signedOut {
+            await seerrExpired(account)
+        } catch {}
+    }
+
     func connectSeerr(_ account: SeerrAccount) {
         guard let session else { return }
+        seerrPermissions = nil
         SecureStore.setData(try? JSONEncoder().encode(account), for: "seerr:\(session.key)")
         UserDefaults.standard.set(account.server, forKey: "seerrServer:\(session.key)")
         withAnimation { seerr = account }
@@ -410,17 +431,72 @@ final class AppModel: ObservableObject {
                 await SeerrClient(server: server, cookie: cookie).signOut()
                 return
             }
-            connectSeerr(SeerrAccount(server: server, cookie: cookie, userID: seerrUser.id, name: seerrUser.name))
+            connectSeerr(SeerrAccount(server: server, cookie: cookie, user: seerrUser))
             Diagnostics.log("jellyseerr auto-connected \(server.host() ?? "") as \(seerrUser.name)")
         } catch {
             Diagnostics.log("jellyseerr auto: \(error)")
         }
     }
 
+    /// Jellyseerr ends every session after 30 days. The profile then signs in again by itself where it can; otherwise
+    /// "Erkunden" asks for it. Several pages may notice at once: they all wait for the same attempt.
+    func seerrExpired(_ account: SeerrAccount) async {
+        while let seerrRenewal { await seerrRenewal.value }
+        guard seerr == account else { return }
+        let renewal = Task {
+            await renewSeerr(account)
+            seerrRenewal = nil
+        }
+        seerrRenewal = renewal
+        await renewal.value
+    }
+
+    /// One question to the connected Jellyseerr. If its session has ended, it is asked again after signing in anew.
+    func askSeerr<Answer>(_ question: (SeerrClient) async throws -> Answer) async throws -> Answer {
+        guard let account = seerr else { throw SeerrError.signedOut }
+        do {
+            return try await question(account.client)
+        } catch SeerrError.signedOut {
+            await seerrExpired(account)
+            guard let renewed = seerr else { throw SeerrError.signedOut }
+            return try await question(renewed.client)
+        }
+    }
+
+    private func renewSeerr(_ account: SeerrAccount) async {
+        guard let session, let client else { return }
+        Diagnostics.log("jellyseerr session expired")
+        // A session that ends right after it was renewed would go round in circles.
+        if account.belongs(toJellyfinUser: session.name), seerrRenewedAt.map({ Date.now.timeIntervalSince($0) > 300 }) ?? true {
+            do {
+                // Like the automatic sign-in: Jellyseerr's Jellyfin session would use up one of a limited account's places.
+                let limit = try await client.currentUser().policy?.maxActiveSessions ?? 0
+                guard limit <= 0 else { throw SeerrError.signedOut }
+                let (user, cookie) = try await account.client.signedOut.signIn { try await client.quickConnectAuthorize(code: $0) }
+                let renewed = SeerrAccount(server: account.server, cookie: cookie, user: user)
+                guard user.id == account.userID, self.session?.key == session.key, seerr == account else {
+                    await renewed.client.signOut()
+                    throw SeerrError.signedOut
+                }
+                seerrRenewedAt = .now
+                connectSeerr(renewed)
+                seerrPermissions = user.permissions.map(SeerrPermissions.init(rawValue:))
+                contentChanged()
+                Diagnostics.log("jellyseerr session renewed")
+                return
+            } catch {
+                Diagnostics.log("jellyseerr renewal: \(error)")
+            }
+        }
+        // The viewer may have switched to another profile or signed in again meanwhile.
+        if self.session?.key == session.key, seerr == account { await disconnectSeerr(expired: true) }
+    }
+
     /// Signs out of Jellyseerr; `expired` when Jellyseerr already ended the session itself.
     func disconnectSeerr(expired: Bool = false) async {
         guard let session, let account = seerr else { return }
         SecureStore.setData(nil, for: "seerr:\(session.key)")
+        seerrPermissions = nil
         withAnimation { seerr = nil }
         if !expired { await account.client.signOut() }
     }

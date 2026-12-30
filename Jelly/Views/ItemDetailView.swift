@@ -204,8 +204,9 @@ struct ItemDetailView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 18) {
                     ForEach(seasons) { season in
-                        Button { selectedSeason = season.id } label: { Text(season.name) }
+                        Button { selectedSeason = season.id } label: { SeasonLabel(season: season) }
                             .buttonStyle(PillButtonStyle(selected: season.id == selectedSeason))
+                            .contextMenu { SeasonActions(season: season) }
                     }
                 }
                 .padding(.horizontal, Theme.edge)

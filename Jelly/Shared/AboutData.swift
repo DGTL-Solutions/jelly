@@ -86,7 +86,7 @@ struct OpenSourceComponent: Identifiable {
 /// Apple TV keeps its wording; iPhone and iPad say "Gerät" where the TV says "Apple TV".
 enum AboutTexts {
     /// What Jelly sends where. The App Store privacy policy says the same.
-    static var privacyNotice: String { [privacyIntro, IMDbRatings.isAvailable ? privacyIMDb : nil, privacyRest].compactMap { $0 }.joined(separator: "\n\n") }
+    static var privacyNotice: String { [privacyIntro, IMDbRatings.isAvailable ? privacyIMDb : nil, privacyServers, privacyRest].compactMap { $0 }.joined(separator: "\n\n") }
 
     /// Data sources and trademarks, shown below the open-source licences.
     static var dataNotices: String { [IMDbRatings.isAvailable ? imdbNotice : serverRatingsNotice, otherNotices].joined(separator: "\n\n") }
@@ -140,6 +140,10 @@ enum AboutTexts {
     private static let privacyIMDb = String(localized: """
     Für IMDb-Bewertungen lädt Jelly einmal pro Woche IMDbs öffentlichen Bewertungs-Datensatz direkt von IMDb und schickt dabei keine Angaben über dich mit. Abschaltbar unter Einstellungen › Bewertungen.
     """, comment: "Privacy notice, part 2 of 3 (only with IMDb ratings)")
+
+    private static let privacyServers = String(localized: """
+    Verwaltest du deine Server mit Jelly: Indexer und Updates holt Jelly direkt bei deinem Radarr und Sonarr. Adresse und Schlüssel dafür kommen von deinem Jellyseerr und werden nicht gespeichert. Läuft deine Anmeldung bei Jellyseerr ab, erneuert Jelly sie über deine Anmeldung bei Jellyfin. Untertitel sucht dein Jellyfin-Server bei dem Anbieter, der dort eingerichtet ist.
+    """, comment: "Privacy notice, for people who manage their own servers")
 
     private static let serverRatingsNotice = String(localized: """
     Bewertungen: Publikums- und Kritikerwerte stammen aus den Metadaten deines Jellyfin-Servers.

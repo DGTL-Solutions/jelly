@@ -3,6 +3,7 @@ import SwiftUI
 enum DiscoverRoute: Hashable {
     case connect
     case search
+    case settings
     case title(SeerrClient.Title)
 }
 
@@ -26,6 +27,7 @@ struct DiscoverView: View {
                 switch route {
                 case .connect: SeerrConnectView()
                 case .search: SeerrSearchView(path: $path)
+                case .settings: SeerrSettingsPage()
                 case .title(let title): SeerrDetailView(title: title)
                 }
             }
@@ -194,7 +196,7 @@ struct SeerrConnectView: View {
                 guard let server = await resolve() else { throw SeerrError.unreachable }
                 let (user, cookie) = try await SeerrClient(server: server).signIn(username: username, password: password, local: local)
                 Diagnostics.log("jellyseerr connected \(server.host() ?? "") as \(user.name)")
-                model.connectSeerr(SeerrAccount(server: server, cookie: cookie, userID: user.id, name: user.name))
+                model.connectSeerr(SeerrAccount(server: server, cookie: cookie, user: user))
                 dismiss()
             } catch {
                 password = ""
@@ -234,15 +236,21 @@ private struct DiscoverHome: View {
                         Text("Über Jellyseerr · \(account.name)").font(.callout).foregroundStyle(.secondary)
                     }
                     // The way in for anything not in the rows: first on the page, so the focus starts here.
-                    Button { path.append(.search) } label: {
-                        HStack(spacing: 22) {
-                            Image(systemName: "magnifyingglass").font(.title3.weight(.semibold))
-                            Text("Filme und Serien suchen und wünschen")
-                            Spacer(minLength: 0)
+                    HStack(spacing: 30) {
+                        Button { path.append(.search) } label: {
+                            HStack(spacing: 22) {
+                                Image(systemName: "magnifyingglass").font(.title3.weight(.semibold))
+                                Text("Filme und Serien suchen und wünschen")
+                                Spacer(minLength: 0)
+                            }
+                            .font(.callout)
+                            .padding(.horizontal, 12)
+                            .frame(width: 1000, height: 60, alignment: .leading)
                         }
-                        .font(.callout)
-                        .padding(.horizontal, 12)
-                        .frame(width: 1000, height: 60, alignment: .leading)
+                        Button { path.append(.settings) } label: {
+                            Image(systemName: "gearshape.fill").font(.title3.weight(.semibold)).frame(width: 60, height: 60)
+                        }
+                        .accessibilityLabel(Text("Einstellungen"))
                     }
                 }
                 .padding(.horizontal, Theme.edge)
@@ -257,18 +265,18 @@ private struct DiscoverHome: View {
                 }
                 if !loading.isEmpty {
                     Shelf(title: String(localized: "Wird geladen", comment: "Jellyseerr: requested title is being downloaded"), items: loading) { title in
-                        SeerrCard(title: title) { path.append(.title(title)) }
+                        SeerrCard(title: title, onWish: { wish(title) }) { path.append(.title(title)) }
                     }
                 }
                 if !wishes.isEmpty {
                     Shelf(title: String(localized: "Deine Wünsche"), items: wishes) { title in
-                        SeerrCard(title: title) { path.append(.title(title)) }
+                        SeerrCard(title: title, onWish: { wish(title) }) { path.append(.title(title)) }
                     }
                 }
                 ForEach(SeerrClient.Shelf.allCases) { shelf in
                     if let items = shelves[shelf], !items.isEmpty {
                         Shelf(title: shelf.title, items: items) { title in
-                            SeerrCard(title: title) { path.append(.title(title)) }
+                            SeerrCard(title: title, onWish: { wish(title) }) { path.append(.title(title)) }
                         }
                     }
                 }
@@ -279,6 +287,14 @@ private struct DiscoverHome: View {
         .task(id: model.refreshID) {
             await load()
             await follow()
+        }
+        .task(id: account.server) { await model.loadSeerrPermissions() }
+    }
+
+    /// "Wünschen" from a card's menu; if Jellyseerr refuses, the title's page says why.
+    private func wish(_ title: SeerrClient.Title) {
+        Task {
+            if await SeerrSuggestions.wish(title, model: model) == nil { path.append(.title(title)) } else { model.contentChanged() }
         }
     }
 
@@ -307,8 +323,7 @@ private struct DiscoverHome: View {
                 error = nil
             }
         } catch SeerrError.signedOut {
-            Diagnostics.log("jellyseerr session expired")
-            await model.disconnectSeerr(expired: true)
+            await model.seerrExpired(account)
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
@@ -378,6 +393,7 @@ struct SeerrCard: View {
     /// Wishes for the title without opening its page, from the card's menu.
     var onWish: (() -> Void)?
     let action: () -> Void
+    @EnvironmentObject private var model: AppModel
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -402,6 +418,9 @@ struct SeerrCard: View {
             .contextMenu {
                 if let onWish, title.status == .none {
                     Button(action: onWish) { Label("Wünschen", systemImage: "plus") }
+                    if model.seerrPermissions?.canChooseOptions == true {
+                        Button { model.choosingOptionsFor = title.id; action() } label: { Label("Wünschen mit Optionen …", systemImage: "slider.horizontal.3") }
+                    }
                 }
             }
 
@@ -537,6 +556,10 @@ struct SeerrDetailView: View {
     @State private var busy = false
     @State private var message: String?
     @State private var choosingSeasons = false
+    @StateObject private var choices = WishChoices()
+    @State private var choosingOptions = false
+    /// Whether the options were confirmed, not left.
+    @State private var optionsChosen = false
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -559,6 +582,9 @@ struct SeerrDetailView: View {
                         Text(overview).font(.callout).lineLimit(download == nil ? 5 : 3).frame(maxWidth: 1100, alignment: .leading)
                     }
                     actions.padding(.top, 14)
+                    if status == .none, choices.isAvailable, message == nil {
+                        Text("Für Qualität und Ordner „Wünschen“ gedrückt halten.").font(.caption).foregroundStyle(.secondary)
+                    }
                     if let download { SeerrDownloadPanel(progress: download, isSeries: title.isSeries).padding(.top, 8) }
                     if let message { Text(message).font(.callout).foregroundStyle(.secondary).frame(maxWidth: 1100, alignment: .leading) }
                 }
@@ -568,7 +594,13 @@ struct SeerrDetailView: View {
         }
         .task {
             status = title.status
+            async let loadedChoices: Void = choices.load(title, model: model)
             await reload()
+            await loadedChoices
+            if model.choosingOptionsFor == title.id {
+                model.choosingOptionsFor = nil
+                if choices.isAvailable { choosingOptions = true }
+            }
         }
         .task(id: isLoading) {
             // Follow the download while the page is open, as often as Jellyseerr learns something new.
@@ -578,9 +610,16 @@ struct SeerrDetailView: View {
                 await reload()
             }
         }
-        .fullScreenCover(isPresented: $choosingSeasons) {
+        .fullScreenCover(isPresented: $choosingOptions, onDismiss: {
+            guard optionsChosen else { choices.reset(); return }
+            optionsChosen = false
+            wish()
+        }) {
+            WishOptionsPage(title: title, choices: choices) { optionsChosen = true; choosingOptions = false }
+        }
+        .fullScreenCover(isPresented: $choosingSeasons, onDismiss: { if !busy { choices.reset() } }) {
             if let details {
-                SeerrSeasonsView(details: details) { seasons in
+                SeerrSeasonsView(details: details, in4K: choices.options.is4K) { seasons in
                     choosingSeasons = false
                     if let seasons { Task { await request(seasons: seasons) } }
                 }
@@ -592,7 +631,7 @@ struct SeerrDetailView: View {
     private var isLoading: Bool { status == .processing || download != nil }
 
     private func reload() async {
-        guard let account = model.seerr, let loaded = try? await account.client.details(title) else { return }
+        guard let loaded = try? await model.askSeerr({ try await $0.details(title) }) else { return }
         withAnimation(.easeOut(duration: 0.3)) {
             details = loaded
             status = SeerrStatus(loaded.mediaInfo?.status)
@@ -620,34 +659,62 @@ struct SeerrDetailView: View {
                 Button { Task { await openInLibrary() } } label: { Label("Ansehen", systemImage: "play.fill") }
             }
             if status == .none || (status == .partial && title.isSeries) {
-                Button {
-                    if title.isSeries { choosingSeasons = details != nil } else { Task { await request(seasons: nil) } }
-                } label: {
+                Button { choices.reset(); wish() } label: {
                     Label(busy ? "Wird gewünscht …" : status == .partial ? "Fehlende Staffeln wünschen" : "Wünschen",
                           systemImage: "plus")
                 }
                 .disabled(busy || (title.isSeries && details == nil))
+                .contextMenu { if choices.isAvailable { wishMenu } }
             }
             if let label = status.label, status != .available, status != .partial || !title.isSeries {
                 // A button without action, so the focus stays on the page once the wish is sent.
                 Button {} label: { Label(label, systemImage: status.symbol) }
             }
+            // Behind the state, which keeps the focus.
+            if !(status == .partial && title.isSeries), can4KOnTop {
+                Button { Task { await choices.set4K(true); choosingOptions = true } } label: { Label("In 4K wünschen", systemImage: "plus") }
+                    .disabled(busy)
+            }
         }
     }
 
+    /// The title is there or on its way, but not in 4K, and this account may wish for that too.
+    private var can4KOnTop: Bool {
+        status != .none && choices.can4K && SeerrStatus((details?.mediaInfo ?? title.mediaInfo)?.status4k) == .none
+    }
+
+    /// Held on "Wünschen": the quality profiles right away, everything else on a page of its own.
+    @ViewBuilder private var wishMenu: some View {
+        ForEach(choices.profiles.prefix(8)) { profile in
+            Button {
+                choices.pick(profile)
+                wish()
+            } label: { Text("Wünschen in \(profile.name)", comment: "Wish for a title with this quality profile, e.g. Wünschen in Ultra-HD") }
+        }
+        Button { choosingOptions = true } label: { Label("Alle Optionen …", systemImage: "slider.horizontal.3") }
+    }
+
+    private func wish() {
+        if title.isSeries { choosingSeasons = details != nil } else { Task { await request(seasons: nil) } }
+    }
+
     private func request(seasons: [Int]?) async {
-        guard let account = model.seerr, !busy else { return }
+        guard model.seerr != nil, !busy else { return }
         busy = true
         defer { busy = false }
         do {
-            let result = try await account.client.request(title, seasons: seasons)
-            status = result == 2 ? .processing : .pending
+            let options = choices.request
+            let result = try await model.askSeerr { try await $0.request(title, seasons: seasons, options: options) }
+            choices.reset()
+            // A wish for 4K leaves the state of the normal quality as it is.
+            if options.is4K { await reload() } else { status = result == 2 ? .processing : .pending }
             message = result == 2
                 ? String(localized: "Freigegeben – sobald der Titel geladen ist, steht er in deiner Bibliothek.")
                 : String(localized: "Gewünscht – ein Admin muss den Wunsch noch freigeben. Danach erscheint er automatisch in deiner Bibliothek.")
             Diagnostics.log("jellyseerr request \(title.id) status=\(result)")
             model.contentChanged()
         } catch {
+            choices.reset()
             message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -717,6 +784,7 @@ private struct SeerrDownloadPanel: View {
 /// Which seasons to wish for; seasons already there or wished for are marked and not selectable.
 private struct SeerrSeasonsView: View {
     let details: SeerrClient.Details
+    var in4K = false
     /// The chosen seasons, or `nil` when the viewer backs out.
     let onRequest: ([Int]?) -> Void
     @State private var selected: Set<Int> = []
@@ -725,7 +793,7 @@ private struct SeerrSeasonsView: View {
     private var seasons: [SeerrClient.Details.Season] { (details.seasons ?? []).filter { $0.seasonNumber > 0 } }
 
     private func status(_ season: Int) -> SeerrStatus {
-        SeerrStatus(details.mediaInfo?.seasons?.first { $0.seasonNumber == season }?.status)
+        details.mediaInfo?.status(ofSeason: season, in4K: in4K) ?? SeerrStatus.none
     }
 
     var body: some View {
@@ -806,13 +874,13 @@ private struct SeerrSearchView: View {
         .searchable(text: $query, prompt: "Filme und Serien")
         .task(id: query) {
             let term = query.trimmingCharacters(in: .whitespaces)
-            guard term.count >= 2, let account = model.seerr else { results = []; return }
+            guard term.count >= 2, model.seerr != nil else { results = []; return }
             searching = true
             defer { searching = false }
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
             do {
-                results = try await account.client.search(term)
+                results = try await model.askSeerr { try await $0.search(term) }
                 error = nil
             } catch is CancellationError {
             } catch {

@@ -24,6 +24,31 @@ struct CoreChecks {
         precondition(client.authorization.contains("Token=\"secret\""))
         precondition(!client.streamURL(itemID: "1", source: MediaSource(id: "s", container: "mkv"), playSessionID: nil).absoluteString.contains("secret"))
 
+        // Subtitle search: exact matches first, machine translations last; the file the server added is recognised by its path.
+        let found = try JSONDecoder.jellyfin.decode([RemoteSubtitle].self, from: Data(#"[{"Id":"a","MachineTranslated":true,"DownloadCount":900},{"Id":"b","DownloadCount":5},{"Id":"c","DownloadCount":50},{"Id":"d","IsHashMatch":true}]"#.utf8))
+        precondition(RemoteSubtitle.ranked(found).map(\.id) == ["d", "c", "b", "a"])
+        precondition(["de-DE", "ger", "deu", "de"].allSatisfy { SubtitleLanguage.code(for: $0) == "deu" })
+        precondition(SubtitleLanguage.code(for: "pt-BR") == "pob" && SubtitleLanguage.code(for: "pt-PT") == "por" && SubtitleLanguage.code(for: "no") == "nor")
+        precondition(SubtitleLanguage.all(preferred: "dut", device: ["de-DE", "nl-NL"]).prefix(2).map(\.code) == ["nld", "deu"])
+        let one = MediaStream(type: "Subtitle", index: 2, isExternal: true, path: "/film.en.srt")
+        let two = MediaStream(type: "Subtitle", index: 3, isExternal: true, path: "/film.de.srt")
+        var moved = one
+        moved.index = 4
+        let before = MediaSource(id: "s", mediaStreams: [MediaStream(type: "Subtitle", index: 1), one])
+        precondition(MediaSource(id: "s", mediaStreams: [MediaStream(type: "Subtitle", index: 1), two, moved]).addedSubtitle(since: before)?.index == 3)
+        precondition(before.addedSubtitle(since: before) == nil)
+        // Tracks in use are found again behind the new file.
+        let after = MediaSource(id: "s", mediaStreams: [two, moved, MediaStream(type: "Subtitle", index: 5)])
+        let inside = MediaSource(id: "s", mediaStreams: [one, MediaStream(type: "Subtitle", index: 3)])
+        precondition(after.index(of: 2, in: inside) == 4 && after.index(of: 3, in: inside) == nil && after.index(of: nil, in: inside) == nil)
+        precondition(MediaSource(id: "s", mediaStreams: [two, moved, MediaStream(type: "Subtitle", index: 6)]).index(of: 3, in: inside) == nil)
+        // Two subtitle files push the tracks in the film back by two.
+        let shifted = MediaSource(id: "s", mediaStreams: [
+            MediaStream(type: "Subtitle", index: 0, isExternal: true), MediaStream(type: "Subtitle", index: 1, isExternal: true),
+            MediaStream(type: "Video", index: 2), MediaStream(type: "Audio", index: 3), MediaStream(type: "Subtitle", index: 4)
+        ])
+        precondition(shifted.streams.map(shifted.fileIndex(of:)) == [nil, nil, 0, 1, 2])
+
         let item = try JSONDecoder.jellyfin.decode(BaseItem.self, from: Data(#"{"Id":"2","Name":"Film","Type":"Movie","RunTimeTicks":100,"UserData":{"PlaybackPositionTicks":150}}"#.utf8))
         precondition(item.isMovie && item.progress == 1)
 
@@ -119,6 +144,11 @@ struct CoreChecks {
         precondition(SeerrClient.belongs(URL(string: "https://requests.example.com")!,
                                          settings: .init(mediaServerType: 2, jellyfinExternalHost: "jellyfin.example.com"),
                                          to: [URL(string: "https://jellyfin.example.com")!]))
+        // An expired session is only renewed for the profile's own account; sign-ins saved before 2.5 carry no Jellyfin name.
+        let saved = try JSONDecoder().decode(SeerrAccount.self, from: Data(#"{"server":"http://192.168.1.10:5055","cookie":"c","userID":1,"name":"Mia"}"#.utf8))
+        precondition(saved.belongs(toJellyfinUser: "mia") && !saved.belongs(toJellyfinUser: "Tom"))
+        let nicknamed = SeerrAccount(server: saved.server, cookie: "c", user: try JSONDecoder().decode(SeerrClient.User.self, from: Data(#"{"id":1,"displayName":"Tom","jellyfinUsername":"Mia"}"#.utf8)))
+        precondition(nicknamed.belongs(toJellyfinUser: "Mia") && !nicknamed.belongs(toJellyfinUser: "Tom"))
         let wished = try JSONDecoder().decode(SeerrClient.Title.self, from: Data(#"{"id":603,"mediaType":"movie","title":"Matrix","releaseDate":"1999-03-31","posterPath":"/p.jpg","mediaInfo":{"status":5,"jellyfinMediaId":"abc"}}"#.utf8))
         precondition(wished.status == .available && wished.year == "1999" && wished.id == "movie-603")
         precondition(wished.download == nil && !(wished.mediaInfo?.isLoading ?? true))
@@ -179,6 +209,27 @@ struct CoreChecks {
         precondition(DownloadProgress([.init(size: 100, sizeLeft: 60, status: "warning")])?.phase == .stalled)
         precondition(DownloadProgress([.init(size: 100, sizeLeft: 60, status: "downloading", timeLeft: "1.02:00:00")])?.remaining == 93_600)
         precondition(DownloadProgress.seconds("00:12:34.5") == 754.5 && DownloadProgress.seconds("00:00:00") == nil && DownloadProgress([]) == nil)
+        // Options for a wish: nothing extra by default, `is4k` always along with a choice.
+        precondition(WishOptions().body.isEmpty)
+        precondition(WishOptions(profileID: 5).body["is4k"] as? Bool == false && WishOptions(profileID: 5).body["profileId"] as? Int == 5)
+        precondition(SeerrPermissions(rawValue: 2).canChooseOptions && SeerrPermissions(rawValue: 8192).canChooseOptions)
+        precondition(!SeerrPermissions(rawValue: 32).canChooseOptions && !SeerrPermissions(rawValue: 32).canRequest4K(series: false))
+        precondition(SeerrPermissions(rawValue: 4096).canRequest4K(series: true) && !SeerrPermissions(rawValue: 4096).canRequest4K(series: false))
+        // Saving a server's entry: without id and empty values, with everything Jelly doesn't know.
+        let entry = try JSONSerialization.jsonObject(with: Data(#"{"id":0,"name":"Radarr","hostname":"radarr","port":7878,"useSsl":false,"baseUrl":"/radarr","apiKey":"k","activeProfileId":4,"activeAnimeProfileId":null,"overrideRule":[3]}"#.utf8)) as! [String: Any]
+        var service = SeerrClient.ServiceSettings(entry, series: false)!
+        service.setProfile(.init(id: 5, name: "Ultra-HD"))
+        precondition(service.body["id"] == nil && service.body["activeAnimeProfileId"] == nil && service.body["overrideRule"] as? [Int] == [3])
+        precondition(service.body["activeProfileId"] as? Int == 5 && service.body["activeProfileName"] as? String == "Ultra-HD")
+        // The API key only goes to addresses at home or over https.
+        precondition(service.addresses(near: ["192.168.1.5", "seerr.example.com"]).map(\.absoluteString) == ["http://192.168.1.5:7878/radarr"])
+        let remote = SeerrClient.ServiceSettings(entry.merging(["hostname": "radarr.example.com", "useSsl": true, "port": 443, "baseUrl": ""]) { $1 }, series: false)!
+        precondition(remote.addresses(near: ["192.168.1.5"]).map(\.absoluteString) == ["https://radarr.example.com:443"])
+        precondition(Version.isOlder("12.4.0", than: "v12.10") && !Version.isOlder("12.4.0", than: "12.4") && !Version.isOlder("develop-1", than: "9"))
+        precondition(!Version.isOlder("", than: "1") && ServarrClient.Status(version: "1", isDocker: true).updatesItself == false)
+        let plugins = JellyfinClient.updates(plugins: [("AB-1", "1.0.0.0"), ("ab1", "2.0.0.0"), ("c", "1.0")],
+                                             packages: [("ab1", "Done", ["2.0.0.0", "1.0.0.0"]), ("C", "Open", ["1.9", "1.10"]), ("d", "Missing", ["1.0"])])
+        precondition(plugins.map(\.name) == ["Open"] && plugins.first?.newest == "1.10", "\(plugins)")
         let request = try JSONDecoder().decode(SeerrClient.Request.self, from: Data(#"{"id":7,"status":2,"media":{"tmdbId":603,"mediaType":"movie","status":3,"downloadStatus":[{"size":10,"sizeLeft":5,"status":"downloading"}]}}"#.utf8))
         precondition(request.media?.key == "movie-603" && request.media?.info.download?.percent == "50 %")
         // App Store version: yearly subscription with two free weeks; without an active subscription playback stops.

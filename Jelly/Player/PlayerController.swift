@@ -106,6 +106,9 @@ final class PlayerController: ObservableObject {
     private var externalTracks: [Int: Int] = [:]
     /// The ASS track libass draws; it keeps running across stream switches, the script doesn't depend on the stream.
     private var assTrack: Int?
+    private var subtitleDownload: Task<Int?, Error>?
+    /// A click after seeking plays on once the picture is there, unless something pauses meanwhile.
+    private var playsAfterSeek = false
     /// The plan before any adaptation to the connection, to return to "Original".
     private var originalPlan: PlaybackPlan?
     /// Buffering right after a jump the viewer asked for is expected, not a stall.
@@ -341,7 +344,8 @@ final class PlayerController: ObservableObject {
         options.forwardBufferSegments = 30
         // The engine picks the stream index Jellyfin names; a server stream carries only that one track.
         // A converted download carries only the one track it was saved with.
-        let audioStream = plan.engine == .direct && offline?.keepsStreamIndexes != false ? audioIndex.map(Int32.init) : nil
+        let audioStream = plan.engine == .direct && offline?.keepsStreamIndexes != false
+            ? source.audioStreams.first { $0.index == audioIndex }.flatMap(source.fileIndex(of:)).map(Int32.init) : nil
         _ = try await aether.load(url: url, startPosition: seconds > 1 ? seconds : nil, options: options, audioSourceStreamIndex: audioStream)
         if let previous { await client.stopEncoding(playSessionID: previous) }
         if let index = subtitleIndex { showSubtitle(index) }
@@ -589,6 +593,7 @@ final class PlayerController: ObservableObject {
 
     func togglePlayPause() {
         guard let aether else { return }
+        playsAfterSeek = false
         if isPlaying {
             if coordinator?.viewerWantsPause(self) == true { return }
             aether.pause()
@@ -599,13 +604,17 @@ final class PlayerController: ObservableObject {
         }
     }
 
-    func pause() { aether?.pause() }
+    func pause() {
+        playsAfterSeek = false
+        aether?.pause()
+    }
 
     // The group's commands: these act on the engine directly.
 
     func groupPlay() { aether?.play() }
 
     func groupPause(at seconds: Double? = nil) {
+        playsAfterSeek = false
         aether?.pause()
         if let seconds, abs(seconds - currentTime) > 1 { Task { await groupSeek(to: seconds) } }
     }
@@ -620,9 +629,13 @@ final class PlayerController: ObservableObject {
     /// The engine's clock at this instant, for comparing with the group.
     var exactPosition: Double { currentTime }
 
-    func seek(to seconds: Double) {
+    /// `resume` also ends a pause: the viewer confirmed the new position with a click.
+    func seek(to seconds: Double, resume: Bool = false) {
         let target = max(0, duration > 0 ? min(seconds, duration - 2) : seconds)
-        if coordinator?.viewerWantsSeek(self, to: target) == true { return }
+        let resumes = resume && !isPlaying
+        let groupSeeks = coordinator?.viewerWantsSeek(self, to: target) == true
+        let groupPlays = resumes && coordinator?.viewerWantsPlay(self) == true
+        if groupSeeks { return }
         position = target
         lastSeek = Date()
         // A jump buffers anyway, so a better stream that is waiting costs nothing extra here.
@@ -630,7 +643,13 @@ final class PlayerController: ObservableObject {
             upgrade(at: target, moment: "jump")
             return
         }
-        Task { await aether?.seek(to: target) }
+        if resumes, !groupPlays { playsAfterSeek = true }
+        Task {
+            await aether?.seek(to: target)
+            guard playsAfterSeek, !stopped else { return }
+            playsAfterSeek = false
+            aether?.play()
+        }
     }
 
     func stop() {
@@ -661,6 +680,7 @@ final class PlayerController: ObservableObject {
     func enterBackground() {
         guard phase == .playing, !stopped else { return }
         position = currentTime
+        playsAfterSeek = false
         aether?.pause()
         Diagnostics.log("background at \(Int(position))s")
         Task { await report(.progress, paused: true) }
@@ -810,10 +830,10 @@ final class PlayerController: ObservableObject {
 
     // MARK: Tracks
 
-    /// Jellyfin numbers embedded streams the way the container does, like the engine; failing that, the n-th track of the kind.
+    /// The engine numbers tracks the way the file does; failing that, the n-th track of the kind.
     private func engineTrack(for stream: MediaStream, in tracks: [TrackInfo], among streams: [MediaStream]) -> Int? {
         let embedded = tracks.filter { !$0.isExternal }
-        if embedded.contains(where: { $0.id == stream.index }) { return stream.index }
+        if let index = source?.fileIndex(of: stream), embedded.contains(where: { $0.id == index }) { return index }
         guard let order = streams.filter({ $0.isExternal != true }).firstIndex(where: { $0.index == stream.index }),
               order < embedded.count else { return nil }
         return embedded[order].id
@@ -876,6 +896,50 @@ final class PlayerController: ObservableObject {
         } else {
             Diagnostics.log("subtitle \(stream.index) not found among \(aether.subtitleTracks.map(\.id))")
         }
+    }
+
+    // MARK: Subtitles from the internet
+
+    /// Another version of a title is an item of its own on the server.
+    func findSubtitles(language: String) async throws -> [RemoteSubtitle] {
+        try await client.remoteSubtitles(itemID: source?.id ?? item.id, language: language)
+    }
+
+    /// Has the server fetch the subtitles, waits until they belong to the title and shows them, without interrupting
+    /// the picture. False if the server hasn't listed them after half a minute. Cancelled by the viewer, the subtitles
+    /// still arrive on the server: the tracks are brought up to date then, but nothing is switched on.
+    func addSubtitle(_ subtitle: RemoteSubtitle) async throws -> Bool {
+        let earlier = subtitleDownload
+        let download = Task {
+            _ = try? await earlier?.value
+            return try await fetchSubtitle(subtitle)
+        }
+        subtitleDownload = download
+        guard let added = try await download.value else { return false }
+        if !Task.isCancelled { selectSubtitle(added) }
+        return true
+    }
+
+    /// The number of the new track, once the server lists it.
+    private func fetchSubtitle(_ subtitle: RemoteSubtitle) async throws -> Int? {
+        guard let before = source else { return nil }
+        try await client.addRemoteSubtitle(subtitle.id, itemID: before.id)
+        for _ in 0..<20 {
+            try await Task.sleep(for: .seconds(1.5))
+            guard !stopped, let info = try? await client.playbackInfo(user: userID, itemID: item.id, mediaSourceID: before.id),
+                  let fresh = info.mediaSources.first(where: { $0.id == before.id }),
+                  let added = fresh.addedSubtitle(since: before) else { continue }
+            // One more file moves the numbers of all tracks, so those in use are looked up again.
+            audioIndex = fresh.index(of: audioIndex, in: before) ?? audioIndex
+            subtitleIndex = fresh.index(of: subtitleIndex, in: before)
+            assTrack = fresh.index(of: assTrack, in: before)
+            externalTracks = externalTracks.reduce(into: [:]) { moved, track in
+                if let index = fresh.index(of: track.key, in: before) { moved[index] = track.value }
+            }
+            source = fresh
+            return added.index
+        }
+        return nil
     }
 
     func setAudioDelay(_ seconds: Double) {

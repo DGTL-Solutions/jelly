@@ -10,7 +10,6 @@ struct SettingsScreen: View {
     @AppStorage("skipIntros") private var skipIntros = false
     @AppStorage(ThemeMusic.settingKey) private var themeMusic = false
     @AppStorage(SyncPlay.settingKey) private var syncPlay = false
-    @AppStorage(SeerrSuggestions.settingKey) private var seerrSuggestions = false
     @AppStorage(DownloadCenter.autoNextKey) private var autoDownloadNext = false
     @AppStorage(DownloadCenter.autoDeleteWatchedKey) private var autoDeleteWatched = false
     @AppStorage(WishNotifications.settingKey) private var wishNotifications = false
@@ -25,7 +24,6 @@ struct SettingsScreen: View {
     @AppStorage("slowConnection") private var slowConnection = SlowConnectionPolicy.adapt
     @AppStorage("showIMDb") private var showIMDb = true
     @AppStorage("showRottenTomatoes") private var showRottenTomatoes = true
-    @State private var connectingSeerr = false
     @State private var settingUpKids = false
     @State private var managingSubscription = false
     @State private var confirmingSignOut = false
@@ -92,12 +90,12 @@ struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {
-                case .account: page("Profile & Server") { servers; profiles; kids }
+                case .account: page("Profile & Server") { servers; profiles; care; kids }
                 case .playback: page("Wiedergabe") { playback; slowConnectionSection; together; autoDownload }
                 case .subtitles: page("Untertitel") { subtitles }
                 case .library: page("Bibliothek") { appearance; ratings }
                 case .notifications: page("Mitteilungen") { notifications }
-                case .jellyseerr: page("Jellyseerr") { jellyseerr }
+                case .jellyseerr: SeerrSettingsScreen()
                 case .subscription: page("Jahresabo") { subscription }
                 case .about: page("Info") { info; diagnostics }
                 case .licenses: LicensesScreen()
@@ -111,7 +109,6 @@ struct SettingsScreen: View {
             #if DEBUG
             .task { if let route = AccountDebug.settingsRoute() { path = route } }
             #endif
-            .sheet(isPresented: $connectingSeerr) { SeerrConnectSheet().macSheet() }
             .sheet(isPresented: $settingUpKids) { KidsSetupView { settingUpKids = false }.macSheet(height: 560) }
             .manageSubscriptionsSheet(isPresented: $managingSubscription)
         }
@@ -260,6 +257,12 @@ struct SettingsScreen: View {
         return [AccountFormat.host(server.url), version.map { "Jellyfin \($0)" }, profiles].compactMap { $0 }.joined(separator: " · ")
     }
 
+    @ViewBuilder private var care: some View {
+        if model.administersServer {
+            Section { NavigationLink { ServerCareScreen() } label: { Label("Server & Updates", systemImage: "arrow.down.app") } }
+        }
+    }
+
     private var profiles: some View {
         let current = model.servers.first { $0.id == model.session?.serverKey }
         return Section {
@@ -310,29 +313,6 @@ struct SettingsScreen: View {
 
     private var signOutTitle: String {
         model.session.map { String(localized: "\($0.name) abmelden") } ?? String(localized: "Profil abmelden")
-    }
-
-    private var jellyseerr: some View {
-        Section {
-            if let seerr = model.seerr {
-                LabeledContent(seerr.server.host(percentEncoded: false) ?? seerr.server.absoluteString,
-                               value: String(localized: "Angemeldet als \(seerr.name)"))
-                Toggle("Vorschläge von Jellyseerr", isOn: $seerrSuggestions)
-                Button(role: .destructive) { Task { await model.disconnectSeerr() } } label: {
-                    Label("Jellyseerr trennen", systemImage: "xmark.circle").foregroundStyle(.red)
-                }
-            } else {
-                Button { connectingSeerr = true } label: { Label("Jellyseerr verbinden", systemImage: "sparkles") }
-            }
-        } header: {
-            Text("Verbindung")
-        } footer: {
-            if model.seerr == nil {
-                Text("Zum Wünschen neuer Filme und Serien im Tab „Erkunden“. Die Anmeldung gilt für dieses Profil.")
-            } else {
-                Text("Zum Wünschen neuer Filme und Serien im Tab „Erkunden“. Die Anmeldung gilt für dieses Profil. Vorschläge: Die Seiten von Filmen, Serien und Personen zeigen dann auch, was noch nicht auf deinem Server ist – ähnliche Titel, fehlende Teile einer Filmreihe, weitere Filme der Person –, mit einem Plus markiert und direkt von dort zu wünschen.")
-            }
-        }
     }
 
     // MARK: Playback

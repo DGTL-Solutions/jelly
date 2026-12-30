@@ -15,7 +15,11 @@ struct SeerrClient: Sendable {
 
     // MARK: Models
 
-    struct Status: Decodable { var version: String }
+    struct Status: Decodable {
+        var version: String
+        /// Whether Jellyseerr knows of a newer release; missing when its update check is switched off.
+        var updateAvailable: Bool?
+    }
 
     struct PublicSettings: Decodable {
         var applicationTitle: String?
@@ -34,6 +38,8 @@ struct SeerrClient: Sendable {
         var jellyfinUsername: String?
         var username: String?
         var email: String?
+        /// What the account may do, as Jellyseerr's bit field.
+        var permissions: Int?
         var name: String { displayName ?? jellyfinUsername ?? username ?? email ?? "Jellyseerr" }
     }
 
@@ -41,8 +47,10 @@ struct SeerrClient: Sendable {
         struct Season: Decodable, Hashable {
             var seasonNumber: Int
             var status: Int?
+            var status4k: Int?
         }
         var status: Int?
+        var status4k: Int?
         var jellyfinMediaId: String?
         var seasons: [Season]?
         var downloadStatus: [Download]?
@@ -51,6 +59,11 @@ struct SeerrClient: Sendable {
         /// Everything Radarr or Sonarr is fetching for the title right now, in either quality.
         var downloads: [Download] { (downloadStatus ?? []) + (downloadStatus4k ?? []) }
         var download: DownloadProgress? { DownloadProgress(downloads) }
+        /// How far a season is, in the normal quality or in 4K.
+        func status(ofSeason number: Int, in4K: Bool = false) -> SeerrStatus {
+            let season = seasons?.first { $0.seasonNumber == number }
+            return SeerrStatus(in4K ? season?.status4k : season?.status)
+        }
         /// Approved and not complete yet: being downloaded, or waiting for Radarr or Sonarr to find it.
         var isLoading: Bool { !downloads.isEmpty || status == 3 }
     }
@@ -179,7 +192,7 @@ struct SeerrClient: Sendable {
 
     // MARK: Transport
 
-    private func send(_ path: String, method: String = "GET", query: String? = nil, body: [String: Any]? = nil,
+    func send(_ path: String, method: String = "GET", query: String? = nil, body: [String: Any]? = nil,
                       timeout: TimeInterval = 15) async throws -> (Data, HTTPURLResponse) {
         var components = URLComponents(url: server.appendingPathComponent("api/v1/" + path), resolvingAgainstBaseURL: false)!
         // Jellyseerr rejects queries with unencoded characters, so everything but letters and digits is escaped.
@@ -197,12 +210,23 @@ struct SeerrClient: Sendable {
         switch http.statusCode {
         case 200..<300: return (data, http)
         case 401: throw SeerrError.signedOut
-        case 403: throw SeerrError.forbidden(Self.message(data))
+        case 403:
+            // Jellyseerr refuses an expired session with the same words as a missing permission. Only its own account is
+            // open to everyone signed in, so that tells the two apart.
+            if cookie != nil, await !isSignedIn(refusing: path) { throw SeerrError.signedOut }
+            throw SeerrError.forbidden(Self.message(data))
         default: throw SeerrError.server(http.statusCode, Self.message(data))
         }
     }
 
-    private func get<T: Decodable>(_ path: String, query: String? = nil) async throws -> T {
+    /// Whether Jellyseerr still knows this session, after it refused `path`. Unknown (no connection) counts as signed in.
+    private func isSignedIn(refusing path: String) async -> Bool {
+        guard path != "auth/me" else { return false }
+        do { _ = try await send("auth/me", timeout: 5) } catch SeerrError.signedOut { return false } catch {}
+        return true
+    }
+
+    func get<T: Decodable>(_ path: String, query: String? = nil) async throws -> T {
         try JSONDecoder().decode(T.self, from: await send(path, query: query).0)
     }
 
@@ -221,6 +245,9 @@ struct SeerrClient: Sendable {
     }
 
     // MARK: Server & sign-in
+
+    /// The same server without a session.
+    var signedOut: SeerrClient { SeerrClient(server: server) }
 
     func status(timeout: TimeInterval = 5) async throws -> Status {
         try JSONDecoder().decode(Status.self, from: await send("status", timeout: timeout).0)
@@ -242,6 +269,21 @@ struct SeerrClient: Sendable {
             // Jellyseerr signs in to Jellyfin itself and only reports a bare 500 when Jellyfin refuses.
             throw SeerrError.jellyfinRefused
         }
+        return try session(data, response)
+    }
+
+    /// Signs in through Quick Connect, without a password: Jellyseerr (recent versions) gets a code from its Jellyfin, and
+    /// `approve` confirms it there with the profile that is signed in to that Jellyfin.
+    func signIn(approving approve: (String) async throws -> Void) async throws -> (User, String) {
+        struct Pending: Decodable { var code: String; var secret: String }
+        let pending = try JSONDecoder().decode(Pending.self, from: await send("auth/jellyfin/quickconnect/initiate", method: "POST", body: [:]).0)
+        try await approve(pending.code)
+        let (data, response) = try await send("auth/jellyfin/quickconnect/authenticate", method: "POST", body: ["secret": pending.secret])
+        return try session(data, response)
+    }
+
+    /// The account and its session cookie from the answer to a sign-in.
+    private func session(_ data: Data, _ response: HTTPURLResponse) throws -> (User, String) {
         let headers = response.allHeaderFields.reduce(into: [String: String]()) { $0["\($1.key)"] = "\($1.value)" }
         guard let cookie = HTTPCookie.cookies(withResponseHeaderFields: headers, for: response.url ?? server)
             .first(where: { $0.name == "connect.sid" })?.value else {
@@ -284,7 +326,10 @@ struct SeerrClient: Sendable {
     private struct Page: Decodable { var results: [Title] }
 
     func discover(_ shelf: Shelf) async throws -> [Title] {
-        let page: Page = try await get(shelf.path, query: "page=1&\(language)")
+        // For the popular rows Jellyseerr takes `language` as the original language and would only list films from there;
+        // without it, it uses the account's own language and Discover settings.
+        let filters = shelf == .popularMovies || shelf == .popularSeries
+        let page: Page = try await get(shelf.path, query: filters ? "page=1" : "page=1&\(language)")
         return page.results.filter { $0.mediaType != "person" }.map { title in
             var title = title
             if title.mediaType == nil { title.mediaType = shelf == .popularSeries || shelf == .upcomingSeries ? "tv" : "movie" }
@@ -361,18 +406,20 @@ struct SeerrClient: Sendable {
 
     /// Wishes for a title in one step: a film as it is, a series with every season that isn't there or wished for yet.
     /// Returns Jellyseerr's request status (2 = approved).
-    func requestAll(_ title: Title) async throws -> Int {
-        guard title.isSeries else { return try await request(title, seasons: nil) }
+    func requestAll(_ title: Title, options: WishOptions = WishOptions()) async throws -> Int {
+        guard title.isSeries else { return try await request(title, seasons: nil, options: options) }
         let details = try await details(title)
-        let taken = Set((details.mediaInfo?.seasons ?? []).filter { SeerrStatus($0.status) != .none }.map(\.seasonNumber))
-        let seasons = (details.seasons ?? []).map(\.seasonNumber).filter { $0 > 0 && !taken.contains($0) }
-        return try await request(title, seasons: seasons)
+        let seasons = (details.seasons ?? []).map(\.seasonNumber).filter { number in
+            number > 0 && (details.mediaInfo?.status(ofSeason: number, in4K: options.is4K) ?? SeerrStatus.none) == SeerrStatus.none
+        }
+        return try await request(title, seasons: seasons, options: options)
     }
 
     /// Asks for a film, or for the given seasons of a series. Returns Jellyseerr's request status (2 = approved).
-    func request(_ title: Title, seasons: [Int]?) async throws -> Int {
+    func request(_ title: Title, seasons: [Int]?, options: WishOptions = WishOptions()) async throws -> Int {
         var body: [String: Any] = ["mediaType": title.isSeries ? "tv" : "movie", "mediaId": title.tmdbID]
         if title.isSeries { body["seasons"] = seasons ?? [] }
+        body.merge(options.body) { _, new in new }
         let data = try await send("request", method: "POST", body: body).0
         return (try? JSONDecoder().decode(Request.self, from: data))?.status ?? 1
     }
@@ -640,6 +687,19 @@ struct SeerrAccount: Codable, Equatable {
     var cookie: String
     var userID: Int
     var name: String
+    /// The Jellyfin account behind it; missing for Jellyseerr's own accounts and sign-ins from before version 2.5.
+    var jellyfinName: String?
+
+    init(server: URL, cookie: String, user: SeerrClient.User) {
+        self.server = server
+        self.cookie = cookie
+        userID = user.id
+        name = user.name
+        jellyfinName = user.jellyfinUsername
+    }
 
     var client: SeerrClient { SeerrClient(server: server, cookie: cookie) }
+
+    /// Whether this is the account of that Jellyfin user, so their profile can sign in to it again.
+    func belongs(toJellyfinUser user: String) -> Bool { (jellyfinName ?? name).caseInsensitiveCompare(user) == .orderedSame }
 }

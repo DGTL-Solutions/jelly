@@ -67,12 +67,11 @@ enum SeerrSuggestions {
 
     /// One question to Jellyseerr, if the setting is on, a Jellyseerr is connected and this isn't a kids profile.
     private static func ask<Answer>(_ what: String, model: AppModel, _ question: (SeerrClient) async throws -> Answer) async -> Answer? {
-        guard isOn, !model.isKids, let account = model.seerr else { return nil }
+        guard isOn, !model.isKids, model.seerr != nil else { return nil }
+        // The cards' menu offers options to accounts that may choose them.
+        Task { await model.loadSeerrPermissions() }
         do {
-            return try await question(account.client)
-        } catch SeerrError.signedOut {
-            Diagnostics.log("jellyseerr session expired")
-            await model.disconnectSeerr(expired: true)
+            return try await model.askSeerr(question)
         } catch {
             Diagnostics.log("jellyseerr \(what): \(error)")
         }
@@ -91,7 +90,7 @@ enum SeerrSuggestions {
     /// Wishes for a title straight from its card. Returns the title in its new state, or `nil` when Jellyseerr refused –
     /// the title's own page then says why.
     static func wish(_ title: SeerrClient.Title, model: AppModel) async -> SeerrClient.Title? {
-        guard let account = model.seerr, let result = try? await account.client.requestAll(title) else { return nil }
+        guard let result = try? await model.askSeerr({ try await $0.requestAll(title) }) else { return nil }
         Diagnostics.log("jellyseerr request \(title.id) status=\(result) from suggestions")
         var wished = title
         var info = wished.mediaInfo ?? SeerrClient.MediaInfo()

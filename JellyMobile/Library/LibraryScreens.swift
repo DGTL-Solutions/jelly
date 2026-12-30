@@ -1200,7 +1200,8 @@ struct SearchScreen: View {
         .background(Theme.background.ignoresSafeArea())
         .measuringLayout($layout)
         .navigationTitle("Suche")
-        .searchable(text: $query, prompt: "Filme, Serien, Folgen")
+        // Always in view: by itself iOS hides the field until the page is pulled down.
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Filme, Serien, Folgen")
         .onSubmit(of: .search) { remember(term) }
         .onDisappear {
             // Leaving with results on screen (usually to open one) keeps the term for next time.
@@ -1382,7 +1383,7 @@ struct ItemDetailScreen: View {
                             LibraryShelf(title: String(localized: "Fehlt noch: \(partsName)", comment: "Row title: films missing from a film series, e.g. Fehlt noch: Matrix Filmreihe"),
                                          items: MissingPart.row(parts), layout: layout) { part in
                                 switch part {
-                                case .title(let title): SeerrSuggestionCard(title: title, width: layout.posterWidth) { wish(title) }
+                                case .title(let title): SeerrSuggestionCard(title: title, width: layout.posterWidth, onWish: { wish(title) }, onOptions: { openedWish = title })
                                 case .all(let count): WishAllCard(count: count, width: layout.posterWidth) { wishAllParts() }
                                 }
                             }
@@ -1392,7 +1393,7 @@ struct ItemDetailScreen: View {
                             LibraryShelf(title: String(localized: "Das könnte dir auch gefallen"), items: Suggestion.row(similar, wishes), layout: layout) { suggestion in
                                 switch suggestion {
                                 case .library(let item): PosterCard(item: item, width: layout.posterWidth)
-                                case .wish(let title): SeerrSuggestionCard(title: title, width: layout.posterWidth) { wish(title) }
+                                case .wish(let title): SeerrSuggestionCard(title: title, width: layout.posterWidth, onWish: { wish(title) }, onOptions: { openedWish = title })
                                 }
                             }
                             .id("similar")
@@ -1686,7 +1687,10 @@ struct ItemDetailScreen: View {
             if seasons.count > 1 {
                 seasonPicker
             } else if let season = seasons.first {
-                Text(season.name).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader).padding(.horizontal, layout.edge)
+                SeasonLabel(season: season).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+                    .contentShape(Rectangle())
+                    .contextMenu { SeasonActions(season: season) }
+                    .padding(.horizontal, layout.edge)
             }
             episodeList(emphasis: { $0.id == nextUp?.id ? .nextUp : .plain })
         }
@@ -1712,7 +1716,7 @@ struct ItemDetailScreen: View {
                             seasonTick += 1
                             withAnimation(.easeOut(duration: 0.2)) { selectedSeason = season.id }
                         } label: {
-                            Text(season.name)
+                            SeasonLabel(season: season)
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 16).padding(.vertical, 9)
                                 .foregroundStyle(selected ? Color.black : Color.white.opacity(0.8))
@@ -1720,6 +1724,10 @@ struct ItemDetailScreen: View {
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
+                        #if os(iOS)
+                        .contentShape(.contextMenuPreview, Capsule())
+                        #endif
+                        .contextMenu { SeasonActions(season: season) }
                         .accessibilityAddTraits(selected ? .isSelected : [])
                         .id(season.id)
                     }
@@ -1927,7 +1935,7 @@ struct PersonScreen: View {
 
     private func missingShelf(_ layout: LibraryLayout) -> some View {
         LibraryShelf(title: String(localized: "Noch nicht in deiner Mediathek"), items: missing, layout: layout) { title in
-            SeerrSuggestionCard(title: title, width: layout.posterWidth) { wish(title) }
+            SeerrSuggestionCard(title: title, width: layout.posterWidth, onWish: { wish(title) }, onOptions: { openedWish = title })
         }
         .padding(.horizontal, -layout.edge)
         .padding(.top, 16)

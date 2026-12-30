@@ -97,6 +97,7 @@ private struct AccountSettingsPage: View {
         SettingsPage(String(localized: "Profile & Server")) {
             servers
             profiles
+            if model.administersServer { ServerCareLinkSection() }
             kids
         }
     }
@@ -240,34 +241,6 @@ private struct LibrarySettingsPage: View {
                     $0 == 0 ? String(localized: "Nie", comment: "Screensaver: never start") : String(localized: "Nach \($0) Minuten")
                 }
                 Button { IdleMonitor.shared.activate() } label: { SettingsRowLabel(String(localized: "Jetzt anzeigen")) }
-            }
-        }
-    }
-}
-
-private struct SeerrSettingsPage: View {
-    @EnvironmentObject private var model: AppModel
-    @AppStorage(SeerrSuggestions.settingKey) private var seerrSuggestions = false
-
-    var body: some View {
-        SettingsPage("Jellyseerr") { jellyseerr }
-    }
-
-    private var jellyseerr: some View {
-        SettingsSection(String(localized: "Verbindung"), footer: model.seerr == nil
-                        ? String(localized: "Zum Wünschen neuer Filme und Serien im Tab „Erkunden“. Die Anmeldung gilt für dieses Profil.")
-                        : String(localized: "Zum Wünschen neuer Filme und Serien im Tab „Erkunden“. Die Anmeldung gilt für dieses Profil. Vorschläge: Die Seiten von Filmen, Serien und Personen zeigen dann auch, was noch nicht auf deinem Server ist – ähnliche Titel, fehlende Teile einer Filmreihe, weitere Filme der Person –, mit einem Plus markiert und direkt von dort zu wünschen.")) {
-            if let seerr = model.seerr {
-                SettingsToggle(String(localized: "Vorschläge von Jellyseerr"), isOn: $seerrSuggestions)
-                SettingsInfo(seerr.server.host(percentEncoded: false) ?? seerr.server.absoluteString,
-                             value: String(localized: "Angemeldet als \(seerr.name)"))
-                Button(role: .destructive) { Task { await model.disconnectSeerr() } } label: {
-                    SettingsRowLabel(String(localized: "Jellyseerr trennen"), icon: "xmark.circle", destructive: true)
-                }
-            } else {
-                NavigationLink { SeerrConnectView() } label: {
-                    SettingsRowLabel(String(localized: "Jellyseerr verbinden"), icon: "sparkles", chevron: true)
-                }
             }
         }
     }

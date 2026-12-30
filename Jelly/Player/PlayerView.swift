@@ -70,9 +70,12 @@ struct PlaybackScreen: View {
     /// Automatic skipping happens once; seeking back into the intro afterwards is deliberate.
     @State private var introSkipped = false
     @State private var countdown = 10
+    @StateObject private var subtitleSearch = SubtitleSearch()
+    @State private var findsSubtitles = false
     @FocusState private var focus: Focus?
 
-    enum Focus: Hashable { case tab(PanelTab), subtitle(Int), audio(Int), quality(Int), chapter(Int), retry }
+    enum Focus: Hashable { case tab(PanelTab), subtitle(Int), audio(Int), quality(Int), chapter(Int), retry
+        case findSubtitles, language(Int), result(Int) }
 
     init(request: PlaybackRequest, client: JellyfinClient, userID: String, replace: @escaping (PlaybackRequest) -> Void) {
         self.request = request
@@ -224,7 +227,7 @@ struct PlaybackScreen: View {
 
     private func select() {
         if seekTarget != nil {
-            commitSeek()
+            commitSeek(resume: true)
         } else if showsSkipIntro, let intro = player.intro {
             player.seek(to: intro.upperBound)
         } else if showsUpNext {
@@ -237,7 +240,7 @@ struct PlaybackScreen: View {
 
     private func playPause() {
         guard player.phase == .playing else { return }
-        if seekTarget != nil { commitSeek(); return }
+        if seekTarget != nil { commitSeek(resume: true); return }
         player.togglePlayPause()
         showControls()
     }
@@ -275,7 +278,9 @@ struct PlaybackScreen: View {
     }
 
     private func exit() {
-        if panelOpen {
+        if panelOpen, findsSubtitles {
+            closeSubtitleSearch()
+        } else if panelOpen {
             closePanel()
         } else if seekTarget != nil {
             // Cancel scrubbing and stay where playback was.
@@ -306,10 +311,11 @@ struct PlaybackScreen: View {
         }
     }
 
-    private func commitSeek() {
+    /// A click on the new position also ends the pause; jumps that settle on their own leave it.
+    private func commitSeek(resume: Bool = false) {
         seekTask?.cancel()
         guard let target = seekTarget else { return }
-        player.seek(to: target)
+        player.seek(to: target, resume: resume)
         seekTarget = nil
         scrubbing = false
         scheduleHide()
@@ -341,6 +347,8 @@ struct PlaybackScreen: View {
 
     private func closePanel() {
         panelOpen = false
+        findsSubtitles = false
+        subtitleSearch.close()
         focus = nil
         scheduleHide()
     }
@@ -450,7 +458,7 @@ struct PlaybackScreen: View {
             VStack(alignment: .leading, spacing: 26) {
                 HStack(spacing: 14) {
                     ForEach(tabs) { tab in
-                        Button(tab.title) { panelTab = tab }
+                        Button(tab.title) { panelTab = tab; findsSubtitles = false }
                             .buttonStyle(PillButtonStyle(selected: panelTab == tab))
                             .focused($focus, equals: .tab(tab))
                     }
@@ -460,11 +468,12 @@ struct PlaybackScreen: View {
                 .defaultFocus($focus, .tab(panelTab), priority: .userInitiated)
                 .onChange(of: focus) { _, value in
                     // Tabs switch on focus, like Apple's info panel.
-                    if case .tab(let tab) = value { panelTab = tab }
+                    // Opening the subtitle search moves the focus over its own tab for a moment; only another tab closes it.
+                    if case .tab(let tab) = value, tab != panelTab { panelTab = tab; findsSubtitles = false }
                 }
                 Group {
                     switch panelTab {
-                    case .subtitles: subtitlesTab
+                    case .subtitles: if findsSubtitles { subtitleSearchTab } else { subtitlesTab }
                     case .audio: audioTab
                     case .quality: qualityTab
                     case .chapters: chaptersTab
@@ -489,13 +498,67 @@ struct PlaybackScreen: View {
         HStack(alignment: .top, spacing: 60) {
             TrackColumn(title: String(localized: "Spur", comment: "Column header: subtitle/audio tracks"),
                         options: player.subtitleOptions, selected: player.subtitleIndex ?? -1,
-                        focus: $focus, focusValue: Focus.subtitle, width: 560) { player.selectSubtitle($0) }
+                        focus: $focus, focusValue: Focus.subtitle, width: 560,
+                        extra: SubtitleSearch.isOffered(for: player, model: model)
+                            ? (String(localized: "Untertitel suchen"), .findSubtitles, openSubtitleSearch) : nil) { player.selectSubtitle($0) }
             VStack(alignment: .leading, spacing: 26) {
                 choice(String(localized: "Größe", comment: "Subtitle size"), SubtitleSize.allCases, $subtitleSize) { $0.title }
                 choice(String(localized: "Hintergrund", comment: "Subtitle background"), SubtitleBackground.allCases,
                        $subtitleBackground) { $0.title }
                 choice(String(localized: "Farbe", comment: "Subtitle colour"), SubtitleColor.allCases, $subtitleColor) { $0.title }
             }
+        }
+    }
+
+    /// Languages on the left, what the server's providers have on the right.
+    private var subtitleSearchTab: some View {
+        HStack(alignment: .top, spacing: 60) {
+            TrackColumn(title: String(localized: "Sprache", comment: "Column header: language to search subtitles in"),
+                        options: subtitleSearch.languages.indices.map { TrackOption(id: $0, title: subtitleSearch.languages[$0].name) },
+                        selected: subtitleSearch.languages.firstIndex { $0.code == subtitleSearch.language } ?? -1,
+                        focus: $focus, focusValue: Focus.language, width: 420) {
+                subtitleSearch.choose(subtitleSearch.languages[$0].code, player: player)
+            }
+            VStack(alignment: .leading, spacing: 20) {
+                if !subtitleSearch.results.isEmpty {
+                    TrackColumn(title: String(localized: "Gefunden", comment: "Column header: subtitles found"),
+                                options: subtitleSearch.results.indices.map { index in
+                                    TrackOption(id: index, title: subtitleSearch.results[index].title, detail: subtitleSearch.results[index].detail)
+                                },
+                                selected: -1, focus: $focus, focusValue: Focus.result, width: 1060,
+                                height: subtitleSearch.hint == nil ? 420 : 350) { index in
+                        subtitleSearch.add(subtitleSearch.results[index], player: player) { closeSubtitleSearch() }
+                    }
+                }
+                if let hint = subtitleSearch.hint {
+                    HStack(spacing: 20) {
+                        if subtitleSearch.state == .searching || subtitleSearch.isLoading { ProgressView() }
+                        Text(hint).font(.callout).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: 1000, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func openSubtitleSearch() {
+        subtitleSearch.open(player, preferred: model.user?.configuration?.subtitleLanguagePreference)
+        findsSubtitles = true
+        setFocus(.language(subtitleSearch.languages.firstIndex { $0.code == subtitleSearch.language } ?? 0))
+    }
+
+    private func closeSubtitleSearch() {
+        subtitleSearch.close()
+        guard panelOpen, findsSubtitles else { return }
+        findsSubtitles = false
+        setFocus(.findSubtitles)
+    }
+
+    /// After the content of the panel was swapped: once the new rows exist.
+    private func setFocus(_ target: Focus) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            focus = target
         }
     }
 
@@ -700,6 +763,9 @@ struct TrackColumn: View {
     let focusValue: (Int) -> PlaybackScreen.Focus
     /// The subtitles tab has a narrower column, so four sizes fit next to it in every language.
     var width: CGFloat = 640
+    var height: CGFloat = 420
+    /// A row below the tracks that does something else.
+    var extra: (title: String, focus: PlaybackScreen.Focus, action: () -> Void)?
     let choose: (Int) -> Void
 
     var body: some View {
@@ -721,12 +787,23 @@ struct TrackColumn: View {
                         .buttonStyle(PanelRowStyle())
                         .focused(focus, equals: focusValue(option.id))
                     }
+                    if let extra {
+                        Button(action: extra.action) {
+                            HStack(spacing: 18) {
+                                Image(systemName: "magnifyingglass").font(.callout.weight(.bold))
+                                Text(extra.title).font(.callout).lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                        .buttonStyle(PanelRowStyle())
+                        .focused(focus, equals: extra.focus)
+                    }
                 }
                 .padding(.vertical, 8)
                 .padding(.horizontal, 10)
             }
             .scrollIndicators(.hidden)
-            .frame(maxHeight: 420)
+            .frame(maxHeight: height)
             .padding(.horizontal, -10)
         }
         .frame(width: width)

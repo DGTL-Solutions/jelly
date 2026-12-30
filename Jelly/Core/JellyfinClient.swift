@@ -87,10 +87,14 @@ struct JellyfinClient: Sendable {
     /// "home 192.168.…" or "internet <host>" without the token or path, for the log.
     static func route(_ server: URL) -> String {
         let host = server.host() ?? "?"
+        return "\(isHome(host) ? "home" : "internet") \(host)"
+    }
+
+    /// Whether a host is an address inside a home network or VPN, where plain http is fine.
+    static func isHome(_ host: String) -> Bool {
         let parts = host.split(separator: ".").compactMap { Int($0) }
-        let home = host.hasSuffix(".local") || (parts.count == 4 && (parts[0] == 10 || parts[0] == 127 || (parts[0] == 192 && parts[1] == 168)
+        return host.hasSuffix(".local") || (parts.count == 4 && (parts[0] == 10 || parts[0] == 127 || (parts[0] == 192 && parts[1] == 168)
             || (parts[0] == 172 && (16...31).contains(parts[1])) || (parts[0] == 100 && (64...127).contains(parts[1]))))
-        return "\(home ? "home" : "internet") \(host)"
     }
 
     func get<T: Decodable>(_ path: String, query: [String: String] = [:]) async throws -> T {
