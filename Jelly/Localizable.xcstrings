@@ -16066,6 +16066,100 @@
         }
       }
     },
+    "Bildschirm beim Abspielen drehen" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otáčet obrazovku při přehrávání"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drej skærmen ved afspilning"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate Screen for Playback"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girar la pantalla al reproducir"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käännä näyttö toiston ajaksi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pivoter l’écran pendant la lecture"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Képernyő elforgatása lejátszáskor"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruota lo schermo durante la riproduzione"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roter skjermen ved avspilling"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scherm draaien bij afspelen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obracaj ekran podczas odtwarzania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girar a tela na reprodução"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrid skärmen vid uppspelning"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatırken Ekranı Döndür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повертати екран під час відтворення"
+          }
+        }
+      }
+    },
     "Bildschirmschoner" : {
       "localizations" : {
         "cs" : {
@@ -41297,6 +41391,100 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Jelly dreht das iPhone passend zum Bild: Filme ins Querformat, hochkant gefilmte Videos ins Hochformat. Ist das aus, richtet sich Jelly danach, wie du das iPhone hältst." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly otočí obrazovku podle obrazu: filmy na šířku, videa natočená na výšku na výšku. Když je volba vypnutá, řídí se Jelly tím, jak iPhone držíte."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly drejer skærmen, så den passer til billedet: liggende til film, stående til videoer optaget på højkant. Når det er slået fra, følger Jelly, hvordan du holder din iPhone."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly turns the screen to suit the picture: landscape for films, portrait for videos shot upright. When this is off, Jelly follows how you hold your iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly gira la pantalla según la imagen: horizontal para películas, vertical para vídeos grabados en vertical. Si está desactivado, Jelly sigue la posición en la que sostienes el iPhone."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly kääntää näytön kuvan mukaan: elokuvat vaakaan, pystyssä kuvatut videot pystyyn. Kun tämä on pois päältä, Jelly seuraa sitä, miten pidät iPhonea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly oriente l’écran selon l’image : paysage pour les films, portrait pour les vidéos filmées à la verticale. Si cette option est désactivée, Jelly suit la façon dont vous tenez votre iPhone."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Jelly a képhez igazítja a képernyőt: filmeknél fekvő, állítva felvett videóknál álló tájolásra. Ha ez ki van kapcsolva, a Jelly azt követi, ahogyan az iPhone-t tartja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly orienta lo schermo in base all’immagine: orizzontale per i film, verticale per i video girati in verticale. Se è disattivato, Jelly segue come tieni l’iPhone."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly roterer skjermen så den passer til bildet: liggende for filmer, stående for videoer filmet i høyden. Når dette er av, følger Jelly hvordan du holder iPhone."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly draait het scherm passend bij het beeld: liggend voor films, staand voor video’s die staand zijn opgenomen. Staat dit uit, dan volgt Jelly hoe je de iPhone vasthoudt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly obraca ekran odpowiednio do obrazu: poziomo dla filmów, pionowo dla nagrań wykonanych w pionie. Gdy ta opcja jest wyłączona, Jelly dostosowuje się do tego, jak trzymasz iPhone’a."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Jelly gira a tela conforme a imagem: paisagem para filmes, retrato para vídeos gravados na vertical. Com esta opção desativada, o Jelly segue a posição em que você segura o iPhone."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly vrider skärmen så att den passar bilden: liggande för filmer, stående för videor filmade på höjden. När det är av följer Jelly hur du håller din iPhone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly ekranı görüntüye göre döndürür: filmler için yatay, dikey çekilmiş videolar için dikey. Kapalıyken Jelly, iPhone’unuzu nasıl tuttuğunuza uyar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly повертає екран відповідно до зображення: горизонтально для фільмів, вертикально для відео, знятих вертикально. Якщо вимкнено, Jelly враховує, як ви тримаєте iPhone."
           }
         }
       }

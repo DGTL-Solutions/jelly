@@ -1,6 +1,7 @@
 import AppKit
 import AVKit
 import SwiftUI
+import AetherEngine
 
 // The iPhone and iPad screens are shared with the Mac. What they use from UIKit and from iOS-only SwiftUI gets a Mac
 // counterpart here, so the screens themselves stay almost free of platform checks.
@@ -197,6 +198,7 @@ private struct RoutePicker: NSViewRepresentable {
 
 @MainActor
 enum PlayerOrientation {
-    static func enterPlayback() {}
+    static func enterPlayback(_ item: BaseItem) {}
+    static func match(_ video: MediaStream) {}
     static func leavePlayback() {}
 }

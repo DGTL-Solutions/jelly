@@ -72,6 +72,9 @@ final class PlayerController: ObservableObject {
     /// Which of the engine's pipelines plays: Apple's player (repackaged on the Apple TV or a server stream) or software.
     @Published private(set) var route: VideoRoute = .none
 
+    /// How far the picture has to be turned to stand upright (clockwise: 0, 90, 180 or 270).
+    @Published private(set) var pictureTurn = 0
+
     /// The engine; nil only if it couldn't be created, which `start` reports.
     private(set) var aether: AetherEngine!
     /// ASS/SSA tracks render through libass with the file's own fonts instead of the engine's plain cues.
@@ -318,6 +321,7 @@ final class PlayerController: ObservableObject {
         }
         self.plan = plan
         engine = plan.engine
+        pictureTurn = 0
         playSessionID = session
         stats.required = plan.requiredBitrate(source: source, audio: source.audioStreams.first { $0.index == audioIndex })
         pendingUpgrade = nil
@@ -406,6 +410,17 @@ final class PlayerController: ObservableObject {
                 self.duration = value
             }
             .store(in: &subscriptions)
+        aether.$currentAVPlayer
+            .map { player in
+                player.map { $0.publisher(for: \.currentItem?.presentationSize).map { $0 ?? .zero }.eraseToAnyPublisher() }
+                    ?? Just(CGSize.zero).eraseToAnyPublisher()
+            }
+            .switchToLatest()
+            .merge(with: aether.$softwareDisplaySize.map { $0 ?? .zero })
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] size in self?.pictureArrived(size) }
+            .store(in: &subscriptions)
         aether.$videoRoute
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
@@ -429,6 +444,16 @@ final class PlayerController: ObservableObject {
                 self?.outputVideo = Self.describe(format, profile: profile, conversion: conversion)
             }
             .store(in: &subscriptions)
+    }
+
+    /// Who turns a phone's video depends: Apple's player follows the note in the file on the Mac but not everywhere, the
+    /// server turns what it encodes anew but not what it passes on. The shape of the picture that arrives tells.
+    /// (Upside down, 180 degrees, has the same shape either way and is left alone.)
+    private func pictureArrived(_ size: CGSize) {
+        guard size.width > 0, size.height > 0, let video = source?.video, video.turn % 180 != 0 else { return }
+        let turn = (size.height > size.width) == video.isUpright ? 0 : video.turn
+        if turn != pictureTurn { pictureTurn = turn }
+        Diagnostics.log("picture \(Int(size.width))x\(Int(size.height)) turned by \(turn)")
     }
 
     private static func describe(_ format: VideoFormat, profile: Int?, conversion: DolbyVisionConversion?) -> String {
@@ -981,7 +1006,7 @@ final class PlayerController: ObservableObject {
             }
         }
         guard subtitleIndex == stream.index else { return }
-        let video = CGSize(width: source.video?.width ?? 1920, height: source.video?.height ?? 1080)
+        let video = source.video?.shownSize ?? CGSize(width: 1920, height: 1080)
         // The source time of the frame on screen, the axis ASS events are timed on.
         assOverlay.clock = { [weak self] in self?.aether?.clock.sourceTime ?? 0 }
         assOverlay.delay = subtitleDelay

@@ -289,21 +289,41 @@ struct PlayerAirPlayButton: UIViewRepresentable {
 
 // MARK: - Orientation
 
-/// iPhone plays in landscape and returns to portrait afterwards; iPad keeps whatever the viewer holds.
+/// iPhone turns to the shape of the picture – landscape for films, portrait for upright phone videos – and returns to
+/// portrait afterwards. With the setting off it follows the phone. iPad keeps whatever the viewer holds.
 @MainActor
 enum PlayerOrientation {
-    private static var playing = false
+    static let settingKey = "turnsForPlayback"
 
-    static func enterPlayback() {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
-        playing = true
-        request(.landscape, attempt: 0)
+    /// What the player asked for last; nil while it leaves the orientation alone.
+    private static var wanted: UIInterfaceOrientationMask?
+
+    private static var turns: Bool {
+        let defaults = UserDefaults.standard
+        return UIDevice.current.userInterfaceIdiom == .phone && (defaults.object(forKey: settingKey) == nil || defaults.bool(forKey: settingKey))
+    }
+
+    /// Films and episodes turn right away. Any other video waits until its shape is known, so that an upright one
+    /// doesn't turn the screen twice.
+    static func enterPlayback(_ item: BaseItem) {
+        if let video = item.mediaSources?.first?.video { return match(video) }
+        if item.type == "Movie" || item.type == "Episode" { turn(to: .landscape) }
+    }
+
+    static func match(_ video: MediaStream) {
+        turn(to: video.isUpright ? .portrait : .landscape)
     }
 
     static func leavePlayback() {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
-        playing = false
-        request(.portrait, attempt: 0)
+        guard wanted != nil else { return }
+        turn(to: .portrait)
+        wanted = nil
+    }
+
+    private static func turn(to orientations: UIInterfaceOrientationMask) {
+        guard turns, wanted != orientations else { return }
+        wanted = orientations
+        request(orientations, attempt: 0)
     }
 
     /// While the full-screen cover is still sliding in (or out), UIKit only allows the current orientation, so the
@@ -311,7 +331,8 @@ enum PlayerOrientation {
     private static func request(_ orientations: UIInterfaceOrientationMask, attempt: Int) {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(attempt == 0 ? 450 : 400))
-            guard playing == (orientations == .landscape) else { return }
+            // Closed meanwhile (nil) still has to go back to portrait.
+            guard (wanted ?? .portrait) == orientations else { return }
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }
             var top = scene.keyWindow?.rootViewController

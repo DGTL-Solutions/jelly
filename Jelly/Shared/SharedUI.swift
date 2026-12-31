@@ -1,4 +1,5 @@
 import SwiftUI
+import AetherEngine
 
 enum Theme {
     static let edge: CGFloat = 80
@@ -173,6 +174,39 @@ extension UIImage {
     convenience init(pixels: CGImage) { self.init(cgImage: pixels) }
 }
 #endif
+
+/// The engine's picture, turned upright. Phones store upright videos lying on their side with a note how to turn them;
+/// not every player follows the note (see `PlayerController.pictureTurn`).
+struct PlayerPicture: View {
+    let engine: AetherEngine
+    /// Clockwise: 0, 90, 180 or 270.
+    let turn: Int
+
+    var body: some View {
+        GeometryReader { proxy in
+            let lying = turn % 180 != 0
+            AetherPlayerSurface(engine: engine)
+                .frame(width: lying ? proxy.size.height : proxy.size.width, height: lying ? proxy.size.width : proxy.size.height)
+                .rotationEffect(.degrees(Double(turn)))
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+extension CGImage {
+    /// The same picture turned clockwise by 90, 180 or 270 degrees.
+    func turned(_ degrees: Int) -> CGImage {
+        guard degrees % 360 != 0 else { return self }
+        let size = degrees % 180 == 0 ? CGSize(width: width, height: height) : CGSize(width: height, height: width)
+        guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return self }
+        context.translateBy(x: size.width / 2, y: size.height / 2)
+        context.rotate(by: -CGFloat(degrees) * .pi / 180)
+        context.draw(self, in: CGRect(x: -width / 2, y: -height / 2, width: width, height: height))
+        return context.makeImage() ?? self
+    }
+}
 
 extension View {
     /// A sheet on the Mac is as big as its content asks for; lists and forms ask for almost nothing. This gives them room.

@@ -103,8 +103,7 @@ struct PlaybackScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let engine = player.aether {
-                AetherPlayerSurface(engine: engine)
-                    .ignoresSafeArea()
+                PlayerPicture(engine: engine, turn: player.pictureTurn)
             }
             RemoteInput(isActive: !panelOpen && (player.phase == .playing || player.phase == .ended),
                         onSelect: select, onPlayPause: playPause, onMenu: exit, onMove: move, onPan: pan)

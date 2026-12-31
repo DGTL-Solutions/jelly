@@ -412,6 +412,8 @@ struct MediaStream: Decodable, Hashable, Identifiable {
     var isTextSubtitleStream: Bool?
     var width: Int?
     var height: Int?
+    /// Phones store upright videos lying on their side and note the turn here: 90, -90 or 180.
+    var rotation: Int?
     var bitDepth: Int?
     var bitRate: Int?
     var channels: Int?
@@ -424,6 +426,17 @@ struct MediaStream: Decodable, Hashable, Identifiable {
 
     var id: Int { index }
     var codecName: String { (codec ?? "").lowercased() }
+
+    /// The picture as it is meant to be seen, after the turn a phone noted.
+    var shownSize: CGSize? {
+        guard let width, let height, width > 0, height > 0 else { return nil }
+        return abs(rotation ?? 0) % 180 == 90 ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+    }
+
+    /// How far the stored picture has to be turned clockwise to stand upright: 0, 90, 180 or 270.
+    var turn: Int { ((-(rotation ?? 0)) % 360 + 360) % 360 }
+
+    var isUpright: Bool { shownSize.map { $0.height > $0.width } ?? false }
 
     var languageName: String? {
         guard let language, !language.isEmpty, language != "und" else { return nil }

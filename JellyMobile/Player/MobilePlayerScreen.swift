@@ -2,7 +2,7 @@ import SwiftUI
 import AetherEngine
 
 /// The touch player. Hosts one playback session at a time; "Nächste Folge" and "Erneut versuchen" swap in a fresh
-/// session, like the Apple TV player. On iPhone it turns the screen to landscape while it is open.
+/// session, like the Apple TV player. On iPhone it turns the screen to the shape of the picture while it is open.
 struct MobilePlayerScreen: View {
     let client: JellyfinClient
     let userID: String
@@ -22,7 +22,7 @@ struct MobilePlayerScreen: View {
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
             .onChange(of: model.playback?.id) { _, _ in if let new = model.playback, new.id != request.id { request = new } }
-            .onAppear { PlayerOrientation.enterPlayback() }
+            .onAppear { PlayerOrientation.enterPlayback(request.item) }
             .onDisappear { PlayerOrientation.leavePlayback() }
     }
 }
@@ -349,6 +349,7 @@ struct PlaybackStage: View {
             ui.keepsControls = enabled
             if enabled, player.phase == .playing { ui.showControls(autoHide: false) }
         }
+        .onChange(of: player.source?.video) { _, video in if let video { PlayerOrientation.match(video) } }
         .onChange(of: player.phase) { _, phase in
             switch phase {
             case .playing:
@@ -397,7 +398,7 @@ struct PlaybackStage: View {
                 ui.thumbnail = image
             } else if let engine = player.aether, engine.supportsCacheBackedStills,
                       let still = await engine.scrubThumbnail(atSeconds: target, maxWidth: 320), !Task.isCancelled {
-                ui.thumbnail = UIImage(pixels: still)
+                ui.thumbnail = UIImage(pixels: still.turned(player.pictureTurn))
             }
         }
     }
@@ -422,7 +423,7 @@ struct PlaybackStage: View {
     private var picture: some View {
         ZStack {
             if let engine = player.aether {
-                AetherPlayerSurface(engine: engine).ignoresSafeArea()
+                PlayerPicture(engine: engine, turn: player.pictureTurn)
             }
             PlayerControlsScrim().opacity(showsControls ? 1 : 0)
             if !pip.isActive {

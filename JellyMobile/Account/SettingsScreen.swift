@@ -8,6 +8,9 @@ struct SettingsScreen: View {
     @EnvironmentObject private var purchases: Purchases
     @AppStorage("autoplayNext") private var autoplayNext = true
     @AppStorage("skipIntros") private var skipIntros = false
+    #if os(iOS)
+    @AppStorage(PlayerOrientation.settingKey) private var turnsForPlayback = true
+    #endif
     @AppStorage(ThemeMusic.settingKey) private var themeMusic = false
     @AppStorage(SyncPlay.settingKey) private var syncPlay = false
     @AppStorage(DownloadCenter.autoNextKey) private var autoDownloadNext = false
@@ -91,7 +94,7 @@ struct SettingsScreen: View {
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {
                 case .account: page("Profile & Server") { servers; profiles; care; kids }
-                case .playback: page("Wiedergabe") { playback; slowConnectionSection; together; autoDownload }
+                case .playback: page("Wiedergabe") { playback; orientation; slowConnectionSection; together; autoDownload }
                 case .subtitles: page("Untertitel") { subtitles }
                 case .library: page("Bibliothek") { appearance; ratings }
                 case .notifications: page("Mitteilungen") { notifications }
@@ -330,6 +333,19 @@ struct SettingsScreen: View {
         } footer: {
             Text("Jelly spielt immer das Original – Video wird nie neu kodiert. Was dein Gerät selbst decodieren kann, läuft über Apples Player; alles andere – AV1, VC-1, MPEG-2 und mehr – decodiert Jelly selbst. Intros erkennt Jelly selbst, indem es den Ton benachbarter Folgen vergleicht – auch ohne Server-Plugin.")
         }
+    }
+
+    /// Only the iPhone turns by itself.
+    @ViewBuilder private var orientation: some View {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            Section {
+                Toggle("Bildschirm beim Abspielen drehen", isOn: $turnsForPlayback)
+            } footer: {
+                Text("Jelly dreht das iPhone passend zum Bild: Filme ins Querformat, hochkant gefilmte Videos ins Hochformat. Ist das aus, richtet sich Jelly danach, wie du das iPhone hältst.")
+            }
+        }
+        #endif
     }
 
     private var subtitles: some View {
