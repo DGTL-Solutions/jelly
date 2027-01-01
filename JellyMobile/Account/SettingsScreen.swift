@@ -181,13 +181,7 @@ struct SettingsScreen: View {
 
     private var hiddenTitles: some View {
         Section("Weiterschauen") {
-            NavigationLink(value: SettingsRoute.hiddenTitles) {
-                LabeledContent {
-                    if !model.hidden.document.isEmpty { Text(model.hidden.document.count, format: .number) }
-                } label: {
-                    Label("Ausgeblendete Titel", systemImage: "eye.slash")
-                }
-            }
+            NavigationLink(value: SettingsRoute.hiddenTitles) { Label("Ausgeblendete Titel", systemImage: "eye.slash") }
         }
     }
 
@@ -495,7 +489,7 @@ enum SettingsRoute: Hashable {
 
 #if DEBUG
 /// Simulator testing only, read from the launch environment (JELLY_TAB=settings opens the settings, see MainTabs):
-/// JELLY_SETTINGS=account|playback|subtitles|library|notifications|jellyseerr|subscription|info|licenses|privacy|log|license:<name> opens that page in it, JELLY_ACCOUNT_ADD=profile|server starts adding
+/// JELLY_SETTINGS=account|playback|subtitles|library|hidden|notifications|jellyseerr|subscription|info|licenses|privacy|log|license:<name> opens that page in it, JELLY_ACCOUNT_ADD=profile|server starts adding
 /// one from "Wer schaut gerade?".
 enum AccountDebug {
     private static var used: Set<String> = []

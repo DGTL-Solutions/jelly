@@ -346,17 +346,23 @@ final class AppModel: ObservableObject {
 
     /// Validates the stored token and loads the user's preferences.
     func refreshAccount() async {
-        guard let client else { return }
+        guard let client, let session else { return }
         do {
-            user = try await client.currentUser()
-            serverInfo = try? await client.publicInfo()
+            let fresh = try await client.currentUser()
+            // The viewer may have switched or signed in again meanwhile; then this is about someone else.
+            guard self.session == session else { return }
+            user = fresh
+            let info = try? await client.publicInfo()
+            guard self.session == session else { return }
+            serverInfo = info
         } catch JellyError.unauthorized {
-            await signOut()
+            guard self.session == session else { return }
+            await signOut(expired: true)
         } catch {}
     }
 
-    /// Signs the active profile out on the server and removes it from this Apple TV.
-    func signOut() async {
+    /// Signs the active profile out on the server and removes it from this Apple TV; `expired` when the server already ended the sign-in itself.
+    func signOut(expired: Bool = false) async {
         guard let session else { return }
         syncPlay.reset()
         link.disconnect()
@@ -372,10 +378,13 @@ final class AppModel: ObservableObject {
             choosingProfile = store.accounts.count > 1
         }
         SecureStore.setData(nil, for: "seerr:\(session.key)")
-        let unsent = SyncCenter.shared.forget(session.key)
+        // Who signs out takes the lists off this device. Where the server ended the sign-in they stay for a while, and nothing can be sent any more.
+        if expired { SyncCenter.shared.signInEnded(session.key) }
+        let unsent = expired ? [:] : SyncCenter.shared.forget(session.key)
         loadSeerr()
         contentChanged()
-        for (kind, document) in unsent { try? await client?.add(document, to: kind, user: session.userID) }
+        guard !expired else { return }
+        await client?.add(unsent, user: session.userID)
         await client?.logout()
     }
 
@@ -399,6 +408,8 @@ final class AppModel: ObservableObject {
     private func listChanged(_ change: SyncCenter.Change) {
         guard change.kind == .hidden, change.profile == session?.key else { return }
         hidden = HiddenTitles(SyncCenter.shared.document(.hidden, of: change.profile))
+        // Played or shown again meanwhile, here or elsewhere: nothing is left to take back.
+        if let last = justHidden, !hidden.contains(last.id) { justHidden = nil }
         // A change from elsewhere loads the rows again. One made here leaves its tile in place for a moment first.
         if change.isFromServer { contentChanged() } else { extensionsChanged() }
     }

@@ -21,7 +21,8 @@ struct HiddenTitlesPage: View {
                         let isHidden = model.hidden.contains(item.id)
                         Button { model.setHidden(item, !isHidden) } label: {
                             SettingsRowLabel(item.hiddenTitle, icon: item.isSeries || item.isEpisode ? "tv" : "film", detail: item.hiddenDetail,
-                                             value: isHidden ? String(localized: "Wieder anzeigen", comment: "Button in the list of hidden titles") : String(localized: "Wird wieder angezeigt"),
+                                             value: isHidden ? String(localized: "Wieder anzeigen", comment: "Button in the list of hidden titles")
+                                                 : String(localized: "Wird wieder angezeigt", comment: "State in the list of hidden titles: this one is back in Continue Watching"),
                                              checked: !isHidden)
                         }
                     }

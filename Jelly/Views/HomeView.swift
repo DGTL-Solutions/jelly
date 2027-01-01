@@ -155,6 +155,7 @@ struct HomeView: View {
         fresh.cache = .store
         do {
             try await fetch(fresh, user: session.userID)
+            await model.bringBackWatchedSeries()
         } catch {
             if !loaded, !Task.isCancelled { self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
         }
@@ -162,7 +163,7 @@ struct HomeView: View {
 
     private func fetch(_ client: JellyfinClient, user: String) async throws {
         // As they are while the question is asked.
-        let hidden = model.hidden, profile = model.session?.key
+        let hidden = model.leftOut, profile = model.session?.key
         do {
             async let viewsRequest = client.views(user: user)
             async let continueRequest = client.continueRows(user: user, hidden: hidden)

@@ -93,6 +93,17 @@ final class SyncCenter: ObservableObject {
         return left
     }
 
+    /// The server ended the sign-in, the viewer didn't: the copy stays for a while, with what the server hasn't got yet. Both meet again when the
+    /// profile signs in here.
+    func signInEnded(_ profile: String) {
+        for kind in SyncKind.allCases {
+            let place = Place(kind: kind, profile: profile)
+            exchanges.removeValue(forKey: place)?.cancel()
+            compared[place] = nil
+        }
+        SyncStorage.noteEnded(profile, in: defaults)
+    }
+
     private func keep(_ document: SyncDocument, at place: Place, isFromServer: Bool) {
         objectWillChange.send()
         documents[place] = document
@@ -132,19 +143,25 @@ final class SyncCenter: ObservableObject {
 }
 
 extension JellyfinClient {
-    /// Adds a list to the server's copy, outside of `SyncCenter`: the last thing a profile does before its sign-in ends.
-    func add(_ document: SyncDocument, to kind: SyncKind, user: String) async throws {
-        var page = try await syncPage(kind, user: user)
-        guard let theirs = page.document else { return }
-        page.hold(document.merged(with: theirs).trimmed(to: kind.limit, at: ServerClock.now(at: server)))
-        try await keep(page, kind, user: user)
+    /// Adds lists to the server's copies, outside of `SyncCenter`: the last thing a profile does before its sign-in ends. Like signing out itself
+    /// it waits no longer than five seconds for an answer.
+    func add(_ documents: [SyncKind: SyncDocument], user: String) async {
+        await withTaskGroup(of: Void.self) { group in
+            for (kind, document) in documents {
+                group.addTask {
+                    guard var page = try? await syncPage(kind, user: user, timeout: 5), let theirs = page.document else { return }
+                    page.hold(document.merged(with: theirs).trimmed(to: kind.limit, at: ServerClock.now(at: server)))
+                    try? await keep(page, kind, user: user, timeout: 5)
+                }
+            }
+        }
     }
 
-    func syncPage(_ kind: SyncKind, user: String) async throws -> SyncPage {
-        try SyncPage(await send("DisplayPreferences/\(kind.rawValue)", query: ["userId": user, "client": SyncPage.client]))
+    func syncPage(_ kind: SyncKind, user: String, timeout: TimeInterval = 20) async throws -> SyncPage {
+        try SyncPage(await send("DisplayPreferences/\(kind.rawValue)", query: ["userId": user, "client": SyncPage.client], timeout: timeout))
     }
 
-    func keep(_ page: SyncPage, _ kind: SyncKind, user: String) async throws {
-        _ = try await send("DisplayPreferences/\(kind.rawValue)", method: "POST", query: ["userId": user, "client": SyncPage.client], body: page.body)
+    func keep(_ page: SyncPage, _ kind: SyncKind, user: String, timeout: TimeInterval = 20) async throws {
+        _ = try await send("DisplayPreferences/\(kind.rawValue)", method: "POST", query: ["userId": user, "client": SyncPage.client], body: page.body, timeout: timeout)
     }
 }

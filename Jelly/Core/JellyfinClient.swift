@@ -535,7 +535,8 @@ enum ServerClock {
 }
 
 /// Last answers for the start screen on disk, so it appears instantly at launch and refreshes moments later.
-/// Keyed by the full address, which contains the user, so profiles never see each other's rows.
+/// Keyed by the full address, which contains the user, so profiles never see each other's rows. Only the number of titles doesn't count in
+/// "Weiterschauen" and "Nächste Folgen": hiding the first title or bringing back the last one changes it, and the next start still finds its rows.
 enum ResponseCache {
     enum Mode: Sendable { case off, only, store }
 
@@ -543,8 +544,12 @@ enum ResponseCache {
         .appendingPathComponent("Responses", isDirectory: true)
 
     private static func file(_ url: URL) -> URL {
-        let hash = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        let hash = SHA256.hash(data: Data(name(url).utf8)).map { String(format: "%02x", $0) }.joined()
         return directory.appendingPathComponent(hash)
+    }
+
+    static func name(_ url: URL) -> String {
+        url.absoluteString.replacingOccurrences(of: "&Limit=\(ContinueRows.more)&", with: "&Limit=\(ContinueRows.usual)&")
     }
 
     static func read(_ url: URL) -> Data? { try? Data(contentsOf: file(url)) }

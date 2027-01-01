@@ -643,6 +643,7 @@ struct HomeScreen: View {
         fresh.cache = .store
         do {
             try await fetch(fresh, user: session.userID)
+            await model.bringBackWatchedSeries()
         } catch {
             if !loaded, !libraryIsCancellation(error) { self.error = libraryErrorText(error) }
         }
@@ -650,7 +651,7 @@ struct HomeScreen: View {
 
     private func fetch(_ client: JellyfinClient, user: String) async throws {
         // As they are while the question is asked.
-        let hidden = model.hidden, profile = model.session?.key
+        let hidden = model.leftOut, profile = model.session?.key
         async let viewsRequest = client.views(user: user)
         async let continueRequest = client.continueRows(user: user, hidden: hidden)
         async let favoritesRequest = try? client.items(user: user, .init(types: ["Movie", "Series", "Episode"], sortBy: "SortName", filters: ["IsFavorite"], limit: 30))

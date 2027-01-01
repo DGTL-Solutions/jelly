@@ -159,9 +159,10 @@ struct WideCard: View {
             .frame(width: width, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(justHidden == nil ? nil : KeyboardShortcut("z", modifiers: .command))
-        .accessibilityHint(justHidden == nil ? Text(verbatim: "") : Text("Holt den Titel zurück."))
-        .contextMenu { if justHidden == nil { MobileItemActions(item: item, includesDetails: action != nil, row: row) } }
+        .accessibilityHint(justHidden == nil ? Text(verbatim: "") : Text("Holt den Titel zurück.", comment: "VoiceOver hint on a tile that was just hidden"))
+        .contextMenu {
+            if row != nil, model.hidden.hides(item) { UndoHiding(item: item) } else { MobileItemActions(item: item, includesDetails: action != nil, row: row) }
+        }
     }
 
     private var subtitle: String? {

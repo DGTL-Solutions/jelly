@@ -98,8 +98,10 @@ struct MediaCard: View {
             .buttonStyle(.card)
             .focused($focused)
             .accessibilityLabel(justHidden.map { cardLabel(title, HiddenCover.text(isSeries: $0.isSeries)) } ?? cardLabel(title, subtitle, watched: item.isWatched))
-            .accessibilityHint(justHidden == nil ? Text(verbatim: "") : Text("Holt den Titel zurück."))
-            .contextMenu { if justHidden == nil { ItemActions(item: item, includesDetails: action != nil, row: row) } }
+            .accessibilityHint(justHidden == nil ? Text(verbatim: "") : Text("Holt den Titel zurück.", comment: "VoiceOver hint on a tile that was just hidden"))
+            .contextMenu {
+                if row != nil, model.hidden.hides(item) { UndoHiding(item: item) } else { ItemActions(item: item, includesDetails: action != nil, row: row) }
+            }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.caption.weight(.semibold)).lineLimit(1)
@@ -111,10 +113,15 @@ struct MediaCard: View {
             .accessibilityHidden(true)
         }
         .frame(width: width, alignment: .leading)
-        // The tile goes once the focus has moved on, so the focus never stands on something that disappears.
+        // The tile goes once the focus has moved on, so the focus never stands on something that disappears. Its own menu only borrows the focus.
         .onChange(of: focused) { was, now in
-            if justHidden == nil ? now : was && !now { model.finishHiding() }
+            if justHidden == nil ? now : was && !now && !Self.hasMenuOnTop { model.finishHiding() }
         }
+    }
+
+    /// A menu or another page lies over the cards and has the focus; it returns to the card it came from.
+    private static var hasMenuOnTop: Bool {
+        UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.keyWindow?.rootViewController?.presentedViewController != nil }
     }
 
     private var title: String { item.isEpisode ? item.seriesName ?? item.name : item.name }

@@ -12576,6 +12576,9 @@
         }
       }
     },
+    "Aus Weiterschauen entfernen" : {
+      "comment" : "Menu: takes this film or episode out of the row Continue Watching. Nothing is deleted."
+    },
     "Ausgabe" : {
       "comment" : "Info panel label: audio output",
       "localizations" : {
@@ -12670,6 +12673,12 @@
           }
         }
       }
+    },
+    "Ausgeblendet" : {
+      "comment" : "On the tile of a film or episode that was just taken out of Continue Watching"
+    },
+    "Ausgeblendete Titel" : {
+
     },
     "Automatisch (empfohlen)" : {
       "localizations" : {
@@ -36371,6 +36380,9 @@
         }
       }
     },
+    "Halte in „Weiterschauen“ oder „Nächste Folgen“ einen Titel gedrückt, um ihn zu entfernen oder seine Serie zu pausieren." : {
+
+    },
     "Heimkino-Szenen" : {
       "localizations" : {
         "cs" : {
@@ -36935,6 +36947,9 @@
           }
         }
       }
+    },
+    "Holt den Titel zurück." : {
+      "comment" : "VoiceOver hint on a tile that was just hidden"
     },
     "HomeKit-Szenen bei der Wiedergabe" : {
       "localizations" : {
@@ -46577,6 +46592,9 @@
         }
       }
     },
+    "Keine ausgeblendeten Titel" : {
+
+    },
     "Keine erkannt" : {
       "localizations" : {
         "cs" : {
@@ -47047,6 +47065,9 @@
           }
         }
       }
+    },
+    "Klicke in „Weiterschauen“ oder „Nächste Folgen“ mit der rechten Maustaste auf einen Titel, um ihn zu entfernen oder seine Serie zu pausieren." : {
+      "extractionState" : "manual"
     },
     "Klicken zum Aktualisieren" : {
       "localizations" : {
@@ -61697,6 +61718,9 @@
         }
       }
     },
+    "Rückgängig" : {
+      "comment" : "Undo: on a tile that was just hidden"
+    },
     "S%lld" : {
       "comment" : "Season number (S = Staffel)",
       "localizations" : {
@@ -62749,6 +62773,12 @@
           }
         }
       }
+    },
+    "Serie pausieren" : {
+      "comment" : "Menu: leaves the series out of Continue Watching and Next Up until someone watches it again. Not about pausing playback."
+    },
+    "Serie pausiert" : {
+      "comment" : "State: the series is left out of Continue Watching. Not about paused playback."
     },
     "Serien" : {
       "localizations" : {
@@ -74564,6 +74594,12 @@
         }
       }
     },
+    "Wie weit du bist, bleibt gespeichert. Schaust du den Titel wieder, kommt er von selbst zurück. Das gilt für dieses Profil auf Apple TV, iPhone, iPad und Mac." : {
+
+    },
+    "Wieder anzeigen" : {
+      "comment" : "Button in the list of hidden titles"
+    },
     "Wiedergabe" : {
       "comment" : "Info panel label: playback pipeline",
       "extractionState" : "manual",
@@ -76074,6 +76110,9 @@
         }
       }
     },
+    "Wird wieder angezeigt" : {
+      "comment" : "State in the list of hidden titles: this one is back in Continue Watching"
+    },
     "Woanders abspielen" : {
       "localizations" : {
         "cs" : {
@@ -77116,6 +77155,9 @@
           }
         }
       }
+    },
+    "Zu den Einstellungen gehören auch deine Liste, ausgeblendete Titel und die Ton- und Untertitelwahl für deine Serien. Jelly legt sie zusätzlich in deinem Konto auf deinem Jellyfin-Server ab, damit sie auf Apple TV, iPhone, iPad und Mac gleich sind. Meldest du ein Profil ab, verschwinden sie von diesem Gerät und bleiben auf deinem Server." : {
+      "comment" : "Privacy notice, follows the paragraph about the settings stored on this device"
     },
     "Zu langsam – angepasste Qualität kann stocken" : {
       "localizations" : {

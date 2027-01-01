@@ -56,6 +56,9 @@ struct SyncDocument: Equatable, Sendable {
         entries[key] = Entry(changed: stamp(key, now), value: nil)
     }
 
+    /// The same list as if this entry had never been written.
+    func without(_ key: String) -> SyncDocument { SyncDocument(entries: entries.filter { $0.key != key }) }
+
     /// Always later than what it replaces, even where a clock is wrong: who changes an entry has seen it.
     private func stamp(_ key: String, _ now: Date) -> Int64 { max(Self.milliseconds(now), (entries[key]?.changed ?? 0) + 1) }
     private static func milliseconds(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
@@ -81,7 +84,7 @@ struct SyncDocument: Equatable, Sendable {
 
     /// The form on the server and on this device: {"v":1,"e":{"<key>":{"d":1767290000000,"v":…}}}. Anything that isn't entries with a date and a
     /// value needs another version.
-    private struct Form: Codable {
+    private struct Form: Encodable {
         var v: Int
         var e: [String: Entry]
     }
@@ -90,13 +93,14 @@ struct SyncDocument: Equatable, Sendable {
 
     var text: String { Form(v: Self.version, e: entries).json }
 
-    /// Nothing, or something nobody can read, is a list without entries; merging with it changes nothing. `nil` is a list written by a later
-    /// Jelly: it stays as it is.
+    /// Nothing, or something nobody can read, is a list without entries; merging with it changes nothing. Read entry by entry: one that is broken is
+    /// left out and doesn't take the others with it. `nil` is a list written by a later Jelly: it stays as it is.
     static func read(_ text: String?) -> SyncDocument? {
         struct Version: Decodable { var v: Int }
+        struct Found: Decodable { var e: [String: Readable<Entry>] }
         guard let data = text.map({ Data($0.utf8) }), let found = try? JSONDecoder().decode(Version.self, from: data) else { return SyncDocument() }
         guard found.v <= version else { return nil }
-        return SyncDocument(entries: (try? JSONDecoder().decode(Form.self, from: data).e) ?? [:])
+        return SyncDocument(entries: ((try? JSONDecoder().decode(Found.self, from: data).e) ?? [:]).compactMapValues(\.value))
     }
 }
 
@@ -125,6 +129,9 @@ enum JSONValue: Codable, Equatable, Sendable {
     }
 
     func read<Value: Decodable>(as type: Value.Type) -> Value? { (try? JSONEncoder().encode(self)).flatMap { try? JSONDecoder().decode(type, from: $0) } }
+
+    /// A field of an object.
+    subscript(field: String) -> JSONValue? { if case .object(let fields) = self { fields[field] } else { nil } }
 
     init(from decoder: Decoder) throws {
         let value = try decoder.singleValueContainer()
@@ -184,14 +191,28 @@ enum SyncStorage {
         for kind in SyncKind.allCases { defaults.removeObject(forKey: key(kind, profile)) }
     }
 
+    /// When the server ended a profile's sign-in, by profile.
+    private static let endedKey = "jelly-ended"
+
+    /// The server ended the sign-in, the viewer didn't sign out: the copies stay for a month, in case the profile signs in again here.
+    static func noteEnded(_ profile: String, at now: Date = Date(), in defaults: UserDefaults = defaults) {
+        defaults.set((defaults.dictionary(forKey: endedKey) ?? [:]).merging([profile: now]) { $1 }, forKey: endedKey)
+    }
+
     /// At launch: what profiles left behind that are no longer signed in on this device.
-    static func keep(only profiles: [String], in defaults: UserDefaults = defaults) {
-        // No profile at all may also mean that the keychain didn't answer.
-        guard !profiles.isEmpty else { return }
-        let wanted = Set(SyncKind.allCases.flatMap { kind in profiles.map { key(kind, $0) } })
-        for key in defaults.dictionaryRepresentation().keys where SyncKind.allCases.contains(where: { key.hasPrefix($0.rawValue + ":") }) && !wanted.contains(key) {
-            defaults.removeObject(forKey: key)
+    static func keep(only profiles: [String], at now: Date = Date(), in defaults: UserDefaults = defaults) {
+        let ended = defaults.dictionary(forKey: endedKey) as? [String: Date] ?? [:]
+        func stays(_ profile: String) -> Bool {
+            if profiles.contains(profile) { return true }
+            if let date = ended[profile] { return now.timeIntervalSince(date) < 30 * 86_400 }
+            // No profile at all may also mean that the keychain didn't answer.
+            return profiles.isEmpty
         }
+        for key in defaults.dictionaryRepresentation().keys {
+            guard let kind = SyncKind.allCases.first(where: { key.hasPrefix($0.rawValue + ":") }) else { continue }
+            if !stays(String(key.dropFirst(kind.rawValue.count + 1))) { defaults.removeObject(forKey: key) }
+        }
+        if !profiles.isEmpty, !ended.isEmpty { defaults.set(ended.filter { !profiles.contains($0.key) && stays($0.key) }, forKey: endedKey) }
     }
 }
 

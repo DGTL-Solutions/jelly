@@ -216,7 +216,6 @@ private struct SubtitleSettingsPage: View {
 }
 
 private struct LibrarySettingsPage: View {
-    @EnvironmentObject private var model: AppModel
     @AppStorage(LibraryFilters.groupingKey) private var groupsCollections = true
     @AppStorage(ThemeMusic.settingKey) private var themeMusic = false
     @AppStorage("showIMDb") private var showIMDb = true
@@ -231,8 +230,7 @@ private struct LibrarySettingsPage: View {
             }
             SettingsSection(String(localized: "Weiterschauen")) {
                 NavigationLink { HiddenTitlesPage() } label: {
-                    SettingsRowLabel(String(localized: "Ausgeblendete Titel"), icon: "eye.slash",
-                                     value: model.hidden.document.isEmpty ? nil : "\(model.hidden.document.count)", chevron: true)
+                    SettingsRowLabel(String(localized: "Ausgeblendete Titel"), icon: "eye.slash", chevron: true)
                 }
             }
             SettingsSection(String(localized: "Bewertungen bei Filmen und Serien"), footer: IMDbRatings.isAvailable

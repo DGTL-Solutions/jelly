@@ -3,6 +3,7 @@ import SwiftUI
 /// Einstellungen › Bibliothek › Ausgeblendete Titel: what was taken out of "Weiterschauen", each one tap away from coming back.
 struct HiddenTitlesScreen: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var items: [BaseItem]?
     @State private var error: String?
 
@@ -40,16 +41,22 @@ struct HiddenTitlesScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.hiddenTitle).lineLimit(2)
                 if let detail = item.hiddenDetail { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                // Beside the title an iPhone has no room for it.
+                if sizeClass == .compact { showButton(item).controlSize(.small).padding(.top, 5) }
             }
             Spacer(minLength: 8)
-            Button(String(localized: "Wieder anzeigen", comment: "Button in the list of hidden titles")) {
-                model.setHidden(item, false)
-                withAnimation { items?.removeAll { $0.id == item.id } }
-            }
-            .buttonStyle(.bordered)
+            if sizeClass != .compact { showButton(item) }
         }
         // One element for VoiceOver: title, detail, and the button as what a double tap does.
         .accessibilityElement(children: .combine)
+    }
+
+    private func showButton(_ item: BaseItem) -> some View {
+        Button(String(localized: "Wieder anzeigen", comment: "Button in the list of hidden titles")) {
+            model.setHidden(item, false)
+            withAnimation { items?.removeAll { !model.hidden.contains($0.id) } }
+        }
+        .buttonStyle(.bordered)
     }
 
     private func load() async {
