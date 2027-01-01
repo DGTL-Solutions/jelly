@@ -20,7 +20,7 @@ struct HiddenTitlesPage: View {
                     ForEach(items ?? []) { item in
                         let isHidden = model.hidden.contains(item.id)
                         Button { model.setHidden(item, !isHidden) } label: {
-                            SettingsRowLabel(item.hiddenTitle, icon: item.isSeries || item.isEpisode ? "tv" : "film", detail: item.hiddenDetail,
+                            SettingsRowLabel(item.hiddenTitle, icon: item.isSeries || item.isEpisode ? "tv" : "film", detail: detail(of: item, isHidden),
                                              value: isHidden ? String(localized: "Wieder anzeigen", comment: "Button in the list of hidden titles")
                                                  : String(localized: "Wird wieder angezeigt", comment: "State in the list of hidden titles: this one is back in Continue Watching"),
                                              checked: !isHidden)
@@ -30,6 +30,11 @@ struct HiddenTitlesPage: View {
             }
         }
         .task { await load() }
+    }
+
+    /// "Serie pausiert" only as long as it is.
+    private func detail(of item: BaseItem, _ isHidden: Bool) -> String? {
+        item.isSeries && !isHidden ? String(localized: "Serie", comment: "Item type: TV series") : item.hiddenDetail
     }
 
     private func load() async {
