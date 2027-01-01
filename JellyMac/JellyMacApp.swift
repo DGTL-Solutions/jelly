@@ -22,6 +22,7 @@ struct JellyMacApp: App {
             MobileRootView()
                 .environmentObject(model)
                 .environmentObject(model.purchases)
+                .environmentObject(model.myList)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 // Settings and other forms as grouped cards, like on iPad, instead of the Mac's label columns.

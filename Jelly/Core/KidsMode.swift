@@ -37,6 +37,7 @@ extension AppModel {
 
     private func kidsChanged() {
         objectWillChange.send()
+        myList.reset()
         contentChanged()
     }
 }

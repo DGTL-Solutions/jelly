@@ -31,6 +31,12 @@ struct ItemDetailView: View {
     enum Focus: Hashable { case play }
 
     private var current: BaseItem { details ?? item }
+    /// For "Meine Liste": the loaded title, with the copies on other servers that only its card knew.
+    private var kept: MyListSubject {
+        var title = current
+        title.copies = item.copies
+        return .item(title)
+    }
     private var source: MediaSource? {
         current.mediaSources?.first { $0.id == sourceID } ?? current.mediaSources?.first
     }
@@ -153,6 +159,7 @@ struct ItemDetailView: View {
             }
             .buttonBorderShape(.circle)
             .accessibilityLabel(current.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten")
+            if MyList.canKeep(kept) { BookmarkButton(subject: kept).buttonBorderShape(.circle) }
             if let sources = current.mediaSources, sources.count > 1 {
                 Menu {
                     Picker("Version", selection: $sourceID) {
@@ -182,6 +189,8 @@ struct ItemDetailView: View {
                 .accessibilityLabel("Gemeinsam schauen")
             }
         }
+        // Text keeps clear of the picture on the right, a long row of buttons may run into it.
+        .padding(.trailing, -480)
         if !current.isSeries, let remaining = current.remainingText {
             Text(remaining).font(.caption).foregroundStyle(.secondary)
         }

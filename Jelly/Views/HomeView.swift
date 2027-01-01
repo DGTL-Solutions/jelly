@@ -68,6 +68,9 @@ struct HomeView: View {
     @State private var playlists: [BaseItem] = []
     @State private var loaded = false
     @State private var error: String?
+    /// "Meine Liste" as it was when this page was entered (see `showsMyList`).
+    @State private var listed: [ListCard] = []
+    @State private var explained: ListCard?
 
     var body: some View {
         Group {
@@ -75,7 +78,7 @@ struct HomeView: View {
                 ErrorView(message: error) { Task { await load() } }
             } else if !loaded {
                 LoadingView(text: String(localized: "Deine Mediathek wird geladen …"))
-            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty {
+            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty && listed.isEmpty {
                 ContentUnavailableView("Noch keine Inhalte", systemImage: "film.stack",
                                        description: Text("Sobald dein Server Filme oder Serien enthält, erscheinen sie hier."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -85,6 +88,8 @@ struct HomeView: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .task(id: model.refreshID) { await load() }
+        .showsMyList($listed)
+        .explains($explained)
         .onChange(of: model.pendingOpen) { _, item in
             if let item { openItem(item); model.pendingOpen = nil }
         }
@@ -106,6 +111,16 @@ struct HomeView: View {
                 if !shownNextUp.isEmpty {
                     Shelf(title: String(localized: "Nächste Folgen"), items: shownNextUp) { item in
                         MediaCard(item: item, style: .landscape, width: 460, row: .nextUp) { model.play(item) }
+                    }
+                }
+                if !listed.isEmpty {
+                    Shelf(title: MyList.title, items: ListRowEntry.row(listed)) { entry in
+                        switch entry {
+                        case .card(let card): ListCardView(card: card, explained: $explained)
+                        case .all(let count):
+                            EndCard(title: String(localized: "Alle anzeigen", comment: "Last card of the row “Meine Liste”: opens the whole list"),
+                                    subtitle: String(localized: "\(count) Titel"), symbol: "bookmark.fill", width: 250) { openItem(.myList) }
+                        }
                     }
                 }
                 ForEach(latest) { row in

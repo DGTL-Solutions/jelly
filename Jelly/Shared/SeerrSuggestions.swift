@@ -90,7 +90,8 @@ enum SeerrSuggestions {
     /// Wishes for a title straight from its card. Returns the title in its new state, or `nil` when Jellyseerr refused –
     /// the title's own page then says why.
     static func wish(_ title: SeerrClient.Title, model: AppModel) async -> SeerrClient.Title? {
-        guard let result = try? await model.askSeerr({ try await $0.requestAll(title) }) else { return nil }
+        guard let result = try? await model.askSeerr({ try await $0.requestAll(title) }) else { model.myList.wishIsUnclear(); return nil }
+        model.myList.wished(title, approved: result == 2)
         Diagnostics.log("jellyseerr request \(title.id) status=\(result) from suggestions")
         var wished = title
         var info = wished.mediaInfo ?? SeerrClient.MediaInfo()

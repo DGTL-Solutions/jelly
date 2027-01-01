@@ -36,8 +36,18 @@ enum KidsPIN {
         if rating == nil, !hasKidsProfile(except: session) { clear() }
     }
 
+    private static let ended = "kids-ended"
+    private static var endedProfiles: [String] { SecureStore.data(for: ended).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [] }
+
+    /// The server ended the sign-in of this profile, nobody signed out: its limit stays, and with it the PIN, for when it signs in here again.
+    static func signInEnded(_ session: Session) {
+        guard rating(for: session) != nil else { return }
+        SecureStore.setData(try? JSONEncoder().encode(Array(Set(endedProfiles + [session.key]))), for: ended)
+    }
+
     private static func hasKidsProfile(except session: Session) -> Bool {
-        SecureStore.load(fallbackDeviceID: "").accounts.contains { $0.key != session.key && rating(for: $0) != nil }
+        (SecureStore.load(fallbackDeviceID: "").accounts.map(\.key) + endedProfiles)
+            .contains { $0 != session.key && SecureStore.data(for: "kids-rating:\($0)") != nil }
     }
 
     /// The server's age ratings by name ("FSK-12" → 12), saved with the kids profile. Some lists (e.g. "Neu") ignore
