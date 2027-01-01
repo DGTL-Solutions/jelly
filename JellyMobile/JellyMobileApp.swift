@@ -55,7 +55,7 @@ struct MobileRootView: View {
         // Bound to the item, the cover would close and open again while the player swaps, and both load it.
         .fullScreenCover(isPresented: Binding(get: { model.playback != nil }, set: { if !$0 { model.playback = nil } })) {
             if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
-                MobilePlayerScreen(request: request, client: client, userID: session.userID)
+                MobilePlayerScreen(request: request, client: client, session: session)
             }
         }
         .onOpenURL { url in Task { await model.open(url) } }
@@ -217,7 +217,7 @@ struct MainTabs: View {
             guard let (client, session) = model.account(origin),
                   origin == nil || !DownloadCenter.shared.records(profileKey: origin).isEmpty else { continue }
             await DownloadCenter.shared.sync(client: client, session: session)
-            await DownloadCenter.shared.keepNextEpisodes(client: client, session: session, audioLanguage: model.user?.configuration?.audioLanguagePreference)
+            await DownloadCenter.shared.keepNextEpisodes(client: client, session: session, audioLanguage: model.languages(of: origin).audio)
         }
     }
 

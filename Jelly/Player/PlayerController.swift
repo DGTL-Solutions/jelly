@@ -132,6 +132,8 @@ final class PlayerController: ObservableObject {
 
     private let client: JellyfinClient
     private let userID: String
+    /// The profile that watches (`Session.key`: its server and user). What is kept for a series belongs to it alone.
+    let account: String
     /// A downloaded copy on this device; then nothing but progress reports goes to the server.
     let offline: OfflineMedia?
     private var preference = EnginePreference.automatic
@@ -186,8 +188,12 @@ final class PlayerController: ObservableObject {
     private var reconnectAttempts = 0
     private var reconnecting = false
     private var stopped = false
-    /// Watching together (SyncPlay, SharePlay): asked before play, pause and jumps.
-    private weak var coordinator: PlaybackCoordinator?
+    /// Watching together (SyncPlay, SharePlay): asked before play, pause and jumps. Looked up each time: a group may form or end
+    /// while the film runs.
+    private var coordinator: PlaybackCoordinator? { offline == nil ? PlaybackHub.shared.coordinator : nil }
+    var isInGroup: Bool { coordinator != nil }
+    /// The group this player has taken part in, and the only one that hears about its end.
+    private weak var joinedGroup: PlaybackCoordinator?
     /// The viewer picked a quality in the panel; Jelly then never changes it on its own.
     private var qualityChosenByViewer = false
     private var adaptedDuringPlayback = false
@@ -199,13 +205,17 @@ final class PlayerController: ObservableObject {
     /// What the player received while playing, since the last stall or stream switch.
     private var lineSamples: [(date: Date, rate: Double)] = []
 
-    init(item: BaseItem, client: JellyfinClient, userID: String, offline: OfflineMedia? = nil) {
-        self.item = item
+    init(_ request: PlaybackRequest, client: JellyfinClient, session: Session) {
+        item = request.item
+        offline = request.offline
         self.client = client
-        self.userID = userID
-        self.offline = offline
+        userID = session.userID
+        account = session.key
         aether = try? AetherEngine()
     }
+
+    /// The series whose rule counts for this title; films have none.
+    private var ruledSeries: String? { item.isEpisode ? item.seriesId : nil }
 
     /// Audio delay works where the engine holds the timestamps; a server stream belongs to Apple's player.
     var canDelayAudio: Bool { engine == .direct }
@@ -252,12 +262,12 @@ final class PlayerController: ObservableObject {
     // MARK: Start
 
     /// `at` and `paused` come from watching together: everyone opens the film at the same second and waits for the others.
-    func start(fromBeginning: Bool, mediaSourceID: String?, preference: EnginePreference, audioLanguage: String?,
+    func start(fromBeginning: Bool, mediaSourceID: String?, preference: EnginePreference, languages: ViewerLanguages,
                at groupStart: Double? = nil, paused: Bool = false) async {
         phase = .preparing
         self.preference = preference
         PlaybackHub.shared.player = self
-        coordinator = offline == nil ? PlaybackHub.shared.coordinator : nil
+        joinedGroup = coordinator
         guard aether != nil else {
             phase = .failed(String(localized: "Der Player konnte nicht gestartet werden."))
             return
@@ -287,8 +297,8 @@ final class PlayerController: ObservableObject {
             self.source = source
 
             // Series memory beats the device language, which beats Jellyfin's file default.
-            let memory = item.seriesId.flatMap { TrackMemory.load(seriesID: $0) }
-            audioIndex = memory?.audioIndex(in: source) ?? TrackPreference.audioIndex(for: source, userLanguage: audioLanguage)
+            let memory = ruledSeries.flatMap { TrackMemory.load(seriesID: $0) }
+            audioIndex = memory?.audioIndex(in: source) ?? TrackPreference.audioIndex(for: source, userLanguage: languages.audio)
             var subtitleChoice = memory?.subtitleIndex(in: source) ?? source.defaultSubtitleStreamIndex ?? -1
             #if DEBUG
             let env = ProcessInfo.processInfo.environment
@@ -503,7 +513,7 @@ final class PlayerController: ObservableObject {
                 guard let self, !self.stopped, self.aether?.playbackPhase == .paused else { return }
                 guard ready || picture else { return }
                 if self.phase == .preparing { self.phase = .playing }
-                self.coordinator?.playerIsReady(self)
+                self.tellGroupReady()
             }
             .store(in: &subscriptions)
         Publishers.CombineLatest3(aether.$videoFormat, aether.$sourceDVProfile, aether.$dolbyVisionConversion)
@@ -568,7 +578,7 @@ final class PlayerController: ObservableObject {
             }
             if phase == .preparing { phase = .playing }
             if first { logReady() }
-            coordinator?.playerIsReady(self)
+            tellGroupReady()
             if !didReportStart {
                 didReportStart = true
                 Task {
@@ -588,7 +598,7 @@ final class PlayerController: ObservableObject {
             isPlaying = false
             isBuffering = false
             stalling = false
-            if phase == .playing { coordinator?.playerIsReady(self) }
+            if phase == .playing { tellGroupReady() }
             if wasPlaying, !wish { Task { await report(.progress) } }
             if playsWhenOpen, wish { play() } else { renewPausedPicture() }
         case .seeking:
@@ -805,6 +815,12 @@ final class PlayerController: ObservableObject {
         aether?.pause()
     }
 
+    private func tellGroupReady() {
+        guard let coordinator else { return }
+        joinedGroup = coordinator
+        coordinator.playerIsReady(self)
+    }
+
     // The group's commands: these act on the engine directly.
 
     func groupPlay() {
@@ -939,7 +955,7 @@ final class PlayerController: ObservableObject {
         guard !stopped else { return }
         stopped = true
         openEpisode = nil
-        coordinator?.playerClosed(self)
+        joinedGroup?.playerClosed(self)
         if PlaybackHub.shared.player === self { PlaybackHub.shared.player = nil }
         reportTask?.cancel()
         statsTask?.cancel()
@@ -1362,7 +1378,7 @@ final class PlayerController: ObservableObject {
     }
 
     private func remember(audio: Int? = nil, subtitle: Int? = nil) {
-        guard let seriesID = item.seriesId, let source else { return }
+        guard let seriesID = ruledSeries, let source else { return }
         var memory = TrackMemory.load(seriesID: seriesID) ?? TrackMemory(
             audioLanguage: source.audioStreams.first { $0.index == audioIndex }?.languageCode,
             subtitleLanguage: source.subtitleStreams.first { $0.index == subtitleIndex }?.languageCode)

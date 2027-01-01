@@ -21,6 +21,17 @@ struct PlaybackRequest: Identifiable {
     var startsPaused = false
 }
 
+/// The languages set in a profile's Jellyfin settings; nil or empty where none is set.
+struct ViewerLanguages: Codable {
+    var audio: String?
+    var subtitle: String?
+
+    init(_ user: UserDto?) {
+        audio = user?.configuration?.audioLanguagePreference
+        subtitle = user?.configuration?.subtitleLanguagePreference
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var session: Session? {
@@ -251,6 +262,7 @@ final class AppModel: ObservableObject {
                              url: server, version: info?.version))
         preselectedServer = nil
         user = result.user
+        note(ViewerLanguages(result.user), of: session.key)
         serverInfo = info
         withAnimation(.easeInOut(duration: 0.4)) {
             addingAccount = false
@@ -352,6 +364,7 @@ final class AppModel: ObservableObject {
             // The viewer may have switched or signed in again meanwhile; then this is about someone else.
             guard self.session == session else { return }
             user = fresh
+            note(ViewerLanguages(fresh), of: session.key)
             let info = try? await client.publicInfo()
             guard self.session == session else { return }
             serverInfo = info
@@ -367,6 +380,7 @@ final class AppModel: ObservableObject {
         syncPlay.reset()
         link.disconnect()
         KidsPIN.setRating(nil, for: session)
+        note(nil, of: session.key)
         let client = client
         store.accounts.removeAll { $0.key == session.key }
         store.activeKey = store.accounts.first?.key
@@ -386,6 +400,26 @@ final class AppModel: ObservableObject {
         guard !expired else { return }
         await client?.add(unsent, user: session.userID)
         await client?.logout()
+    }
+
+    private static let languagesKey = "viewerLanguages"
+
+    private var knownLanguages: [String: ViewerLanguages] {
+        UserDefaults.standard.data(forKey: Self.languagesKey).flatMap { try? JSONDecoder().decode([String: ViewerLanguages].self, from: $0) } ?? [:]
+    }
+
+    private func note(_ languages: ViewerLanguages?, of profile: String) {
+        var known = knownLanguages
+        known[profile] = languages
+        UserDefaults.standard.set(try? JSONEncoder().encode(known), forKey: Self.languagesKey)
+    }
+
+    /// The languages of the profile a title belongs to (`item.origin`), also right after a switch, at launch and without a connection.
+    /// A profile that was never in use here most likely belongs to the same person as the active one.
+    func languages(of origin: String?) -> ViewerLanguages {
+        if origin == nil || origin == session?.key, let user { return ViewerLanguages(user) }
+        let known = knownLanguages
+        return (origin ?? session?.key).flatMap { known[$0] } ?? user.map { ViewerLanguages($0) } ?? session.flatMap { known[$0.key] } ?? ViewerLanguages(nil)
     }
 
     // MARK: Lists kept on the server
@@ -615,6 +649,9 @@ final class AppModel: ObservableObject {
         guard let client, let session, let item = try? await client.item(user: session.userID, id: itemID) else { return }
         playback = PlaybackRequest(item: item, startSeconds: seconds, startsPaused: true)
     }
+
+    /// A group exists on this device, whether or not the title that plays belongs to it (`PlayerController.isInGroup`).
+    var hasGroup: Bool { syncPlay.group != nil || sharePlay.isActive }
 
     private var playsTogether: Bool { playback?.item.origin == nil }
 

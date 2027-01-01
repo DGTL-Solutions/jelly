@@ -93,7 +93,7 @@ private struct PlayerCover: ViewModifier {
         content
             .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0 { shown = false; model.playback = nil } })) {
                 if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
-                    PlayerView(request: request, client: client, userID: session.userID)
+                    PlayerView(request: request, client: client, session: session)
                 }
             }
             .onChange(of: model.playback == nil, initial: true) { _, closed in

@@ -5,20 +5,24 @@ import AetherEngine
 /// session, like the Apple TV player. On iPhone it turns the screen to the shape of the picture while it is open.
 struct MobilePlayerScreen: View {
     let client: JellyfinClient
-    let userID: String
+    let session: Session
     @EnvironmentObject private var model: AppModel
     @State private var request: PlaybackRequest
 
-    init(request: PlaybackRequest, client: JellyfinClient, userID: String) {
+    init(request: PlaybackRequest, client: JellyfinClient, session: Session) {
         self.client = client
-        self.userID = userID
+        self.session = session
         _request = State(initialValue: request)
     }
 
     var body: some View {
         // The title picked meanwhile may lie on another server than the one this began with.
         let account = model.account(request.item.origin)
-        MobilePlaybackSession(request: request, client: account?.client ?? client, userID: account?.session.userID ?? userID) { request = $0 }
+        MobilePlaybackSession(request: request, client: account?.client ?? client, session: account?.session ?? session) { new in
+            // The next episode, started in here: like one started outside it comes back to "Weiterschauen".
+            model.bringBack(new.item)
+            request = new
+        }
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
             .onChange(of: model.playback?.id) { _, _ in
@@ -79,8 +83,8 @@ final class PlaybackUI: ObservableObject {
         var seconds: Int
     }
 
-    init(item: BaseItem, client: JellyfinClient, userID: String, offline: OfflineMedia? = nil) {
-        player = PlayerController(item: item, client: client, userID: userID, offline: offline)
+    init(_ request: PlaybackRequest, client: JellyfinClient, session: Session) {
+        player = PlayerController(request, client: client, session: session)
     }
 
     var shownPosition: Double { seekTarget ?? player.position }
@@ -196,10 +200,10 @@ struct MobilePlaybackSession: View {
     @StateObject private var pip = PlayerPictureInPicture()
     @StateObject private var system = PlayerSystemBridge()
 
-    init(request: PlaybackRequest, client: JellyfinClient, userID: String, replace: @escaping (PlaybackRequest) -> Void) {
+    init(request: PlaybackRequest, client: JellyfinClient, session: Session, replace: @escaping (PlaybackRequest) -> Void) {
         self.request = request
         self.replace = replace
-        _ui = StateObject(wrappedValue: PlaybackUI(item: request.item, client: client, userID: userID, offline: request.offline))
+        _ui = StateObject(wrappedValue: PlaybackUI(request, client: client, session: session))
     }
 
     var body: some View {
@@ -336,7 +340,7 @@ struct PlaybackStage: View {
             pip.onStopInBackground = { [weak player] in player?.enterBackground() }
             await player.start(fromBeginning: request.fromBeginning, mediaSourceID: request.mediaSourceID,
                                preference: request.forceSoftware ? .software : enginePreference,
-                               audioLanguage: model.user?.configuration?.audioLanguagePreference,
+                               languages: model.languages(of: request.item.origin),
                                at: request.startSeconds, paused: request.startsPaused)
         }
         .onDisappear {
@@ -388,9 +392,11 @@ struct PlaybackStage: View {
             player.seek(to: intro.upperBound)
             player.notice = String(localized: "Intro übersprungen")
         }
-        .onChange(of: player.notice) { _, notice in
-            guard notice != nil else { return }
-            Task { try? await Task.sleep(for: .seconds(4)); player.notice = nil }
+        .task(id: player.notice) {
+            // A message that follows another one gets its own four seconds.
+            guard player.notice != nil else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { player.notice = nil }
         }
         .sleepTimer(sleep, player: player)
         .task(id: showsUpNext) {

@@ -147,7 +147,7 @@ struct DownloadQualitySheet: View {
         for item in pick.items {
             guard let info = try? await client.playbackInfo(user: session.userID, itemID: item.id),
                   let source = info.mediaSources.first(where: { $0.requiresOpening != true }) ?? info.mediaSources.first else { continue }
-            let audioIndex = TrackPreference.audioIndex(for: source, userLanguage: model.user?.configuration?.audioLanguagePreference)
+            let audioIndex = TrackPreference.audioIndex(for: source, userLanguage: model.languages(of: pick.items.first?.origin).audio)
             let audio = source.audioStreams.first { $0.index == audioIndex }
             let canConvert = model.user?.policy?.enableVideoPlaybackTranscoding ?? true
             perItem.append(DownloadPlanner.options(source: source, runtime: item.runtimeSeconds, audio: audio, canConvert: canConvert))
@@ -165,7 +165,7 @@ struct DownloadQualitySheet: View {
         do {
             for item in pick.items {
                 try await downloads.start(item, quality: quality, client: client, session: session,
-                                          audioLanguage: model.user?.configuration?.audioLanguagePreference)
+                                          audioLanguage: model.languages(of: pick.items.first?.origin).audio)
             }
             dismiss()
         } catch {
