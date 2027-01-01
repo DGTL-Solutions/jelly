@@ -49,7 +49,10 @@ final class AppModel: ObservableObject {
     @Published var preselectedServer: KnownServer?
     @Published var playback: PlaybackRequest? {
         didSet {
-            guard let playback else { return }
+            guard let playback else {
+                PlaybackHub.shared.toldMissing = []
+                return
+            }
             latestPlayback = playback
             bringBack(playback.item)
         }
@@ -110,6 +113,10 @@ final class AppModel: ObservableObject {
         session = store.active
         choosingProfile = store.accounts.count > 1 && (defaults.object(forKey: "askProfileOnLaunch") as? Bool ?? true)
         knownServers = (defaults.data(forKey: "knownServers")).flatMap { try? JSONDecoder().decode([KnownServer].self, from: $0) } ?? []
+        // Only the profiles from before 2.6 go on with the track memory everyone shared (`SeriesRule.shared`).
+        if defaults.object(forKey: SeriesRule.heirsKey) == nil, !accounts.isEmpty {
+            defaults.set(accounts.map(\.key), forKey: SeriesRule.heirsKey)
+        }
         loadSeerr()
         loadHidden()
         SyncStorage.keep(only: accounts.map(\.key))
@@ -322,6 +329,7 @@ final class AppModel: ObservableObject {
 
     private func performSwitch(to account: Session) {
         syncPlay.reset()
+        PlayerController.forgetPrepared()
         homeAddress = nil
         lastProfiles[account.serverKey] = account.key
         store.activeKey = account.key
@@ -379,6 +387,7 @@ final class AppModel: ObservableObject {
         guard let session else { return }
         syncPlay.reset()
         link.disconnect()
+        PlayerController.forgetPrepared()
         KidsPIN.setRating(nil, for: session)
         note(nil, of: session.key)
         let client = client

@@ -51,6 +51,7 @@ extension MediaSource {
             let switches = onServerStream && stream.isImageSubtitle
             let detail = [stream.languageName == nil ? nil : stream.title,
                           stream.isForced == true ? String(localized: "Erzwungen", comment: "Forced subtitles") : nil,
+                          stream.isHearingImpaired == true ? String(localized: "Für Hörgeschädigte", comment: "Subtitle search result with sound descriptions") : nil,
                           stream.isExternal == true ? String(localized: "Extern", comment: "Subtitles from a separate file") : nil,
                           stream.subtitleFormat,
                           switches ? String(localized: "Originaldatei", comment: "The original media file (not a server stream)") : nil]
@@ -86,7 +87,9 @@ final class PlayerController: ObservableObject {
     @Published private(set) var audioDelay: Double = 0
     @Published private(set) var subtitleDelay: Double = 0
     /// Short message shown over the video, e.g. when the pipeline changes.
-    @Published var notice: String?
+    @Published var notice: String? {
+        didSet { if notice == nil { showHint() } }
+    }
     /// Shown on the loading screen while the connection is measured.
     @Published private(set) var status: String?
     @Published private(set) var stats = PlaybackStats()
@@ -152,6 +155,10 @@ final class PlayerController: ObservableObject {
     /// The ASS track libass draws; it keeps running across stream switches, the script doesn't depend on the stream.
     private var assTrack: Int?
     private var subtitleDownload: Task<Int?, Error>?
+    /// To say once the picture runs and nothing more urgent stands there.
+    private var hint: String?
+    /// The picture subtitles the viewer picked, while the server's stream shows text in their place.
+    private var replacedSubtitle: Int?
     /// What the viewer asked for last. The engine reports late and not at all during a jump, so this decides what follows it.
     private var wish = true
     private var wishDate = Date.distantPast
@@ -215,7 +222,8 @@ final class PlayerController: ObservableObject {
     }
 
     /// The series whose rule counts for this title; films have none.
-    private var ruledSeries: String? { item.isEpisode ? item.seriesId : nil }
+    private var ruledSeries: String? { item.ruledSeries }
+    private var rules: SeriesRules { SeriesRules(account: account) }
 
     /// Audio delay works where the engine holds the timestamps; a server stream belongs to Apple's player.
     var canDelayAudio: Bool { engine == .direct }
@@ -276,11 +284,14 @@ final class PlayerController: ObservableObject {
         do {
             let source: MediaSource
             var playSession: String?
+            // Used once or not at all: whatever starts now, the last preparation has served its purpose.
+            let prepared = Self.prepared
+            Self.prepared = nil
             if let offline {
                 source = offline.source
             } else {
                 let info: JellyfinClient.PlaybackInfoResponse
-                if mediaSourceID == nil, let prepared = Self.prepared.removeValue(forKey: item.id), Date().timeIntervalSince(prepared.date) < 600 {
+                if let prepared, prepared.fits(.init(account: account, itemID: item.id, sourceID: mediaSourceID), shown: item) {
                     item = prepared.item
                     info = prepared.info
                 } else {
@@ -296,10 +307,13 @@ final class PlayerController: ObservableObject {
             }
             self.source = source
 
-            // Series memory beats the device language, which beats Jellyfin's file default.
-            let memory = ruledSeries.flatMap { TrackMemory.load(seriesID: $0) }
-            audioIndex = memory?.audioIndex(in: source) ?? TrackPreference.audioIndex(for: source, userLanguage: languages.audio)
-            var subtitleChoice = memory?.subtitleIndex(in: source) ?? source.defaultSubtitleStreamIndex ?? -1
+            // What the profile picked in this series, otherwise Jellyfin's default or the device's language. Read only now: another
+            // device's pick may have arrived while the server answered.
+            let rule = ruledSeries.flatMap { rules.rule(for: $0) }
+            let choice = TrackSelection(rule, in: source, userLanguage: languages.audio)
+            audioIndex = choice.audio
+            var subtitleChoice = choice.subtitle
+            if let missing = choice.hint, PlaybackHub.shared.toldMissing.insert("\(account)|\(ruledSeries ?? item.id)").inserted { hint = missing }
             #if DEBUG
             let env = ProcessInfo.processInfo.environment
             if let index = env["JELLY_SUBTITLE"].flatMap(Int.init) { subtitleChoice = index }
@@ -332,7 +346,7 @@ final class PlayerController: ObservableObject {
             #endif
             Diagnostics.log("play \"\(item.name)\" \(source.container ?? "?") \(source.video?.codecName ?? "?")/"
                 + "\(source.video?.videoRangeType ?? "?") audio=\(audio?.codecName ?? "-")/\(audio?.profile ?? "") "
-                + "sub=\(subtitle?.codecName ?? "off") plan=\(plan.engine.rawValue) \"\(plan.reason)\"")
+                + "sub=\(subtitle?.codecName ?? "off") tracks=\(audioIndex ?? -1)/\(subtitleChoice) rule=\(rule?.log ?? "-") plan=\(plan.engine.rawValue) \"\(plan.reason)\"")
             duration = Ticks.seconds(source.runTimeTicks ?? item.runTimeTicks)
             position = start
             chapters = item.chapters ?? []
@@ -379,6 +393,7 @@ final class PlayerController: ObservableObject {
         guard !stopped else { throw CancellationError() }
         self.plan = plan
         engine = plan.engine
+        replacePictureSubtitles(in: source)
         pictureTurn = 0
         playSessionID = session
         stats.required = plan.requiredBitrate(source: source, audio: source.audioStreams.first { $0.index == audioIndex })
@@ -577,7 +592,10 @@ final class PlayerController: ObservableObject {
                 Diagnostics.log("reconnected at \(Int(position))s")
             }
             if phase == .preparing { phase = .playing }
-            if first { logReady() }
+            if first {
+                logReady()
+                showHint()
+            }
             tellGroupReady()
             if !didReportStart {
                 didReportStart = true
@@ -960,6 +978,7 @@ final class PlayerController: ObservableObject {
         reportTask?.cancel()
         statsTask?.cancel()
         introTask?.cancel()
+        prepareTask?.cancel()
         subtitleCatchUp?.cancel()
         position = currentTime
         assOverlay.stop()
@@ -1204,6 +1223,7 @@ final class PlayerController: ObservableObject {
 
     func selectSubtitle(_ index: Int) {
         remember(subtitle: index)
+        replacedSubtitle = nil
         subtitleIndex = index >= 0 ? index : nil
         Task { await report(.progress) }
         guard index >= 0, engine == .server, let base = originalPlan,
@@ -1228,7 +1248,7 @@ final class PlayerController: ObservableObject {
         assOverlay.stop()
         assTrack = nil
         defer { if pictureIsElsewhere { subtitlesFollowPicture() } }
-        guard let source, let stream else { return }
+        guard let source, let stream, !(engine == .server && stream.isImageSubtitle) else { return }
         if stream.isASS {
             assTrack = stream.index
             Task { await startASS(stream) }
@@ -1247,6 +1267,28 @@ final class PlayerController: ObservableObject {
         } else {
             Diagnostics.log("subtitle \(stream.index) not found among \(aether.subtitleTracks.map(\.id))")
         }
+    }
+
+    /// Picture subtitles exist only in the original file. The server's stream shows text of the same language and kind instead;
+    /// without any Jelly says so. Back on the original the viewer's own pick returns.
+    private func replacePictureSubtitles(in source: MediaSource) {
+        if engine == .direct, let own = replacedSubtitle {
+            subtitleIndex = own
+            replacedSubtitle = nil
+        }
+        guard engine == .server, let shown = source.subtitleStreams.first(where: { $0.index == subtitleIndex }), shown.isImageSubtitle else { return }
+        if let text = TrackChoice(shown, among: source.subtitleStreams).match(in: source.subtitleStreams.filter { !$0.isImageSubtitle }) {
+            replacedSubtitle = shown.index
+            subtitleIndex = text.index
+        } else {
+            hint = String(localized: "Diese Untertitel gibt es nur in der Originaldatei. Wähle dafür unter Qualität „Original“.", comment: "Picture subtitles can't be part of a converted stream")
+        }
+    }
+
+    private func showHint() {
+        guard notice == nil, phase == .playing, streamStarted, let hint else { return }
+        self.hint = nil
+        notice = hint
     }
 
     /// After a jump the engine reads subtitles from the key frame before the new position on. A line that began even earlier
@@ -1320,6 +1362,7 @@ final class PlayerController: ObservableObject {
             // One more file moves the numbers of all tracks, so those in use are looked up again.
             audioIndex = fresh.index(of: audioIndex, in: before) ?? audioIndex
             subtitleIndex = fresh.index(of: subtitleIndex, in: before)
+            replacedSubtitle = fresh.index(of: replacedSubtitle, in: before)
             assTrack = fresh.index(of: assTrack, in: before)
             externalTracks = externalTracks.reduce(into: [:]) { moved, track in
                 if let index = fresh.index(of: track.key, in: before) { moved[index] = track.value }
@@ -1377,18 +1420,15 @@ final class PlayerController: ObservableObject {
         Diagnostics.log("ass track \(stream.index) bytes=\(script.count) fonts=\(fonts.count) active=\(assOverlay.isActive)")
     }
 
-    private func remember(audio: Int? = nil, subtitle: Int? = nil) {
-        guard let seriesID = ruledSeries, let source else { return }
-        var memory = TrackMemory.load(seriesID: seriesID) ?? TrackMemory(
-            audioLanguage: source.audioStreams.first { $0.index == audioIndex }?.languageCode,
-            subtitleLanguage: source.subtitleStreams.first { $0.index == subtitleIndex }?.languageCode)
-        if let audio { memory.audioLanguage = source.audioStreams.first { $0.index == audio }?.languageCode }
-        if let subtitle {
-            let stream = source.subtitleStreams.first { $0.index == subtitle }
-            memory.subtitleLanguage = stream?.languageCode
-            memory.subtitleForced = stream?.isForced ?? false
+    /// What the viewer picked, by its number in the running title: -1 is "off", nil leaves a part alone. Kept for the series and for
+    /// this profile only. Nothing Jelly switches by itself comes through here.
+    private func remember(audio: Int? = nil, subtitle: Int? = nil, second: Int? = nil) {
+        guard let series = ruledSeries, let source else { return }
+        rules.change(series) { rule in
+            if let choice = audio.flatMap(source.choice(audio:)) { rule.audio = choice }
+            if let choice = subtitle.flatMap(source.choice(subtitle:)) { rule.subtitle = choice }
+            if let choice = second.flatMap(source.choice(subtitle:)) { rule.secondSubtitle = choice.role == .off ? nil : choice }
         }
-        memory.save(seriesID: seriesID)
     }
 
     /// The server extracts embedded subtitles from the whole file the first time, which can take a while.
@@ -1461,15 +1501,16 @@ final class PlayerController: ObservableObject {
         if let credits, credits.lowerBound > position { creditsStart = credits.lowerBound }
     }
 
-    private struct Prepared {
-        let item: BaseItem
-        let info: JellyfinClient.PlaybackInfoResponse
-        let date: Date
-    }
-
-    /// The next episode's details and stream info, fetched while the credits run.
-    private static var prepared: [String: Prepared] = [:]
+    /// The next episode's details and stream info, fetched while the credits run. One place is enough: only one follows.
+    private static var prepared: PreparedEpisode?
     private var nextPrepared = false
+    private var prepareTask: Task<Void, Never>?
+
+    /// The profile changed: what was fetched for the last one is nobody's any more.
+    static func forgetPrepared() {
+        prepared = nil
+        AetherEngine.discardPrewarmedSources()
+    }
 
     /// Fetches what the next episode needs to start – and measures the line if the file is big and the last
     /// measurement is old, while this one still has buffer to spare – so it starts right away.
@@ -1479,11 +1520,14 @@ final class PlayerController: ObservableObject {
         let client = client, user = userID, spare = stats.bufferAhead ?? 0
         // Only where this episode plays the original file: then the next one will too.
         let original = plan?.engine == .direct && quality == 0
-        Task {
+        // It opens without a version picked, so that is what is fetched.
+        let key = PreparedEpisode.Key(account: account, itemID: next.id)
+        prepareTask = Task { [weak self] in
             async let full = try? client.item(user: user, id: next.id)
             guard let info = try? await client.playbackInfo(user: user, itemID: next.id), let item = await full else { return }
-            Self.prepared = Self.prepared.filter { Date().timeIntervalSince($0.value.date) < 600 }
-            Self.prepared[next.id] = Prepared(item: item, info: info, date: Date())
+            // Closed or replaced meanwhile: an answer that comes now is nobody's.
+            guard !Task.isCancelled, self?.stopped == false, PlaybackHub.shared.player === self else { return }
+            Self.prepared = PreparedEpisode(key: key, item: item, info: info)
             Diagnostics.log("prepared next \"\(item.name)\"")
             // The first megabytes of the next episode, fetched while the credits run: it starts without waiting for them.
             if original, let source = info.mediaSources.first(where: { $0.requiresOpening != true }) ?? info.mediaSources.first {
@@ -1491,6 +1535,8 @@ final class PlayerController: ObservableObject {
                 let report = await AetherEngine.prewarm(url: url, httpHeaders: ["Authorization": client.authorization])
                 Diagnostics.log("prewarmed next: \(report)")
             }
+            // Not while the next one already loads.
+            guard !Task.isCancelled else { return }
             if let source = info.mediaSources.first, Double(source.bitrate ?? 0) > 15_000_000, !ServerLocator.isPrivate(client.server),
                NetworkProbe.recent(for: client.server) == nil, spare > 15 {
                 _ = await NetworkProbe.measure(client: client, itemID: next.id, source: source)
@@ -1614,7 +1660,7 @@ final class PlayerController: ObservableObject {
 
     private func progressReport(paused: Bool) -> JellyfinClient.ProgressReport {
         JellyfinClient.ProgressReport(itemID: item.id, sourceID: source?.id ?? item.id, playSessionID: playSessionID,
-                                      seconds: position, isPaused: paused, audioIndex: audioIndex, subtitleIndex: subtitleIndex,
+                                      seconds: position, isPaused: paused, audioIndex: audioIndex, subtitleIndex: replacedSubtitle ?? subtitleIndex,
                                       playMethod: plan?.playMethod ?? engine.playMethod)
     }
 

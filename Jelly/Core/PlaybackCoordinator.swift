@@ -20,6 +20,8 @@ protocol PlaybackCoordinator: AnyObject {
 final class PlaybackHub {
     static let shared = PlaybackHub()
     weak var player: PlayerController?
+    /// Series that were already said to lack what the viewer picked; once is enough until the player closes.
+    var toldMissing = Set<String>()
     /// SharePlay wins over a SyncPlay group while a FaceTime session runs.
     var coordinators: [() -> PlaybackCoordinator?] = []
     var coordinator: PlaybackCoordinator? { coordinators.lazy.compactMap { $0() }.first }

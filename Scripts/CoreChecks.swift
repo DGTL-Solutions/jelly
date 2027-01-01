@@ -367,7 +367,8 @@ struct CoreChecks {
         precondition(FilmSeriesGrid.name(of: guardians) == "Guardians of the Galaxy", FilmSeriesGrid.name(of: guardians))
         try checkSync()
         try await checkContinue()
-        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles.")
+        try checkTracks()
+        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series.")
     }
 }
 
@@ -488,6 +489,119 @@ extension CoreChecks {
     }
 
     /// "Aus Weiterschauen entfernen" and "Serie pausieren": gone from the rows until it is watched again, whichever device plays it.
+    /// Sound and subtitles per series and profile, and the prepared next episode.
+    static func checkTracks() throws {
+        // A language has one name, however the file writes it; also those the old table didn't know.
+        func tag(_ language: String) -> String? { MediaStream(type: "Audio", index: 0, language: language).languageTag }
+        let codes = ["ger": "de", "deu": "de", "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "dut": "nl", "nld": "nl", "por": "pt",
+                     "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh", "dan": "da", "swe": "sv", "nor": "nb",
+                     "nob": "nb", "cze": "cs", "ces": "cs", "hun": "hu", "ukr": "uk", "fin": "fi", "vie": "vi", "gre": "el", "ell": "el", "ara": "ar"]
+        for (code, short) in codes { precondition(tag(code) == short, "\(code) → \(tag(code) ?? "nil")") }
+        precondition(["de-DE": "de", "pt-BR": "pt", "zh-Hans-DE": "zh", "nb-NO": "nb", "fil-PH": "fil"].allSatisfy { MediaStream.languageCode(of: $0.key) == $0.value })
+        // Names that move between versions of the system; what one device wrote down the other still finds.
+        precondition(["no": "nb", "iw": "he", "heb": "he", "in": "id", "tgl": "fil", "scr": "hr", "cmn": "zh"].allSatisfy { tag($0.key) == $0.value })
+        precondition(TrackChoice(language: "no").speaks(MediaStream(type: "Audio", index: 0, language: "nor")))
+        precondition(tag("pob") == "pt-BR" && MediaStream(type: "Audio", index: 0, language: "pob").languageCode == "pt" && tag("und") == nil)
+        // What a title says about a track.
+        for (title, sound, role) in [("Signs & Songs", false, TrackRole.signs), ("Full Subtitles (Signs & Dialogue)", false, .full), ("English SDH", false, .sdh),
+                                     ("Deutsch (Forced)", false, .forced), ("Forced Dialogue", false, .forced), ("Regiekommentar", true, .commentary), ("Audiodeskription", true, .described)] {
+            precondition(TrackRole.hint(title, sound: sound) == role, title)
+        }
+        precondition(["English (non-SDH)", "Design", "Stil", ""].allSatisfy { TrackRole.hint($0, sound: false) == nil } && TrackRole.hint("Adventure", sound: true) == nil)
+        // Series rules: the same track again, whatever its number and its neighbours.
+        func sound(_ index: Int, _ language: String?, _ title: String? = nil, _ codec: String = "aac", _ channels: Int = 2, standard: Bool = false) -> MediaStream {
+            MediaStream(type: "Audio", index: index, codec: codec, language: language, title: title, isDefault: standard, channels: channels)
+        }
+        func text(_ index: Int, _ language: String?, _ title: String? = nil, _ codec: String = "subrip", forced: Bool = false, sdh: Bool = false, file: Bool = false) -> MediaStream {
+            MediaStream(type: "Subtitle", index: index, codec: codec, language: language, title: title, isForced: forced, isHearingImpaired: sdh, isExternal: file)
+        }
+        func source(_ streams: [MediaStream], sound: Int? = nil, text: Int? = nil) -> MediaSource {
+            MediaSource(id: "s", mediaStreams: streams, defaultAudioStreamIndex: sound, defaultSubtitleStreamIndex: text)
+        }
+        func start(_ rule: SeriesRule?, _ source: MediaSource) -> TrackSelection { TrackSelection(rule, in: source, userLanguage: nil, deviceLanguage: "de") }
+        func german(_ role: TrackRole = .full) -> TrackChoice { TrackChoice(language: "de", role: role) }
+        let anime = source([sound(1, "ger", standard: true), sound(2, "jpn"), text(3, "ger", "Vollständig", "ass"), text(4, "ger", "Signs & Songs", "ass", forced: true)], sound: 1)
+        let picked = SeriesRule(audio: anime.choice(audio: 2), subtitle: anime.choice(subtitle: 3))
+        let reordered = source([text(0, "eng", nil, "srt", file: true), sound(2, "jpn"), sound(3, "ger", standard: true), text(4, "ger", "Signs & Songs", "ass", forced: true),
+                                text(5, "ger", "Vollständig", "ass")], sound: 3)
+        precondition(start(picked, reordered) == TrackSelection(audio: 2, subtitle: 5), "\(start(picked, reordered))")
+        // No rule, "Automatisch", off and a language that isn't there are four different things.
+        let plainFile = source([sound(1, "ger"), text(2, "ger"), text(3, "eng")], sound: 1, text: 3)
+        precondition(start(nil, plainFile).subtitle == 3 && start(SeriesRule(), plainFile).subtitle == 3 && start(SeriesRule(subtitle: .off), plainFile).subtitle == -1)
+        precondition(start(SeriesRule(subtitle: TrackChoice(language: "fr")), plainFile) == TrackSelection(audio: 1, subtitle: 3, missingSubtitle: "fr"))
+        precondition(start(SeriesRule(audio: TrackChoice(language: "ja")), plainFile) == TrackSelection(audio: 1, subtitle: 3, missingAudio: "ja"))
+        // Signs before the full track; only signs: the normal logic. No forced track: nothing instead of everything.
+        precondition(start(SeriesRule(subtitle: TrackChoice(language: "en")), source([text(2, "eng", "Signs"), text(3, "eng", "Full")])).subtitle == 3)
+        precondition(start(SeriesRule(subtitle: TrackChoice(language: "en")), source([text(2, "eng", "Signs")])).subtitle == -1)
+        precondition(start(SeriesRule(audio: german(), subtitle: german(.forced)), source([sound(1, "ger"), text(2, "ger")], sound: 1, text: 2)).subtitle == -1)
+        precondition(start(SeriesRule(audio: german(), subtitle: german(.forced)), source([sound(1, "eng"), text(2, "ger")], sound: 1, text: 2)).subtitle == 2)
+        precondition(start(SeriesRule(audio: TrackChoice(language: "en")), source([sound(1, "ger"), sound(2, "eng", "Commentary")], sound: 1)).audio == 1)
+        // Forced subtitles picked and the sound is foreign: now everything needs translating, whether or not the sound was picked too.
+        let foreign = source([sound(1, "eng", standard: true), text(2, "ger"), text(3, "eng")], sound: 1)
+        for rule in [SeriesRule(subtitle: german(.forced)), SeriesRule(audio: german(), subtitle: german(.forced)), SeriesRule(subtitle: german(.signs))] {
+            precondition(start(rule, foreign).subtitle == 2, "\(start(rule, foreign))")
+        }
+        precondition(start(SeriesRule(audio: TrackChoice(language: "en"), subtitle: german(.forced)), foreign) == TrackSelection(audio: 1, subtitle: -1))
+        // Two tracks that nothing tells apart: the server's default decides, wherever it is asked.
+        let twins = [text(2, "ger"), text(3, "ger")]
+        precondition(german().match(in: twins)?.index == 2 && german().match(in: twins, preferred: 3)?.index == 3)
+        precondition(start(SeriesRule(subtitle: german()), source(twins, text: 3)).subtitle == 3)
+        // The marks in the file beat the title; the same title helps where nothing else fits.
+        let english = SeriesRule(subtitle: TrackChoice(language: "en", title: "English"))
+        precondition(start(english, source([text(2, "eng", "English", forced: true), text(3, "eng", "English SDH", sdh: true)])).subtitle == 3)
+        precondition(start(english, source([text(2, "eng", "English", forced: true)])).subtitle == 2)
+        // Two German tracks: the same title, then the same channels and codec. A single one leaves the next episode its best track.
+        let pair = source([sound(1, "ger", "Surround", "dts", 6, standard: true), sound(2, "ger", "Stereo", "ac3")], sound: 1)
+        precondition(start(SeriesRule(audio: pair.choice(audio: 2)), source([sound(1, "ger", "stereo", "ac3"), sound(2, "ger", "Surround", "dts", 6, standard: true)], sound: 2)).audio == 1)
+        precondition(start(SeriesRule(audio: pair.choice(audio: 2)), source([sound(1, "ger", nil, "dts", 6, standard: true), sound(2, "ger", nil, "ac3")], sound: 1)).audio == 2)
+        precondition(source([sound(1, "ger", nil, "ac3")]).choice(audio: 1) == german())
+        // Languages that 2.5.1 took for "off", tracks without a language, Brazilian Portuguese, the second subtitles.
+        let rare = source([sound(1, nil, "English"), sound(2, nil, "Japanese"), text(3, "vie"), text(4, nil)], sound: 1)
+        precondition(start(SeriesRule(audio: rare.choice(audio: 2), subtitle: rare.choice(subtitle: 3)), rare) == TrackSelection(audio: 2, subtitle: 3))
+        precondition(start(SeriesRule(subtitle: rare.choice(subtitle: 4)), rare).subtitle == 4 && rare.choice(subtitle: 9) == nil && rare.choice(audio: 3) == nil)
+        precondition(rare.choice(subtitle: -1) == .off && rare.choice(subtitle: -3) == nil && rare.choice(audio: -1) == nil)
+        precondition(start(SeriesRule(subtitle: TrackChoice(language: "pt-BR")), source([text(2, "por"), text(3, "pob", file: true)])).subtitle == 3)
+        let both = SeriesRule(subtitle: TrackChoice(language: "ja"), secondSubtitle: german())
+        precondition(both.secondIndex(in: source([text(2, "ger", nil, "pgssub"), text(3, "jpn"), text(4, "ger")]), besides: 3) == 4)
+        precondition(both.secondIndex(in: source([text(2, "ger")]), besides: 2) == nil && picked.secondIndex(in: reordered, besides: nil) == nil)
+        // The second one joins the first, and takes its place where that is missing.
+        let pairRule = SeriesRule(subtitle: TrackChoice(language: "fr"), secondSubtitle: TrackChoice(language: "en"))
+        precondition(start(pairRule, source([text(2, "fra"), text(3, "eng")])) == TrackSelection(subtitle: 2, second: 3))
+        precondition(start(pairRule, plainFile) == TrackSelection(audio: 1, subtitle: 3, missingSubtitle: "fr"))
+        precondition(start(SeriesRule(subtitle: german(.forced), secondSubtitle: german()), source([sound(1, "ger"), text(2, "ger")], sound: 1)).subtitle == 2)
+        precondition(start(SeriesRule(subtitle: .off, secondSubtitle: german()), plainFile) == TrackSelection(audio: 1, subtitle: -1))
+        // Stored form: "Automatisch" is an empty entry and ends the old shared rule; later versions may add roles and fields.
+        let ruleJSON = #"{"audio":{"language":"ja","role":"full"},"speed":1.25,"subtitle":{"role":"off"}}"#
+        let stored = SeriesRule(audio: TrackChoice(language: "ja"), subtitle: .off, speed: 1.25)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let written = try [stored, SeriesRule()].map { String(decoding: try encoder.encode($0), as: UTF8.self) }
+        precondition(written == [ruleJSON, "{}"], "\(written)")
+        let later = try JSONDecoder().decode(SeriesRule.self, from: Data(#"{"audio":{"language":"de","role":"new","x":1},"subtitle":[1],"speed":"fast","y":{}}"#.utf8))
+        precondition(later == SeriesRule(audio: german()))
+        let memory = UserDefaults(suiteName: "jelly-core-checks")!
+        defer { memory.removePersistentDomain(forName: "jelly-core-checks") }
+        memory.set(Data(#"{"audioLanguage":"ja","subtitleLanguage":"de","subtitleForced":true}"#.utf8), forKey: "trackMemory.a")
+        memory.set(Data(#"{"audioLanguage":"de","subtitleForced":false}"#.utf8), forKey: "trackMemory.b")
+        let earlier = SeriesRule.shared(series: "a", account: "s/mia", defaults: memory)
+        precondition(earlier == SeriesRule(audio: TrackChoice(language: "ja"), subtitle: german(.forced)) && SeriesRule.shared(series: "c", account: "s/mia", defaults: memory) == nil)
+        precondition(SeriesRule.shared(series: "b", account: "s/mia", defaults: memory) == SeriesRule(audio: german(), subtitle: .off))
+        memory.set(["s/mia"], forKey: SeriesRule.heirsKey)
+        precondition(SeriesRule.shared(series: "a", account: "s/mia", defaults: memory) != nil && SeriesRule.shared(series: "a", account: "s/new", defaults: memory) == nil)
+        // The prepared next episode: only for the same profile, server and version, for ten minutes, while its position is the same.
+        func ahead(_ seconds: Double) -> BaseItem {
+            var item = BaseItem(id: "e2", name: "Folge 2", type: "Episode")
+            item.userData = UserItemData(playbackPositionTicks: Ticks.from(seconds: seconds))
+            return item
+        }
+        let fetched = Date(timeIntervalSince1970: 1_800_000_000)
+        let next = PreparedEpisode(key: .init(account: "s/mia", itemID: "e2"), item: ahead(0), info: .init(mediaSources: []), date: fetched)
+        precondition(next.fits(.init(account: "s/mia", itemID: "e2"), shown: ahead(0), now: fetched.addingTimeInterval(60)))
+        precondition(!next.fits(.init(account: "s/tom", itemID: "e2"), shown: ahead(0), now: fetched) && !next.fits(.init(account: "t/mia", itemID: "e2"), shown: ahead(0), now: fetched))
+        precondition(!next.fits(.init(account: "s/mia", itemID: "e2", sourceID: "4k"), shown: ahead(0), now: fetched) && !next.fits(.init(account: "s/mia", itemID: "e3"), shown: ahead(0), now: fetched))
+        precondition(!next.fits(.init(account: "s/mia", itemID: "e2"), shown: ahead(0), now: fetched.addingTimeInterval(601)) && !next.fits(.init(account: "s/mia", itemID: "e2"), shown: ahead(240), now: fetched))
+    }
+
     static func checkContinue() async throws {
         func tile(_ id: String, _ type: String = "Movie", series: String? = nil, tmdb: Int? = nil, versions: [String] = [], played: String? = nil) -> BaseItem {
             var fields: [String: Any] = ["Id": id, "Name": id, "Type": series == nil ? type : "Episode", "MediaSources": versions.map { ["Id": $0] }]

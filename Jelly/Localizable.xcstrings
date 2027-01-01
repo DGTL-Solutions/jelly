@@ -24865,6 +24865,9 @@
         }
       }
     },
+    "Diese Untertitel gibt es nur in der Originaldatei. Wähle dafür unter Qualität „Original“." : {
+      "comment" : "Picture subtitles can't be part of a converted stream"
+    },
     "Dieselbe PIN gilt für alle Kinderprofile auf diesem Gerät." : {
       "localizations" : {
         "cs" : {
@@ -36758,6 +36761,12 @@
           }
         }
       }
+    },
+    "Hier fehlen die Untertitel, die du gewählt hast (%@)." : {
+      "comment" : "An episode lacks the subtitles picked for the series; in brackets the name of their language, e.g. Deutsch"
+    },
+    "Hier fehlt der Ton, den du gewählt hast (%@)." : {
+      "comment" : "An episode lacks the sound picked for the series; in brackets the name of its language, e.g. Japanisch"
     },
     "Hilfe und Kontakt" : {
       "localizations" : {

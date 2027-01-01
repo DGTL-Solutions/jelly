@@ -216,8 +216,8 @@ final class DownloadCenter: NSObject, ObservableObject {
         guard let source = info.mediaSources.first(where: { $0.requiresOpening != true }) ?? info.mediaSources.first else {
             throw JellyError.unsupported
         }
-        let memory = full.seriesId.flatMap { TrackMemory.load(seriesID: $0) }
-        let audioIndex = memory?.audioIndex(in: source) ?? TrackPreference.audioIndex(for: source, userLanguage: audioLanguage)
+        let rule = full.ruledSeries.flatMap { SeriesRules(account: session.key).rule(for: $0) }
+        let audioIndex = TrackSelection(rule, in: source, userLanguage: audioLanguage).audio
         let audio = source.audioStreams.first { $0.index == audioIndex }
         let option = DownloadPlanner.options(source: source, runtime: full.runtimeSeconds, audio: audio)
             .first { $0.quality == quality } ?? DownloadPlanner.options(source: source, runtime: full.runtimeSeconds, audio: audio)[0]

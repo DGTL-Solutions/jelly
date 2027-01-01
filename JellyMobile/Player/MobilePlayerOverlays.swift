@@ -189,12 +189,11 @@ struct PlayerNotice: View {
 
     var body: some View {
         VStack {
-            Label { message } icon: { Image(systemName: "info.circle.fill") }
-                .font(.footnote.weight(.semibold))
-                .multilineTextAlignment(.leading)
-                // As wide as the text, at most about two thirds of a phone in landscape; longer messages wrap.
-                .frame(maxWidth: 520)
-                .fixedSize(horizontal: true, vertical: false)
+            // As wide as the text while it fits on one line; longer messages wrap.
+            ViewThatFits(in: .horizontal) {
+                label.fixedSize()
+                label.fixedSize(horizontal: false, vertical: true)
+            }
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .playerGlass(RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: false)
                 .padding(.horizontal, 20)
@@ -203,6 +202,12 @@ struct PlayerNotice: View {
         }
         .animation(.easeInOut(duration: 0.25), value: lifted)
         .allowsHitTesting(false)
+    }
+
+    private var label: some View {
+        Label { message } icon: { Image(systemName: "info.circle.fill") }
+            .font(.footnote.weight(.semibold))
+            .multilineTextAlignment(.leading)
     }
 
     private var message: Text {

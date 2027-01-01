@@ -409,6 +409,8 @@ struct MediaStream: Decodable, Hashable, Identifiable {
     var displayTitle: String?
     var isDefault: Bool?
     var isForced: Bool?
+    /// With sound descriptions (SDH), since Jellyfin 10.9.
+    var isHearingImpaired: Bool?
     var isExternal: Bool?
     /// Of a separate file, on the server.
     var path: String?
@@ -442,10 +444,7 @@ struct MediaStream: Decodable, Hashable, Identifiable {
 
     var isUpright: Bool { shownSize.map { $0.height > $0.width } ?? false }
 
-    var languageName: String? {
-        guard let language, !language.isEmpty, language != "und" else { return nil }
-        return Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en").localizedString(forLanguageCode: language) ?? language
-    }
+    var languageName: String? { Self.languageName(of: language) }
 
     var label: String {
         if let displayTitle, !displayTitle.isEmpty { return displayTitle }
@@ -467,14 +466,32 @@ struct MediaStream: Decodable, Hashable, Identifiable {
         return names[codecName] ?? codec?.uppercased()
     }
 
-    /// ISO 639-2 code ("ger", "deu", "eng") reduced to the two-letter code ("de", "en").
-    var languageCode: String? {
+    /// The language under one name, however the file writes it: "de" for "ger" and "deu", "pt-BR" for Brazilian Portuguese, three
+    /// letters where there is no shorter code. Nil when the file doesn't say.
+    var languageTag: String? { Self.languageTag(of: language) }
+    /// Without the region: "pt".
+    var languageCode: String? { Self.languageCode(of: language) }
+
+    /// Jelly's own names come first and stay as they are: the tags are stored on the server, and the system's answer depends on its version.
+    private static let tags = [
+        "ger": "de", "deu": "de", "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "dut": "nl", "nld": "nl", "por": "pt",
+        "pob": "pt-BR", "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh", "cmn": "zh", "dan": "da",
+        "swe": "sv", "nor": "nb", "nob": "nb", "no": "nb", "cze": "cs", "ces": "cs", "hun": "hu", "ukr": "uk", "fin": "fi", "heb": "he",
+        "iw": "he", "ind": "id", "in": "id", "tgl": "fil", "tl": "fil", "hrv": "hr", "scr": "hr", "srp": "sr", "scc": "sr"
+    ]
+
+    static func languageTag(of language: String?) -> String? {
         guard let language = language?.lowercased(), !language.isEmpty, language != "und" else { return nil }
-        let bibliographic = ["ger": "de", "deu": "de", "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "dut": "nl",
-                             "nld": "nl", "por": "pt", "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh",
-                             "dan": "da", "swe": "sv", "nor": "nb", "nob": "nb", "cze": "cs", "ces": "cs", "hun": "hu", "ukr": "uk",
-                             "fin": "fi"]
-        return bibliographic[language] ?? (language.count == 2 ? language : nil)
+        let base = String(language.prefix { $0 != "-" && $0 != "_" }), region = language.dropFirst(base.count)
+        guard let known = tags[base] else { return Locale.canonicalLanguageIdentifier(from: language) }
+        return region.isEmpty ? known : Locale.canonicalLanguageIdentifier(from: known + region)
+    }
+
+    static func languageCode(of language: String?) -> String? { languageTag(of: language).map { String($0.prefix { $0 != "-" }) } }
+
+    static func languageName(of language: String?) -> String? {
+        guard let language, !language.isEmpty, language != "und" else { return nil }
+        return Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en").localizedString(forIdentifier: language == "pob" ? "pt-BR" : language) ?? language
     }
 }
 
