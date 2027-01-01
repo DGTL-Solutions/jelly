@@ -242,7 +242,8 @@ struct JellyfinClient: Sendable {
         if let fields { query["Fields"] = fields }
         let answer: ItemsResponse
         if let legacy { answer = try await get(path, legacy: legacy, query: query) } else { answer = try await get(path, query: query) }
-        return Page(items: kidsSafe(answer.items), isLast: answer.items.count < limit)
+        // No server lists extras here today; should one ever do, a trailer is still nothing to go on with.
+        return Page(items: kidsSafe(answer.items.filter { !$0.isExtra }), isLast: answer.items.count < limit)
     }
 
     func latest(user: String, parentID: String, limit: Int = 20) async throws -> [BaseItem] {
@@ -311,7 +312,7 @@ struct JellyfinClient: Sendable {
     }
 
     func seasons(user: String, seriesID: String) async throws -> [BaseItem] {
-        let page: ItemsResponse = try await get("Shows/\(seriesID)/Seasons", query: listQuery(user))
+        let page: ItemsResponse = try await get("Shows/\(seriesID)/Seasons", query: listQuery(user, ["Fields": Self.listFields + ",LocalTrailerCount,SpecialFeatureCount"]))
         return page.items
     }
 
@@ -325,6 +326,11 @@ struct JellyfinClient: Sendable {
     func similar(user: String, id: String) async throws -> [BaseItem] {
         let page: ItemsResponse = try await get("Items/\(id)/Similar", query: listQuery(user, ["Limit": "16"]))
         return kidsSafe(page.items)
+    }
+
+    /// "LocalTrailers" or "SpecialFeatures" of a film, series, season or episode (see `Extras`).
+    func extras(user: String, of id: String, _ kind: String) async throws -> [BaseItem] {
+        kidsSafe(try await get("Items/\(id)/\(kind)", legacy: "Users/\(user)/Items/\(id)/\(kind)", query: ["userId": user]))
     }
 
     func setFavorite(user: String, id: String, _ favorite: Bool) async throws {

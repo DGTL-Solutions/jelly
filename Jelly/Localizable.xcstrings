@@ -12680,6 +12680,9 @@
     "Ausgeblendete Titel" : {
 
     },
+    "Ausschnitt" : {
+      "comment" : "Kind of bonus material: clip from the film"
+    },
     "Automatisch (empfohlen)" : {
       "localizations" : {
         "cs" : {
@@ -28450,6 +28453,9 @@
         }
       }
     },
+    "Entfernte Szene" : {
+      "comment" : "Kind of bonus material: a scene that was cut from the film"
+    },
     "Erkunden" : {
       "localizations" : {
         "cs" : {
@@ -29206,6 +29212,9 @@
         }
       }
     },
+    "Extra" : {
+      "comment" : "Kind of bonus material that isn't known more exactly"
+    },
     "Extras" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -29300,6 +29309,9 @@
           }
         }
       }
+    },
+    "Extras laufen nur auf diesem Gerät, nicht in der Gruppe." : {
+      "comment" : "Notice while a trailer plays and this device belongs to a group watching together"
     },
     "F%lld" : {
       "comment" : "Episode number (F = Folge)",
@@ -36862,6 +36874,9 @@
         }
       }
     },
+    "Hinter den Kulissen" : {
+      "comment" : "Kind of bonus material: behind the scenes, making-of"
+    },
     "Hintergrund" : {
       "comment" : "Subtitle background",
       "localizations" : {
@@ -39318,6 +39333,15 @@
         }
       }
     },
+    "Interview" : {
+      "comment" : "Kind of bonus material"
+    },
+    "Kurzdoku" : {
+      "comment" : "Kind of bonus material: featurette, a short documentary about the film"
+    },
+    "Kurzfilm" : {
+      "comment" : "Kind of bonus material: short film"
+    },
     "Maschinell übersetzt" : {
       "comment" : "Subtitle search result",
       "localizations" : {
@@ -39979,6 +40003,12 @@
           }
         }
       }
+    },
+    "Szene" : {
+      "comment" : "Kind of bonus material: a scene of the film"
+    },
+    "Trailer" : {
+      "comment" : "Kind of bonus material"
     },
     "Untertitel hinzugefügt" : {
       "localizations" : {

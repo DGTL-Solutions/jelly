@@ -33,7 +33,7 @@ final class PlayerSystemBridge: ObservableObject {
         // Read when the engine creates its native host, so before the first load.
         engine.ownsVideoNowPlayingSession = true
         #endif
-        stage(player.item, client: client)
+        stage(player, client: client)
         engine.$currentAVPlayer
             .receive(on: DispatchQueue.main)
             .sink { [weak self] avPlayer in
@@ -72,10 +72,10 @@ final class PlayerSystemBridge: ObservableObject {
 
     // MARK: Title and picture
 
-    private func stage(_ item: BaseItem, client: JellyfinClient?) {
-        info = [MPMediaItemPropertyTitle: item.isEpisode ? [item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ") : item.name,
-                MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.video.rawValue]
-        if item.isEpisode, let series = item.seriesName { info[MPMediaItemPropertyArtist] = series }
+    private func stage(_ player: PlayerController, client: JellyfinClient?) {
+        let item = player.item
+        info = [MPMediaItemPropertyTitle: player.shownTitle, MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.video.rawValue]
+        if let parent = player.shownParent { info[MPMediaItemPropertyArtist] = parent }
         staged()
         guard let url = client?.artworkURL(item, item.isEpisode ? .landscape : .poster, width: 600) else { return }
         Task { [weak self] in

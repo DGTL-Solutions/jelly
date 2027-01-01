@@ -312,6 +312,8 @@ struct PlayerBackdrop: View {
 /// While the stream opens: backdrop, logo or title, spinner, and a way out.
 struct PlayerPreparingView: View {
     let item: BaseItem
+    /// Below the logo: the episode, or which extra.
+    var line: String?
     let source: MediaSource?
     var status: String?
     let close: () -> Void
@@ -326,10 +328,7 @@ struct PlayerPreparingView: View {
                 .ignoresSafeArea()
             VStack(spacing: 18) {
                 PlayerTitleLogo(item: item)
-                if item.isEpisode {
-                    Text([item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – "))
-                        .font(.headline).multilineTextAlignment(.center)
-                }
+                if let line { Text(line).font(.headline).multilineTextAlignment(.center) }
                 ProgressView().controlSize(.large).tint(.white).padding(.top, 6)
                 if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
                 let badges = TechInfo.badges(source).filter { $0 != TechInfo.subtitlesBadge }

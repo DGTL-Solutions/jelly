@@ -10,6 +10,8 @@ struct ItemDetailView: View {
     @State private var episodes: [BaseItem] = []
     @State private var nextUp: BaseItem?
     @State private var similar: [BaseItem] = []
+    /// Trailers and bonus material from the server.
+    @State private var extras: [BaseItem] = []
     /// Jellyseerr's suggestions that aren't in the library, when that setting is on.
     @State private var wishes: [SeerrClient.Title] = []
     /// The films of this film's series that aren't in the library, and the series' name.
@@ -43,7 +45,13 @@ struct ItemDetailView: View {
                     VStack(alignment: .leading, spacing: 64) {
                         header
                             .containerRelativeFrame(.vertical, alignment: .bottomLeading)
+                            // "Up" from a tile on the right finds the buttons on the left.
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .focusSection()
                         if current.isSeries && !seasons.isEmpty { episodesSection.id("episodes") }
+                        if !extras.isEmpty {
+                            Shelf(title: String(localized: "Extras"), items: extras) { ExtraCard(extra: $0, title: current) }
+                        }
                         if let people = current.people?.filter({ ["Actor", "Director", "GuestStar"].contains($0.type ?? "") }), !people.isEmpty {
                             Shelf(title: String(localized: "Besetzung & Crew"), items: Array(people.prefix(24)), spacing: 44) { PersonCard(person: $0) }
                         }
@@ -88,6 +96,8 @@ struct ItemDetailView: View {
         .navigationDestination(item: $openedWish) { SeerrDetailView(title: $0).toolbar(.hidden, for: .tabBar) }
         .themeMusic(for: item)
         .task(id: selectedSeason) { await loadEpisodes() }
+        // On its own, so that slow or missing extras hold nothing up.
+        .task(id: Extras.key(extraOwners, model.refreshID)) { await loadExtras() }
         .onChange(of: sourceID) { old, _ in if old != nil { Task { await load() } } }
     }
 
@@ -294,6 +304,16 @@ struct ItemDetailView: View {
         }
     }
 
+    /// The titles whose extras this page shows: a series together with its open season. Seasons have no page of their own, and
+    /// the server also keeps the trailer of a single episode with its season.
+    private var extraOwners: [BaseItem] { [details, seasons.first { $0.id == selectedSeason }].compactMap { $0 } }
+
+    private func loadExtras() async {
+        guard details != nil, let (client, session) = model.account(item.origin),
+              let found = await Extras.load(for: extraOwners, client: client, user: session.userID), !Task.isCancelled, found != extras else { return }
+        withAnimation(.easeOut(duration: 0.25)) { extras = found }
+    }
+
     /// Works out the intro of the episode the play button starts while the page is open, so "Intro überspringen"
     /// is there from the first second. Only when the page stays open for a moment, not while scrolling past.
     private func prepareIntro(_ episode: BaseItem) async {
@@ -373,6 +393,41 @@ struct EpisodeCard: View {
 
     private var title: String {
         [episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " ")
+    }
+}
+
+/// A trailer or other bonus material of a title. Pressing plays it; there is nothing to mark or to keep.
+struct ExtraCard: View {
+    static let width: CGFloat = 400
+    let extra: BaseItem
+    let title: BaseItem
+    @EnvironmentObject private var model: AppModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { model.playExtra(extra, of: title) } label: {
+                ItemArtwork(item: extra, style: .landscape, pixelWidth: 800)
+                    .frame(width: Self.width, height: 225)
+                    .cardDecorations(extra, showsWatched: false)
+            }
+            .buttonStyle(.card)
+            .focused($focused)
+            .accessibilityLabel(Extras.spoken(extra, of: title))
+            .contextMenu {
+                if extra.progress > 0 {
+                    Button { model.playExtra(extra, of: title, fromBeginning: true) } label: { Label("Von Anfang an", systemImage: "arrow.counterclockwise") }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Extras.title(extra, of: title)).font(.caption.weight(.semibold)).lineLimit(1)
+                Text(Extras.caption(extra, of: title)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.top, focused ? 26 : 14)
+            .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
+        }
+        .frame(width: Self.width, alignment: .leading)
     }
 }
 
@@ -513,10 +568,10 @@ private struct RemoteScroll: UIViewRepresentable {
 }
 
 extension View {
-    /// Progress bar and watched/unplayed badges on artwork.
-    func cardDecorations(_ item: BaseItem) -> some View {
+    /// Progress bar and watched/unplayed badges on artwork; an extra has only the bar.
+    func cardDecorations(_ item: BaseItem, showsWatched: Bool = true) -> some View {
         overlay(alignment: .bottom) {
-            if item.progress > 0.01, !item.isWatched {
+            if item.progress > 0.01, !item.isWatched || !showsWatched {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.black.opacity(0.45))
@@ -529,7 +584,9 @@ extension View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if item.isWatched {
+            if !showsWatched {
+                EmptyView()
+            } else if item.isWatched {
                 Image(systemName: "checkmark")
                     .font(.system(size: 20, weight: .bold))
                     .padding(10)

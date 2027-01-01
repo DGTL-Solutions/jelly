@@ -139,6 +139,18 @@ final class PlayerController: ObservableObject {
     let account: String
     /// A downloaded copy on this device; then nothing but progress reports goes to the server.
     let offline: OfflineMedia?
+    /// The film or series an extra was opened from, for its name and picture on screen.
+    let extraOf: BaseItem?
+    /// Trailers and bonus material play on their own: no group, no track rules, no intro and credits, no next episode, and
+    /// the screens leave out the rating question and the lights. The server hears of them under their own number, so the
+    /// film's position and watched flag are never touched.
+    var isExtra: Bool { extraOf != nil || item.isExtra }
+    /// The line above the title: the series of an episode, the film an extra belongs to.
+    var shownParent: String? { isExtra ? extraOf?.name : item.isEpisode ? item.seriesName : nil }
+    var shownTitle: String {
+        if isExtra { return Extras.title(item, of: extraOf) }
+        return item.isEpisode ? [item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ") : item.name
+    }
     private var preference = EnginePreference.automatic
     private var playSessionID: String?
     private var directSessionID: String?
@@ -209,7 +221,7 @@ final class PlayerController: ObservableObject {
     var onWatched: (() -> Void)?
     /// Watching together (SyncPlay, SharePlay): asked before play, pause and jumps. Looked up each time: a group may form or end
     /// while the film runs.
-    private var coordinator: PlaybackCoordinator? { offline == nil ? PlaybackHub.shared.coordinator : nil }
+    private var coordinator: PlaybackCoordinator? { offline == nil && !isExtra ? PlaybackHub.shared.coordinator : nil }
     var isInGroup: Bool { coordinator != nil }
     /// The group this player has taken part in, and the only one that hears about its end.
     private weak var joinedGroup: PlaybackCoordinator?
@@ -227,14 +239,15 @@ final class PlayerController: ObservableObject {
     init(_ request: PlaybackRequest, client: JellyfinClient, session: Session) {
         item = request.item
         offline = request.offline
+        extraOf = request.extraOf
         self.client = client
         userID = session.userID
         account = session.key
         aether = try? AetherEngine()
     }
 
-    /// The series whose rule counts for this title; films have none.
-    private var ruledSeries: String? { item.ruledSeries }
+    /// The series whose rule counts for this title; films and extras have none.
+    private var ruledSeries: String? { isExtra ? nil : item.ruledSeries }
     private var rules: SeriesRules { SeriesRules(account: account) }
 
     /// Audio delay works where the engine holds the timestamps; a server stream belongs to Apple's player.
@@ -373,7 +386,7 @@ final class PlayerController: ObservableObject {
             trickplay = offline == nil ? Self.bestTrickplay(item.trickplay?[source.id]) : nil
             subtitleIndex = subtitle?.index
             try await open(plan, at: start, paused: paused)
-            Task { await loadExtras() }
+            Task { await loadMarkers() }
         } catch is CancellationError {
             return
         } catch {
@@ -1476,7 +1489,8 @@ final class PlayerController: ObservableObject {
 
     // MARK: Intro, credits, next episode
 
-    private func loadExtras() async {
+    private func loadMarkers() async {
+        guard !isExtra else { return }
         if let offline {
             // Saved with the download: no server needed for "Intro überspringen" and "Nächste Folge".
             nextEpisode = offline.nextEpisode

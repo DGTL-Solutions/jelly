@@ -1346,6 +1346,8 @@ struct ItemDetailScreen: View {
     @State private var loadingEpisodes = false
     @State private var nextUp: BaseItem?
     @State private var similar: [BaseItem] = []
+    /// Trailers and bonus material from the server.
+    @State private var extras: [BaseItem] = []
     /// Jellyseerr's suggestions that aren't in the library, when that setting is on.
     @State private var wishes: [SeerrClient.Title] = []
     /// The films of this film's series that aren't in the library, and the series' name.
@@ -1398,6 +1400,12 @@ struct ItemDetailScreen: View {
                         summary
                         if current.isSeries && !seasons.isEmpty { seriesEpisodes.id("episodes") }
                         if current.isEpisode && episodes.count > 1 { seasonEpisodes.id("episodes") }
+                        if !extras.isEmpty {
+                            LibraryShelf(title: String(localized: "Extras"), items: extras, layout: layout) { extra in
+                                ExtraTile(extra: extra, title: current, width: wide ? 240 : 200)
+                            }
+                            .id("extras")
+                        }
                         cast.id("cast")
                         if !parts.isEmpty {
                             LibraryShelf(title: String(localized: "Fehlt noch: \(partsName)", comment: "Row title: films missing from a film series, e.g. Fehlt noch: Matrix Filmreihe"),
@@ -1463,6 +1471,8 @@ struct ItemDetailScreen: View {
         // Handoff: the same page opens on the iPad or Mac nearby; it also makes the title findable in Spotlight.
         .userActivity(ItemActivity.type, isActive: details != nil && item.origin == nil) { ItemActivity.fill($0, item: current, serverID: model.session?.serverID) }
         .task(id: selectedSeason) { await loadEpisodes() }
+        // On its own, so that slow or missing extras hold nothing up.
+        .task(id: Extras.key(extraOwners, model.refreshID)) { await loadExtras() }
         .onChange(of: sourceID) { old, _ in if old != nil { Task { await load() } } }
     }
 
@@ -1894,6 +1904,16 @@ struct ItemDetailScreen: View {
         if let list = try? await client.episodes(user: session.userID, seriesID: seriesID, seasonID: seasonID), selectedSeason == seasonID {
             withAnimation(.easeOut(duration: 0.25)) { episodes = list }
         }
+    }
+
+    /// The titles whose extras this page shows: a series together with its open season. The server also keeps the trailer of a
+    /// single episode with its season.
+    private var extraOwners: [BaseItem] { [details, seasons.first { $0.id == selectedSeason }].compactMap { $0 } }
+
+    private func loadExtras() async {
+        guard details != nil, let (client, session) = model.account(item.origin),
+              let found = await Extras.load(for: extraOwners, client: client, user: session.userID), !Task.isCancelled, found != extras else { return }
+        withAnimation(.easeOut(duration: 0.25)) { extras = found }
     }
 
     /// Works out the intro of the episode the play button starts while the page is open, so "Intro überspringen"

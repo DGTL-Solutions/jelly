@@ -38,12 +38,11 @@ struct PlayerControlsOverlay: View {
             PlayerGlassButton(systemImage: UIDevice.current.userInterfaceIdiom == .phone ? "chevron.down" : "xmark",
                               label: String(localized: "Schließen"), action: close)
             VStack(alignment: .leading, spacing: 1) {
-                if player.item.isEpisode {
-                    Text(player.item.seriesName ?? "").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
-                    Text([player.item.episodeLabel, player.item.name].compactMap { $0 }.joined(separator: " – "))
-                        .font(.subheadline.weight(.semibold))
+                if let parent = player.shownParent {
+                    Text(parent).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                    Text(player.shownTitle).font(.subheadline.weight(.semibold))
                 } else {
-                    Text(player.item.name).font(.headline)
+                    Text(player.shownTitle).font(.headline)
                 }
             }
             .lineLimit(1)

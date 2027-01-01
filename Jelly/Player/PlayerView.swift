@@ -142,7 +142,8 @@ struct PlaybackScreen: View {
             if let notice = player.notice { noticeView(notice).transition(.move(edge: .top).combined(with: .opacity)) }
             if panelOpen { panel.transition(.move(edge: .top).combined(with: .opacity)) }
             if player.phase == .preparing {
-                PreparingView(item: player.item, source: player.source, status: player.status).transition(.opacity)
+                PreparingView(item: player.extraOf ?? player.item, line: player.shownParent == nil ? nil : player.shownTitle,
+                              source: player.source, status: player.status).transition(.opacity)
             }
             if case .failed(let message) = player.phase { failure(message) }
         }
@@ -163,20 +164,23 @@ struct PlaybackScreen: View {
                                preference: request.forceSoftware ? .software : enginePreference,
                                languages: model.languages(of: request.item.origin),
                                at: request.startSeconds, paused: request.startsPaused)
+            if player.isExtra, model.hasGroup { player.notice = Extras.groupHint }
         }
-        // Home-cinema scenes (optional): lights follow play, pause and the end.
+        // Home-cinema scenes (optional): lights follow play, pause and the end – of a film, not of every trailer.
         .onChange(of: player.isPlaying) { _, playing in
-            guard player.phase == .playing else { return }
+            guard player.phase == .playing, !player.isExtra else { return }
             HomeScenes.shared.run(playing ? .play : .pause)
         }
         .onDisappear {
-            HomeScenes.shared.run(.end)
-            HomeScenes.shared.reset()
+            if !player.isExtra {
+                HomeScenes.shared.run(.end)
+                HomeScenes.shared.reset()
+            }
             hideTask?.cancel()
             seekTask?.cancel()
             system.tearDown()
             ReviewPrompt.notePlayback(fraction: player.duration > 0 ? player.position / player.duration : 0,
-                                      ended: player.phase == .ended)
+                                      ended: player.phase == .ended, isExtra: player.isExtra)
             player.stop()
             model.contentChanged()
         }
@@ -193,7 +197,7 @@ struct PlaybackScreen: View {
                 }
                 #endif
             case .ended:
-                if sleep.stopsAtEnd { sleep.clear(); dismiss() } else if !showsUpNext { dismiss() }
+                if sleep.stopsAtEnd, !player.isExtra { sleep.clear(); dismiss() } else if !showsUpNext { dismiss() }
             case .failed:
                 focus = .retry
             case .preparing:
@@ -396,12 +400,11 @@ struct PlaybackScreen: View {
                 Spacer()
                 HStack(alignment: .bottom, spacing: 30) {
                     VStack(alignment: .leading, spacing: 6) {
-                        if player.item.isEpisode {
-                            Text(player.item.seriesName ?? "").font(.callout).foregroundStyle(.secondary)
-                            Text([player.item.episodeLabel, player.item.name].compactMap { $0 }.joined(separator: " – "))
-                                .font(.title3.weight(.bold))
+                        if let parent = player.shownParent {
+                            Text(parent).font(.callout).foregroundStyle(.secondary)
+                            Text(player.shownTitle).font(.title3.weight(.bold))
                         } else {
-                            Text(player.item.name).font(.title2.weight(.bold))
+                            Text(player.shownTitle).font(.title2.weight(.bold))
                         }
                         if let chapter = currentChapter { Text(chapter).font(.caption).foregroundStyle(.secondary) }
                     }
@@ -713,7 +716,7 @@ struct PlaybackScreen: View {
                 HStack(spacing: 30) {
                     Button("Erneut versuchen") {
                         // Once more, with the software decoder for everything.
-                        replace(PlaybackRequest(item: player.item, mediaSourceID: request.mediaSourceID, forceSoftware: true))
+                        replace(PlaybackRequest(item: player.item, mediaSourceID: request.mediaSourceID, forceSoftware: true, extraOf: request.extraOf))
                     }
                     .focused($focus, equals: .retry)
                     Button("Zurück") { dismiss() }
@@ -889,6 +892,8 @@ struct PlaybackInfoColumn: View {
 
 struct PreparingView: View {
     let item: BaseItem
+    /// Below the logo: the episode, or which extra.
+    var line: String?
     let source: MediaSource?
     var status: String?
 
@@ -898,9 +903,7 @@ struct PreparingView: View {
             Color.black.opacity(0.45).ignoresSafeArea()
             VStack(spacing: 36) {
                 TitleLogo(item: item, maxWidth: 720, maxHeight: 240, font: .system(size: 64, weight: .bold))
-                if item.isEpisode {
-                    Text([item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ")).font(.title3)
-                }
+                if let line { Text(line).font(.title3) }
                 ProgressView().controlSize(.large)
                 if let status { Text(status).font(.callout).foregroundStyle(.secondary) }
                 TechBadges(badges: TechInfo.badges(source).filter { $0 != TechInfo.subtitlesBadge })

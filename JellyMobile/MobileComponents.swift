@@ -172,6 +172,44 @@ struct WideCard: View {
     }
 }
 
+/// A trailer or other bonus material of a title. A tap plays it; there is nothing to mark or to keep.
+struct ExtraTile: View {
+    let extra: BaseItem
+    let title: BaseItem
+    var width: CGFloat = 200
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        Button { model.playExtra(extra, of: title) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                ArtworkImage(item: extra, style: .landscape, pixelWidth: Int(width * 3))
+                    .frame(width: width, height: width * 9 / 16)
+                    .overlay {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(.black.opacity(0.45), in: Circle())
+                    }
+                    .overlay(alignment: .bottom) {
+                        if extra.progress > 0.01 { WatchProgressBar(progress: extra.progress).padding(8) }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text(Extras.title(extra, of: title)).font(.footnote.weight(.semibold)).lineLimit(1)
+                Text(Extras.caption(extra, of: title)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(width: width, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Extras.spoken(extra, of: title))
+        .contextMenu {
+            if extra.progress > 0 {
+                Button { model.playExtra(extra, of: title, fromBeginning: true) } label: { Label("Von Anfang an", systemImage: "arrow.counterclockwise") }
+            }
+        }
+    }
+}
+
 /// Long-press menu shared by cards: play, details (when tapping the card plays), mark watched, favourite.
 struct MobileItemActions: View {
     let item: BaseItem

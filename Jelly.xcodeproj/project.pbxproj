@@ -28,6 +28,7 @@
 		0F3821BBAB8BF6CC8C2C03CD /* EpisodeWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = E429CA8686A6F4F576950CF4 /* EpisodeWatcher.swift */; };
 		0F39EBD7D5A9E642E16AE722 /* SeriesRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88C2E693885045E528A7036B /* SeriesRules.swift */; };
 		0F8E5CD0D917AA032F23846F /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B966622C44FE45B8F3B7A627 /* Downloads.swift */; };
+		0F9EB07D2A5035D15F93B7FE /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50B5BAE871D511062293077C /* Extras.swift */; };
 		0FE09B9D5D59B162D495240B /* SharedUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 087D8D8292398E791F68EE4C /* SharedUI.swift */; };
 		123F2F74B0108B164B24B4D8 /* Access.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93DE8765E255F4649A298FAA /* Access.swift */; };
 		134686246EAC81F8324858C9 /* SyncPlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58F41023820851B2D0CE2A4 /* SyncPlay.swift */; };
@@ -227,6 +228,7 @@
 		A8EE005A7CCD974FC38682A9 /* JellyfinAdmin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E47F487BAD718F64D2BA88 /* JellyfinAdmin.swift */; };
 		A9315EE783DDC6749F49D5F2 /* License-HarfBuzz.txt in Resources */ = {isa = PBXBuildFile; fileRef = F4EF9BA392D7270B068F109D /* License-HarfBuzz.txt */; };
 		A986BCDB9D2548104582BF78 /* AboutData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B5D86B9130E73BFD6F7E1F /* AboutData.swift */; };
+		AAF4A500ED670C96938BB016 /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50B5BAE871D511062293077C /* Extras.swift */; };
 		ABF034386C286542F6C16F22 /* MobilePaywall.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F5D4F3D1DDA4BCDC689533 /* MobilePaywall.swift */; };
 		AC0636ABD09AFDCD0E63DC60 /* ASSRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5BF37FBE3A3195B3ECB50A8 /* ASSRenderer.swift */; };
 		AD38E8BD36241A82D83AC775 /* JellyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30CBA177DF97012C27237B49 /* JellyWidgets.swift */; };
@@ -246,6 +248,7 @@
 		B67F70199193FFE8EA0643E0 /* RemoteTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE78F0CACF654A29518C2DE6 /* RemoteTimeline.swift */; };
 		B8668E11321C1E214C4B3922 /* RemoteSubtitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30545D53DCB0B0E1433826E1 /* RemoteSubtitles.swift */; };
 		B92BDAE284173B8068148EF4 /* MobilePlayerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7F28D3BCC628DFA5E490CBC /* MobilePlayerScreen.swift */; };
+		B962C2AAA11F753BA9063352 /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50B5BAE871D511062293077C /* Extras.swift */; };
 		BAC3F4BB154AFDBB74B98AF9 /* SecureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C5C9582D71639711F6C0053 /* SecureStore.swift */; };
 		BBB2C3EE92629A41037C2692 /* LibraryFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E839A621F30997FC01D616A /* LibraryFilters.swift */; };
 		BBC9204124D5280B026A7126 /* License-zimg.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9CB94D6E266F2183B6556114 /* License-zimg.txt */; };
@@ -442,6 +445,7 @@
 		3DA0BADB19ABB9ABBF4B722B /* OfflineViewings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineViewings.swift; sourceTree = "<group>"; };
 		3F6D327CE5691AA80F76E121 /* PlaybackSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSupport.swift; sourceTree = "<group>"; };
 		425F808A453B51C24FD063EB /* MacCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCompat.swift; sourceTree = "<group>"; };
+		50B5BAE871D511062293077C /* Extras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extras.swift; sourceTree = "<group>"; };
 		5493A12CF046A02426D462CB /* Jelly.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Jelly.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		55EAAD2239D4DA614D8718B6 /* SubtitleOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleOverlay.swift; sourceTree = "<group>"; };
 		595FBF8317ACF40E13B05216 /* SyncPlayViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncPlayViews.swift; sourceTree = "<group>"; };
@@ -639,6 +643,7 @@
 				1E6C40E354F80135D447511D /* Diagnostics.swift */,
 				B966622C44FE45B8F3B7A627 /* Downloads.swift */,
 				E429CA8686A6F4F576950CF4 /* EpisodeWatcher.swift */,
+				50B5BAE871D511062293077C /* Extras.swift */,
 				C50006D37F77033590574D54 /* HiddenTitles.swift */,
 				FD7FE3D4BBE044B0BF3893C9 /* IMDbRatings.swift */,
 				3C2A0071BF03804F41D92C13 /* IntroDetector.swift */,
@@ -1268,6 +1273,7 @@
 				0F8E5CD0D917AA032F23846F /* Downloads.swift in Sources */,
 				C33B7112D8D63F85D6114E4F /* EpisodeNotifications.swift in Sources */,
 				73EF0560C289C4CBA87151B6 /* EpisodeWatcher.swift in Sources */,
+				0F9EB07D2A5035D15F93B7FE /* Extras.swift in Sources */,
 				D76C2D9440846C4A0968D7C6 /* HiddenTitles.swift in Sources */,
 				9B07A5122DC0E10C432194CA /* HiddenTitlesScreen.swift in Sources */,
 				F4903679E024B49DBC59ADB6 /* HiddenTitlesViews.swift in Sources */,
@@ -1359,6 +1365,7 @@
 				FABD6CC5D4E3B72F1B49AF94 /* DisplayCapabilities.swift in Sources */,
 				279A7BC7E51840F599D9A58E /* Downloads.swift in Sources */,
 				0F3821BBAB8BF6CC8C2C03CD /* EpisodeWatcher.swift in Sources */,
+				AAF4A500ED670C96938BB016 /* Extras.swift in Sources */,
 				95CE349782C9663A117FE3DA /* HiddenTitles.swift in Sources */,
 				5B3F5A58EEB2D25DDD58395A /* HiddenTitlesPage.swift in Sources */,
 				F067CAFEE6E0FEDB4A2417CB /* HiddenTitlesViews.swift in Sources */,
@@ -1470,6 +1477,7 @@
 				73D91EE9F842319DB5155641 /* Downloads.swift in Sources */,
 				3867E3AFAF2497A119169FB7 /* EpisodeNotifications.swift in Sources */,
 				CE42272BEEC080CDDC1BEF75 /* EpisodeWatcher.swift in Sources */,
+				B962C2AAA11F753BA9063352 /* Extras.swift in Sources */,
 				B4B7DFFCA5369EA3E68FAD45 /* HiddenTitles.swift in Sources */,
 				CE9E1B68C41ABC85B77BC552 /* HiddenTitlesScreen.swift in Sources */,
 				2329A1BC316696B2DC1CD2B1 /* HiddenTitlesViews.swift in Sources */,

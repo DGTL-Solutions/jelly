@@ -369,7 +369,8 @@ struct CoreChecks {
         try await checkContinue()
         try checkTracks()
         try checkOffline()
-        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series.")
+        try checkExtras(client)
+        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series, the latest viewing, extras.")
     }
 }
 
@@ -487,6 +488,38 @@ extension CoreChecks {
         ServerClock.note("yesterday", from: clockServer, at: here)
         precondition(abs(ServerClock.now(at: clockServer, here).timeIntervalSince(here) - 3600) < 1)
         precondition(ServerClock.now(at: URL(string: "http://other")!, here) == here)
+    }
+
+    static func checkExtras(_ client: JellyfinClient) throws {
+        // Extras: each once, trailers first, no samples and no theme music; names that only repeat the film or the kind are replaced.
+        let bonus = try JSONDecoder.jellyfin.decode([BaseItem].self, from: Data(#"""
+        [{"Id":"6","Name":"Entfallen","Type":"Video","ExtraType":"DeletedScene","RunTimeTicks":754000000},
+         {"Id":"1","Name":"Sintel","Type":"Trailer","ExtraType":"Trailer","RunTimeTicks":1340000000},
+         {"Id":"2","Name":"Teaser","Type":"Trailer","ExtraType":"Trailer","RunTimeTicks":300000000},
+         {"Id":"3","Name":"Behind The Scenes 2","Type":"Video","ExtraType":"BehindTheScenes","RunTimeTicks":37530000000},
+         {"Id":"4","Name":"probe","Type":"Video","ExtraType":"Sample"},
+         {"Id":"5","Name":"Fotos","Type":"Video","ExtraType":"Unknown"},
+         {"Id":"7","Name":"Neues","Type":"Video","ExtraType":"Hologram"},
+         {"Id":"1","Name":"Sintel","Type":"Trailer","ExtraType":"Trailer"}]
+        """#.utf8))
+        let sintel = BaseItem(id: "f", name: "Sintel (2010)", type: "Movie")
+        let row = Extras.sorted(bonus)
+        precondition(row.map(\.id) == ["1", "2", "3", "6", "5", "7"], "\(row.map(\.id))")
+        precondition(row.map { Extras.title($0, of: sintel) } == ["Trailer", "Teaser", "Hinter den Kulissen 2", "Entfallen", "Fotos", "Neues"],
+                     "\(row.map { Extras.title($0, of: sintel) })")
+        precondition(row.map { Extras.caption($0, of: sintel) } == ["2:14", "Trailer · 0:30", "1:02:33", "Entfernte Szene · 1:15", "", ""],
+                     "\(row.map { Extras.caption($0, of: sintel) })")
+        let sequel = BaseItem(id: "t", name: "Toy Story 2", type: "Movie")
+        var clip = BaseItem(id: "x", name: "Toy Story 2", type: "Trailer"); clip.extraType = "Trailer"
+        precondition(Extras.title(clip, of: sequel) == "Trailer" && Extras.title(clip, of: nil) == "Toy Story 2")
+        precondition(row.allSatisfy(\.isExtra) && !sintel.isExtra)
+        // No rule of a series counts for an extra, even if a server should name one.
+        var episodic = BaseItem(id: "y", name: "Clip", type: "Episode", seriesId: "s"); precondition(episodic.ruledSeries == "s")
+        episodic.extraType = "Clip"; precondition(episodic.ruledSeries == nil)
+        // The tile of an extra shows its own picture, not the film's that the server hands down.
+        let still = try JSONDecoder.jellyfin.decode(BaseItem.self, from: Data(#"{"Id":"e","Name":"Teaser","Type":"Trailer","ExtraType":"Trailer","ImageTags":{"Primary":"own"},"ParentBackdropItemId":"f","ParentBackdropImageTags":["film"]}"#.utf8))
+        precondition(client.artworkURL(still, .landscape, width: 300)?.path.hasSuffix("Items/e/Images/Primary") == true)
+        precondition(client.artworkURL(still, .backdrop, width: 300)?.path.hasSuffix("Items/f/Images/Backdrop/0") == true)
     }
 
     static func checkOffline() throws {

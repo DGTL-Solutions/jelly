@@ -264,7 +264,7 @@ extension SeriesRule {
 
 extension BaseItem {
     /// The series whose rule counts for this title; films have none.
-    var ruledSeries: String? { isSeries ? id : isEpisode ? seriesId : nil }
+    var ruledSeries: String? { isExtra ? nil : isSeries ? id : isEpisode ? seriesId : nil }
 }
 
 enum TrackPreference {

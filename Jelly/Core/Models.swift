@@ -176,6 +176,11 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     var providerIds: [String: String]?
     /// Jellyfin 10.9+ scrubbing thumbnails: media source ID → tile width → layout.
     var trickplay: [String: [String: TrickplayInfo]]?
+    /// What kind of bonus material this is ("Trailer", "DeletedScene" …); nil for films, episodes and everything else.
+    var extraType: String?
+    /// How many extras the server has next to this title; only on detail pages and seasons.
+    var localTrailerCount: Int?
+    var specialFeatureCount: Int?
     /// Set only on a film series Jelly put together itself (see `FilmSeriesGrid`); the server never sends it.
     var filmSeries: FilmSeries?
     var sortName: String?
@@ -196,6 +201,7 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     /// The title's number at TMDB, as Jellyseerr knows it.
     var tmdbID: Int? { providerIds?["Tmdb"].flatMap { Int($0) } }
     var isEpisode: Bool { type == "Episode" }
+    var isExtra: Bool { extraType != nil }
     var isMovie: Bool { type == "Movie" }
     var isPlayable: Bool { ["Movie", "Episode", "Video", "MusicVideo", "Trailer"].contains(type ?? "") }
     var isFolder: Bool { ["CollectionFolder", "BoxSet", "Folder", "Season", "Playlist"].contains(type ?? "") }

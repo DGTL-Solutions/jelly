@@ -304,14 +304,15 @@ struct PlaybackStage: View {
             }
             PlayerOptionsPanel(ui: ui, player: player)
             if player.phase == .preparing {
-                PlayerPreparingView(item: player.item, source: player.source, status: player.status) { dismiss() }
+                PlayerPreparingView(item: player.extraOf ?? player.item, line: player.shownParent == nil ? nil : player.shownTitle,
+                                    source: player.source, status: player.status) { dismiss() }
                     .transition(.opacity)
             }
             if case .failed(let message) = player.phase {
                 PlayerFailureView(message: message, retry: {
                     // Once more, with the software decoder for everything.
                     replace(PlaybackRequest(item: player.item, mediaSourceID: request.mediaSourceID, forceSoftware: true,
-                                            offline: request.offline == nil ? nil : model.offlineCopy(player.item)))
+                                            offline: request.offline == nil ? nil : model.offlineCopy(player.item), extraOf: request.extraOf))
                 }, close: { dismiss() })
                 .transition(.opacity)
             }
@@ -346,6 +347,7 @@ struct PlaybackStage: View {
                                preference: request.forceSoftware ? .software : enginePreference,
                                languages: model.languages(of: request.item.origin),
                                at: request.startSeconds, paused: request.startsPaused)
+            if player.isExtra, model.hasGroup { player.notice = Extras.groupHint }
         }
         .onDisappear {
             backgroundTask?.cancel()
@@ -353,7 +355,7 @@ struct PlaybackStage: View {
             pip.tearDown()
             system.tearDown()
             ReviewPrompt.notePlayback(fraction: player.duration > 0 ? player.position / player.duration : 0,
-                                      ended: player.phase == .ended)
+                                      ended: player.phase == .ended, isExtra: player.isExtra)
             note(closing: true)
             player.stop()
             model.contentChanged()
@@ -374,7 +376,7 @@ struct PlaybackStage: View {
                 // Auto-delete when the player is about to close (last episode, or autoplay off). When the up-next
                 // card carries on to the next episode, playNext() removes the watched one instead.
                 if autoDeleteWatchedDownloads, !showsUpNext { deleteCurrentDownload() }
-                if sleep.stopsAtEnd { sleep.clear(); dismiss() } else if !showsUpNext { dismiss() }
+                if sleep.stopsAtEnd, !player.isExtra { sleep.clear(); dismiss() } else if !showsUpNext { dismiss() }
             case .preparing, .failed:
                 break
             }

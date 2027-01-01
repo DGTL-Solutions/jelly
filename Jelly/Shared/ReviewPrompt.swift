@@ -9,8 +9,9 @@ enum ReviewPrompt {
     /// The player that just closed ran to the end; reset by every playback.
     nonisolated(unsafe) private static var lastFinished = false
 
-    static func notePlayback(fraction: Double, ended: Bool) {
-        lastFinished = ended || fraction >= 0.85
+    /// A trailer never leads to the question, and the one a film may just have earned is over with it.
+    static func notePlayback(fraction: Double, ended: Bool, isExtra: Bool) {
+        lastFinished = !isExtra && (ended || fraction >= 0.85)
         guard lastFinished else { return }
         UserDefaults.standard.set(UserDefaults.standard.integer(forKey: watchedKey) + 1, forKey: watchedKey)
     }

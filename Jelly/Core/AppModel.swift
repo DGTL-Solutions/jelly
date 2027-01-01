@@ -19,6 +19,8 @@ struct PlaybackRequest: Identifiable {
     var startSeconds: Double?
     /// Watching together: load, then wait for the group.
     var startsPaused = false
+    /// The film or series an extra belongs to.
+    var extraOf: BaseItem?
 }
 
 /// The languages set in a profile's Jellyfin settings; nil or empty where none is set.
@@ -619,6 +621,7 @@ final class AppModel: ObservableObject {
     // MARK: Playback & content
 
     func play(_ item: BaseItem, fromBeginning: Bool = false, mediaSourceID: String? = nil) {
+        if item.isExtra { return playExtra(item, of: nil, fromBeginning: fromBeginning) }
         // Without a running trial or the full version, playing asks for one of them first.
         guard purchases.access.canPlay else {
             showsPaywall = true
@@ -643,6 +646,15 @@ final class AppModel: ObservableObject {
         playback = PlaybackRequest(item: item, fromBeginning: fromBeginning, mediaSourceID: mediaSourceID, offline: offline)
     }
 
+    /// A trailer or other bonus material from a title's page. It plays on this device alone, also during a call or in a group.
+    func playExtra(_ extra: BaseItem, of title: BaseItem?, fromBeginning: Bool = false) {
+        guard purchases.access.canPlay else {
+            showsPaywall = true
+            return
+        }
+        playback = PlaybackRequest(item: extra, fromBeginning: fromBeginning, extraOf: title)
+    }
+
     /// The iPhone (or Jellyfin's own remote control) told this device to play something.
     func playRemotely(itemID: String, seconds: Double?) async {
         guard purchases.access.canPlay, let client, let session,
@@ -662,7 +674,7 @@ final class AppModel: ObservableObject {
     /// A group exists on this device, whether or not the title that plays belongs to it (`PlayerController.isInGroup`).
     var hasGroup: Bool { syncPlay.group != nil || sharePlay.isActive }
 
-    private var playsTogether: Bool { playback?.item.origin == nil }
+    private var playsTogether: Bool { playback?.item.origin == nil && playback?.item.isExtra != true }
 
     /// Opens the line to the server for the active profile (remote control, SyncPlay).
     func connectLink() {
