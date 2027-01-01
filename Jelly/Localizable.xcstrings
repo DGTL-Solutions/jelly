@@ -77219,9 +77219,6 @@
         }
       }
     },
-    "Zu den Einstellungen gehören auch deine Liste, ausgeblendete Titel und die Ton- und Untertitelwahl für deine Serien. Jelly legt sie zusätzlich in deinem Konto auf deinem Jellyfin-Server ab, damit sie auf Apple TV, iPhone, iPad und Mac gleich sind. Meldest du ein Profil ab, verschwinden sie von diesem Gerät und bleiben auf deinem Server." : {
-      "comment" : "Privacy notice, follows the paragraph about the settings stored on this device"
-    },
     "Zu langsam – angepasste Qualität kann stocken" : {
       "localizations" : {
         "cs" : {

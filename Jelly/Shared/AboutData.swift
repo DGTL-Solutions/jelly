@@ -86,7 +86,7 @@ struct OpenSourceComponent: Identifiable {
 /// Apple TV keeps its wording; iPhone and iPad say "Gerät" where the TV says "Apple TV".
 enum AboutTexts {
     /// What Jelly sends where. The App Store privacy policy says the same.
-    static var privacyNotice: String { [privacyIntro, privacyLists, IMDbRatings.isAvailable ? privacyIMDb : nil, privacyServers, privacyRest].compactMap { $0 }.joined(separator: "\n\n") }
+    static var privacyNotice: String { [privacyIntro, IMDbRatings.isAvailable ? privacyIMDb : nil, privacyServers, privacyRest].compactMap { $0 }.joined(separator: "\n\n") }
 
     /// Data sources and trademarks, shown below the open-source licences.
     static var dataNotices: String { [IMDbRatings.isAvailable ? imdbNotice : serverRatingsNotice, otherNotices].joined(separator: "\n\n") }
@@ -136,10 +136,6 @@ enum AboutTexts {
     Rotten Tomatoes: Die Kritikerwerte stammen aus den Metadaten deines Jellyfin-Servers. Rotten Tomatoes ist eine Marke der Fandango Media, LLC.
     """, comment: "Licences screen on iPhone/iPad, data & trademark notices (with IMDb). Keep the English IMDb attribution as is.")
     #endif
-
-    private static let privacyLists = String(localized: """
-    Zu den Einstellungen gehören auch deine Liste, ausgeblendete Titel und die Ton- und Untertitelwahl für deine Serien. Jelly legt sie zusätzlich in deinem Konto auf deinem Jellyfin-Server ab, damit sie auf Apple TV, iPhone, iPad und Mac gleich sind. Meldest du ein Profil ab, verschwinden sie von diesem Gerät und bleiben auf deinem Server.
-    """, comment: "Privacy notice, follows the paragraph about the settings stored on this device")
 
     private static let privacyIMDb = String(localized: """
     Für IMDb-Bewertungen lädt Jelly einmal pro Woche IMDbs öffentlichen Bewertungs-Datensatz direkt von IMDb und schickt dabei keine Angaben über dich mit. Abschaltbar unter Einstellungen › Bewertungen.
