@@ -59,12 +59,21 @@ final class ASSRenderer {
     }
 
     /// Returns nil when nothing changed since the last call; an empty result clears the overlay.
-    func render(at seconds: Double) -> (image: CGImage?, rect: CGRect)? {
+    /// `rows`: the parts of the picture's height (0 at its top, 1 at its bottom) that are drawn on.
+    func render(at seconds: Double) -> (image: CGImage?, rect: CGRect, rows: [ClosedRange<CGFloat>])? {
         guard let track, frame.width > 0 else { return nil }
         var change: Int32 = 0
         let first = ass_render_frame(renderer, track, Int64(seconds * 1000), &change)
         guard change != 0 else { return nil }
-        return Self.composite(first)
+        let drawn = Self.composite(first)
+        var rows: [ClosedRange<CGFloat>] = [], node = first
+        while let image = node?.pointee {
+            if image.w > 0, image.h > 0, image.color & 0xFF < 255 {
+                rows.append(CGFloat(image.dst_y) / frame.height...CGFloat(image.dst_y + image.h) / frame.height)
+            }
+            node = image.next
+        }
+        return (drawn.image, drawn.rect, SubtitleLane.merged(rows))
     }
 
     /// Blends libass's coverage bitmaps into one premultiplied RGBA image covering only the area in use.
@@ -119,6 +128,8 @@ final class ASSOverlayModel: ObservableObject {
     @Published private(set) var rect: CGRect = .zero
     @Published private(set) var videoRect: CGRect = .zero
     @Published private(set) var isActive = false
+    /// Where the script draws right now, as `render` gives it. Not published: it is only asked when an upper line appears.
+    private(set) var rows: [ClosedRange<CGFloat>] = []
 
     var clock: () -> Double = { 0 }
     var delay: Double = 0
@@ -156,6 +167,7 @@ final class ASSOverlayModel: ObservableObject {
         displayLink = nil
         renderer = nil
         image = nil
+        rows = []
         isActive = false
     }
 
@@ -172,6 +184,7 @@ final class ASSOverlayModel: ObservableObject {
                 guard let result, self.renderer === renderer else { return }
                 if self.image == nil, result.image != nil { Diagnostics.log("ass first image at \(Int(time))s rect=\(result.rect)") }
                 self.image = result.image
+                self.rows = result.rows
                 self.rect = CGRect(x: result.rect.minX / scale, y: result.rect.minY / scale,
                                    width: result.rect.width / scale, height: result.rect.height / scale)
             }

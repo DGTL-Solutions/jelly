@@ -12,16 +12,27 @@ struct PlayerSubtitleLayer: View {
     let background: SubtitleBackground
     let color: Color
     let lifted: Bool
+    /// Points below the camera that the title bar or a message take.
+    let covered: CGFloat
+    let aspect: CGFloat?
+    let fills: Bool
+    let extra: ExtraSubtitles
+    let script: ASSOverlayModel
 
     var body: some View {
-        GeometryReader { proxy in
-            let scale = Self.scale(for: proxy.size)
-            SubtitleOverlay(engine: engine, clock: engine.clock, delay: delay, size: size.points, background: background,
-                            color: color, lifted: lifted, lift: (proxy.size.height > proxy.size.width ? 240 : 150) / scale)
-                .frame(width: proxy.size.width / scale, height: proxy.size.height / scale)
-                .scaleEffect(scale, anchor: .topLeading)
+        GeometryReader { outer in
+            let camera = outer.safeAreaInsets.top
+            GeometryReader { proxy in
+                let scale = Self.scale(for: proxy.size)
+                SubtitleOverlay(engine: engine, clock: engine.clock, delay: delay, size: size.points, background: background,
+                                color: color, lifted: lifted, lift: (proxy.size.height > proxy.size.width ? 240 : 150) / scale,
+                                covered: (camera + covered) / scale + (covered > 0 ? SubtitleLane.gap : 0), aspect: aspect, fills: fills,
+                                extra: extra, script: script)
+                    .frame(width: proxy.size.width / scale, height: proxy.size.height / scale)
+                    .scaleEffect(scale, anchor: .topLeading)
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -42,7 +53,7 @@ struct PlayerASSLayer: View {
     var body: some View {
         GeometryReader { proxy in
             if let image = model.image, model.videoRect.width > 0, model.videoRect.height > 0 {
-                let target = Self.pictureRect(aspect: model.videoRect.width / model.videoRect.height, in: proxy.size, fills: fills)
+                let target = SubtitleLane.picture(aspect: model.videoRect.width / model.videoRect.height, in: proxy.size, fills: fills)
                 let scale = target.width / model.videoRect.width
                 Image(decorative: image, scale: 1)
                     .resizable()
@@ -53,14 +64,6 @@ struct PlayerASSLayer: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    static func pictureRect(aspect: CGFloat, in size: CGSize, fills: Bool) -> CGRect {
-        guard size.width > 0, size.height > 0 else { return .zero }
-        let wider = aspect > size.width / size.height
-        let fitted = wider != fills ? CGSize(width: size.width, height: size.width / aspect)
-                                    : CGSize(width: size.height * aspect, height: size.height)
-        return CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height)
     }
 }
 

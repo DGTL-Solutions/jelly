@@ -163,6 +163,14 @@ final class PlaybackUI: ObservableObject {
         if controlsVisible { scheduleHide() }
     }
 
+    func whatWasSaid() {
+        // A jump still being counted gives way: the question is about what was heard last.
+        seekTask?.cancel()
+        seekTarget = nil
+        player.whatWasSaid()
+        if controlsVisible { scheduleHide() }
+    }
+
     func openPanel(_ tab: MobilePanelTab) {
         hideTask?.cancel()
         selectTab(tab)
@@ -302,6 +310,15 @@ struct PlaybackStage: View {
                 creditsButton(action).transition(.move(edge: .trailing).combined(with: .opacity))
             }
             upNextOverlay
+            if let cues = player.recall, !ui.panelOpen {
+                SpokenLinesCard(cues: cues, size: 17)
+                    .onTapGesture { player.endRecall() }
+                    .frame(maxWidth: 520)
+                    .padding(.horizontal, 20)
+                    .padding(.top, (showsControls ? 64 : 10) + (player.notice != nil ? 54 : 0))
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             if let notice = player.notice {
                 PlayerNotice(text: notice, lifted: showsControls).transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -338,6 +355,7 @@ struct PlaybackStage: View {
         .animation(.easeInOut(duration: 0.3), value: creditsAction != nil)
         .animation(.easeInOut(duration: 0.3), value: showsUpNext)
         .animation(.easeInOut(duration: 0.3), value: player.notice)
+        .animation(.easeInOut(duration: 0.3), value: player.recall != nil)
         .animation(.easeOut(duration: 0.2), value: ui.skipFeedback)
         .animation(.easeOut(duration: 0.2), value: player.hurries)
         .sensoryFeedback(.impact(weight: .light), trigger: player.hurries) { _, now in now }
@@ -400,7 +418,7 @@ struct PlaybackStage: View {
         }
         .onChange(of: system.externalRoute == nil, initial: true) { _, here in pip.isAllowed = here }
         .onChange(of: showsSkipIntro) { _, shown in
-            guard shown, skipIntros, !introSkipped, let intro = player.intro else { return }
+            guard shown, skipIntros, !introSkipped, !player.wentBack, let intro = player.intro else { return }
             introSkipped = true
             player.seek(to: intro.upperBound)
             player.notice = String(localized: "Intro übersprungen")
@@ -461,11 +479,14 @@ struct PlaybackStage: View {
             }
             PlayerControlsScrim().opacity(showsControls ? 1 : 0)
             if !pip.isActive {
-                PlayerASSLayer(model: player.assOverlay, fills: ui.fills)
+                // "Was wurde gesagt?" shows its lines in place of the first subtitles.
+                PlayerASSLayer(model: player.assOverlay, fills: ui.fills).opacity(player.extraSubtitles.replacesFirst ? 0 : 1)
                 if let engine = player.aether {
                     PlayerSubtitleLayer(engine: engine, delay: player.subtitleDelay, size: subtitleSize, background: subtitleBackground,
                                         color: subtitleColor == .yellow ? Color(red: 1, green: 0.88, blue: 0.3) : .white,
-                                        lifted: showsControls)
+                                        lifted: showsControls, covered: (showsControls ? 64 : 0) + (player.notice != nil ? 54 : 0) + (player.hurries ? 54 : 0),
+                                        aspect: player.pictureAspect, fills: ui.fills,
+                                        extra: player.extraSubtitles, script: player.assOverlay)
                 }
             }
             if pip.isActive {
@@ -618,6 +639,7 @@ struct PlaybackStage: View {
             Task { try? await Task.sleep(for: .seconds(4)); action() }
         }
         if let tab = env["JELLY_PANEL"] { later { ui.openPanel(MobilePanelTab(rawValue: tab) ?? .subtitles) } }
+        if let wait = env["JELLY_REPLAY"].flatMap(Double.init) { Task { try? await Task.sleep(for: .seconds(wait)); ui.whatWasSaid() } }
         if env["JELLY_CONTROLS"] != nil { later { ui.showControls(autoHide: false) } }
         if env["JELLY_FILL"] != nil { later { ui.setFill(true) } }
         if env["JELLY_DOUBLETAP"] != nil { later { ui.doubleTap(forward: true); ui.doubleTap(forward: true) } }

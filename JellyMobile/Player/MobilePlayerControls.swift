@@ -133,6 +133,8 @@ struct PlayerControlsOverlay: View {
                     Text(chapter).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
+                PlayerReplayButton(named: horizontalSizeClass != .compact || verticalSizeClass == .compact,
+                                   active: player.replay != nil, together: player.isInGroup) { ui.whatWasSaid() }
                 PlayerGlassButton(systemImage: "captions.bubble", label: String(localized: "Untertitel")) {
                     ui.openPanel(.subtitles)
                 }
@@ -309,6 +311,34 @@ struct PlayerGlassButton: View {
         .buttonStyle(PlayerPressStyle())
         .playerGlass(Circle())
         .accessibilityLabel(label)
+    }
+}
+
+/// "Was wurde gesagt?" With its name where there is room, otherwise the speech bubble alone.
+struct PlayerReplayButton: View {
+    let named: Bool
+    /// A replay is running.
+    let active: Bool
+    let together: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: active ? "quote.bubble.fill" : "quote.bubble").font(.system(size: 17, weight: .semibold))
+                if named { Text("Was wurde gesagt?").font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize() }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, named ? 16 : 0)
+            .frame(minWidth: 44)
+            .frame(height: 44)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PlayerPressStyle())
+        .playerGlass(Capsule())
+        .accessibilityLabel(Text("Was wurde gesagt?", comment: "Button in the player: jumps back about ten seconds and shows subtitles until the old position. Like asking \"What did they say?\""))
+        .accessibilityHint(together ? Text("Zeigt die letzten Sätze auf diesem Gerät. Für die anderen läuft der Film weiter.", comment: "The others: the people watching together")
+            : Text("Springt etwa zehn Sekunden zurück und zeigt bis hierher Untertitel."))
     }
 }
 

@@ -374,6 +374,7 @@ struct CoreChecks {
         try checkSync()
         try await checkContinue()
         try checkTracks()
+        checkSubtitles()
         try checkList()
         try checkOffline()
         try checkExtras(client)
@@ -663,6 +664,56 @@ extension CoreChecks {
         precondition(list.isSettled("i", "p", at: at(6)) && !list.isSettled("i", "p", at: at(6.1)) && !list.isSettled("i", "q", at: at(1)))
         let relaunched = try JSONDecoder().decode(OfflineViewings.self, from: JSONEncoder().encode(list))
         precondition(!relaunched.isSettled("i", "p", at: at(6)) && relaunched.of("q").count == 1)
+    }
+
+    /// "Was wurde gesagt?" and the place of the upper subtitles.
+    static func checkSubtitles() {
+        // "Was wurde gesagt?": back to the last sentence that began 8 to 15 seconds ago, else to the last line, else ten seconds.
+        func line(_ id: Int, _ start: Double, _ end: Double, _ text: String?) -> SpokenLine { SpokenLine(id: id, start: start, end: end, text: text) }
+        func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.001 }
+        let talk = [line(1, 100, 103, "Ich suche jemanden."), line(2, 104, 107, "Ein teurer Freund?"),
+                    line(3, 107.5, 110, "...oder eine"), line(4, 110.2, 112, "verwandte Seele?")]
+        precondition(near(SpokenLine.jumpBack(from: 118, in: talk), 103.6))
+        precondition(near(SpokenLine.jumpBack(from: 118, in: talk, lead: -0.1), 104.1))
+        precondition(near(SpokenLine.jumpBack(from: 121, in: talk), 109.8))
+        precondition(near(SpokenLine.jumpBack(from: 130, in: talk), 120) && near(SpokenLine.jumpBack(from: 130, in: []), 120))
+        precondition(SpokenLine.jumpBack(from: 5, in: talk) == 0)
+        precondition(near(SpokenLine.jumpBack(from: 118, in: talk.map { line($0.id, $0.start, $0.end, nil) }), 107.1))
+        // The last lines: never one still to come, nothing older than fifteen seconds, doubled layers once.
+        precondition(SpokenLine.recent(before: 109, in: talk).map(\.id) == [1, 2, 3])
+        precondition(SpokenLine.recent(before: 99, in: talk).isEmpty && SpokenLine.recent(before: 126, in: talk).map(\.id) == [4])
+        precondition(SpokenLine.recent(before: 109, in: talk + [line(9, 104, 107, "Ein teurer Freund?")]).map(\.id) == [1, 2, 3])
+        precondition(SpokenLine.readingTime(Array(talk.prefix(1))) == 5 && SpokenLine.readingTime([line(1, 0, 1, String(repeating: "a", count: 400))]) == 12)
+        precondition(!SpokenLine.isSpoken("m 0 0 l 100 0", placed: false) && !SpokenLine.isSpoken("SCHILD", placed: true) && SpokenLine.isSpoken("Mach auf", placed: false))
+        // It shows from the landing until the mark, finishes the line spoken there and ends when the viewer goes elsewhere.
+        var replay = Replay(mark: 200)
+        precondition(!replay.follow(200.1) { [] } && !replay.landed)
+        precondition(!replay.follow(190) { [] } && replay.landed && !replay.follow(199.9) { [] })
+        let spoken = [line(9, 198, 203, "Der Zug")]
+        precondition(!replay.follow(200) { spoken } && !replay.follow(202.9) { spoken } && replay.follow(203) { spoken })
+        precondition(replay.follow(200) { [] } && replay.follow(204) { [line(9, 198, 230, "Lied")] } && replay.follow(60) { [] })
+        var missed = Replay(mark: 200)
+        precondition(!missed.follow(204.9) { [] } && missed.follow(205.1) { [] })
+        // The track to read along with: spoken language, the viewer's, any; never forced or signs; text before pictures.
+        func sub(_ index: Int, _ language: String?, _ codec: String = "subrip", forced: Bool = false, title: String? = nil) -> MediaStream {
+            MediaStream(type: "Subtitle", index: index, codec: codec, language: language, title: title, isForced: forced)
+        }
+        let tracks = [sub(2, "ger", forced: true), sub(3, "eng", title: "Signs & Songs"), sub(4, "jpn", "pgssub"), sub(5, "eng"), sub(6, "jpn", "ass"), sub(7, "ger")]
+        precondition(MediaStream.toReadAlong(tracks, spoken: "ja", preferred: ["de"])?.index == 6)
+        precondition(MediaStream.toReadAlong(tracks, spoken: "fr", preferred: ["de"])?.index == 7)
+        precondition(MediaStream.toReadAlong(tracks, spoken: "fr", preferred: ["it"])?.index == 5)
+        precondition(MediaStream.toReadAlong(Array(tracks.prefix(2)), spoken: "de", preferred: ["de"]) == nil)
+        // The upper lines: below a sign, in a gap that holds them, in the bar above an upright phone's picture, clear of the lower lines.
+        let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        func lane(_ height: CGFloat, covered: CGFloat = 0, end: CGFloat = 1000, picture: CGRect? = nil, _ taken: [ClosedRange<CGFloat>] = []) -> CGFloat {
+            SubtitleLane.y(height: height, picture: picture ?? screen, covered: covered, end: end, taken: taken)
+        }
+        precondition(lane(80) == 60 && lane(80, covered: 131) == 131 && lane(80, [50...130]) == 142)
+        precondition(lane(80, [200...300, 50...130]) == 312 && lane(80, [0...1080]) == 60 && lane(164, covered: 700, end: 846) == 670)
+        precondition(lane(134, end: 2500, picture: CGRect(x: 0, y: 1052, width: 1310, height: 737)) == 906)
+        precondition(SubtitleLane.merged([15...40, 10...20, 60...70]) == [10...40, 60...70])
+        let scope = SubtitleLane.picture(aspect: 2.4, in: screen.size, fills: false), filled = SubtitleLane.picture(aspect: 2.4, in: screen.size, fills: true)
+        precondition(abs(scope.minY - 140) < 0.01 && abs(scope.width - 1920) < 0.01 && abs(filled.height - 1080) < 0.01 && filled.minX < -300)
     }
 
     /// "Aus Weiterschauen entfernen" and "Serie pausieren": gone from the rows until it is watched again, whichever device plays it.

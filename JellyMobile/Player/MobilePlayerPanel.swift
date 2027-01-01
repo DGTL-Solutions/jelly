@@ -135,6 +135,7 @@ struct PlayerOptionsPanel: View {
                     .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
             }
+            if player.offersSecond { secondSubtitles }
             PlayerPanelSection(title: String(localized: "Größe", comment: "Subtitle size")) {
                 SubtitleSizeBar(selection: $subtitleSize)
             }
@@ -152,6 +153,51 @@ struct PlayerOptionsPanel: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
+        }
+    }
+
+    private var secondTitle: String { String(localized: "Zweite Untertitel", comment: "A second subtitle track, shown at the top at the same time as the first") }
+
+    private var secondSubtitles: some View {
+        PlayerPanelSection(title: secondTitle) {
+            HStack(spacing: 10) {
+                let chosen = player.secondOptions.first { $0.id == (player.showsSecond ? player.secondIndex : nil) ?? -1 }
+                Menu {
+                    Picker(secondTitle, selection: Binding(get: { chosen?.id ?? -1 }, set: { player.selectSecond($0) })) {
+                        ForEach(player.secondOptions) { Text($0.fullName).tag($0.id) }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(chosen?.fullName ?? "").lineLimit(1)
+                        #if os(iOS)
+                        Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        #endif
+                    }
+                    .frame(minHeight: 34)
+                    .contentShape(Rectangle())
+                }
+                .foregroundStyle(.white)
+                .accessibilityLabel(Text(secondTitle))
+                .accessibilityValue(Text(chosen?.fullName ?? ""))
+                Spacer(minLength: 0)
+                if player.canSwap {
+                    Button { player.swapSubtitles() } label: {
+                        Label(String(localized: "Tauschen", comment: "Swaps the lower and the upper subtitles"), systemImage: "arrow.up.arrow.down")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(Text("Erste und zweite Untertitel tauschen"))
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Die ersten Untertitel stehen unten, die zweiten oben.")
+                if player.hasPictureSubtitles { Text("Untertitel, die als Bild gespeichert sind, gibt es nur unten.") }
+                #if os(iOS)
+                if player.secondStaysHere { Text("Über AirPlay und als Bild-in-Bild erscheinen nur die ersten Untertitel.") }
+                #endif
+            }
+            .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -293,8 +339,14 @@ struct PlayerOptionsPanel: View {
 
     private var syncTab: some View {
         VStack(alignment: .leading, spacing: 16) {
-            PlayerDelayControl(title: String(localized: "Untertitel"), value: player.subtitleDelay, step: 0.1,
-                               hint: String(localized: "Positiv: Untertitel erscheinen später")) { player.setSubtitleDelay($0) }
+            if player.subtitleIndex != nil {
+                PlayerDelayControl(title: String(localized: "Untertitel"), value: player.subtitleDelay, step: 0.1,
+                                   hint: String(localized: "Positiv: Untertitel erscheinen später")) { player.setSubtitleDelay($0) }
+            }
+            if player.showsSecond {
+                PlayerDelayControl(title: secondTitle, value: player.secondDelay, step: 0.1,
+                                   hint: String(localized: "Positiv: Untertitel erscheinen später")) { player.setSecondDelay($0) }
+            }
             if player.canDelayAudio {
                 PlayerDelayControl(title: String(localized: "Ton", comment: "Sound (sync setting, diagnostics label)"), value: player.audioDelay,
                                    step: 0.05, hint: String(localized: "Positiv: Ton kommt später als das Bild")) { player.setAudioDelay($0) }
@@ -518,4 +570,8 @@ private struct NaturalWidthRow: Layout {
             x += given
         }
     }
+}
+
+private extension TrackOption {
+    var fullName: String { [title, detail].compactMap { $0 }.joined(separator: " · ") }
 }
