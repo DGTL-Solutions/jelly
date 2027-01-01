@@ -1025,5 +1025,31 @@ extension CoreChecks {
         precondition(behind(.double) { _ in 2 } == nil && behind(.quick) { _ in 1.25 } == nil)
         precondition(behind(.double) { _ in 1.4 } == 16 && behind(.quick) { _ in 1 } == 16)
         precondition(behind(.quicker) { (20..<23).contains($0) ? 0 : 1.5 } == nil)
+        precondition(PlaybackSpeed(pace: 1.56) == .quicker && PlaybackSpeed(pace: 0.97) == .normal && PlaybackSpeed(pace: 3) == nil && PlaybackSpeed(pace: 0.4) == nil)
+        // The remote learns the speed from the player's own reports and ignores what the server counts on by itself.
+        var faster = RemoteTimeline()
+        func poll(_ second: Double, _ film: Double, checkIn: Double, paused: Bool = false) {
+            faster.report(itemID: "a", position: film, paused: paused, checkIn: now.addingTimeInterval(checkIn), at: now.addingTimeInterval(second))
+        }
+        func shown(_ second: Double) -> Double { faster.position(at: now.addingTimeInterval(second), duration: 5000) }
+        for second in 0...40 {
+            let last = second / 10 * 10
+            poll(Double(second), Double(last) * 1.5 + Double(second - last), checkIn: Double(last))
+        }
+        precondition(faster.speed == .quicker && abs(shown(47) - 70.5) < 1, "\(shown(47))")
+        poll(50, 75, checkIn: 50, paused: true)
+        precondition(faster.paused && shown(60) == 75)
+        // A command the other device never got is taken back after five seconds, also without a new report.
+        faster.setPaused(false, at: now.addingTimeInterval(60))
+        poll(61, 75, checkIn: 50, paused: true)
+        precondition(!faster.paused)
+        poll(66, 75, checkIn: 50, paused: true)
+        precondition(faster.paused && shown(70) == 75)
+        // A jump that looks like double speed once changes nothing.
+        var jumped = RemoteTimeline()
+        for (second, film) in [(0.0, 0.0), (10, 10), (20, 30), (30, 40), (40, 50)] {
+            jumped.report(itemID: "a", position: film, paused: false, checkIn: now.addingTimeInterval(second), at: now.addingTimeInterval(second + 0.5))
+        }
+        precondition(jumped.speed == .normal)
     }
 }

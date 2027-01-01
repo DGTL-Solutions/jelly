@@ -63,7 +63,8 @@ final class RemoteControl: ObservableObject {
         }
         switching = false
         state = .playing
-        timeline.report(itemID: playing.id, position: Ticks.seconds(found.playState?.positionTicks), paused: found.playState?.isPaused ?? false, at: Date())
+        timeline.report(itemID: playing.id, position: Ticks.seconds(found.playState?.positionTicks), paused: found.playState?.isPaused ?? false,
+                        checkIn: found.lastPlaybackCheckIn.flatMap(JellyDate.parse), at: Date())
         let playingAudio = found.playState?.audioStreamIndex, playingSubtitle = found.playState?.subtitleStreamIndex.flatMap { $0 >= 0 ? $0 : nil }
         // Older players tell the server about new tracks only with their next report.
         if Date().timeIntervalSince(trackChosenAt) > 12 || (playingAudio == audio && playingSubtitle == subtitle) {
@@ -249,7 +250,10 @@ private struct RemoteScreen: View {
                 VStack(spacing: 2) {
                     RemoteScrubber(position: position, duration: remote.duration, scrub: $scrub) { target in press { remote.seek(to: target) } }
                     HStack {
-                        Text(verbatim: Format.clock(position)); Spacer(); Text(verbatim: "−" + Format.clock(max(0, remote.duration - position)))
+                        Text(verbatim: Format.clock(position)); Spacer()
+                        // Why this clock runs faster than a clock.
+                        if remote.timeline.speed != .normal { Text(verbatim: remote.timeline.speed.short); Spacer() }
+                        Text(verbatim: "−" + Format.clock(max(0, remote.duration - position)))
                     }
                     .font(.caption.monospacedDigit()).foregroundStyle(scrub == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.accent))
                 }

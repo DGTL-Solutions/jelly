@@ -189,6 +189,8 @@ struct RemoteSession: Decodable, Identifiable, Hashable {
     var applicationVersion: String?
     var nowPlayingItem: BaseItem?
     var playState: PlayState?
+    /// When the player itself last reported, by the server's clock.
+    var lastPlaybackCheckIn: String?
     /// Set where several devices have the same name (`DeviceNames`); not from the server.
     var distinctName: String?
 

@@ -17,6 +17,12 @@ enum PlaybackSpeed: Double, CaseIterable, Identifiable, Comparable {
         return all[min(max(0, index), all.count - 1)]
     }
 
+    /// The speed a measured pace stands for; nil when a jump, a pause or a stall lay in between.
+    init?(pace: Double) {
+        guard let match = Self.allCases.first(where: { abs($0.rawValue - pace) < 0.12 }) else { return nil }
+        self = match
+    }
+
     /// What a title begins with: the choice made for it or its series since the player opened, else what the series
     /// remembers. In a group everyone sees the same second, so there it is always normal.
     static func atStart(together: Bool, chosen: PlaybackSpeed?, remembered: PlaybackSpeed?) -> PlaybackSpeed {

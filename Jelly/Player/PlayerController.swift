@@ -1289,7 +1289,10 @@ final class PlayerController: ObservableObject {
                 rules.setSpeed(speed.rawValue, of: series)
             }
         }
-        if speed != self.speed { change(to: speed) }
+        guard speed != self.speed else { return }
+        change(to: speed)
+        // A remote on another device measures from here on.
+        if isPlaying { Task { await report(.progress) } }
     }
 
     func rememberSpeed(_ on: Bool) {
