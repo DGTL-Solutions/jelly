@@ -464,30 +464,49 @@ struct OverviewSheet: View {
             VStack(alignment: .leading, spacing: 30) {
                 Text(item.name).font(.title2.weight(.bold))
                 if let tagline = item.taglines?.first { Text(tagline).font(.title3).italic().foregroundStyle(.secondary) }
-                // The remote scrolls by moving from one part to the next.
-                ForEach(Array((scrolls ? parts : [item.overview ?? ""]).enumerated()), id: \.offset) { _, part in
-                    Text(part).font(.body).focusable(scrolls)
-                }
+                Text(item.overview ?? "").font(.body)
             }
             .frame(maxWidth: 1100, alignment: .leading)
             .padding(60)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .background(RemoteScroll(label: item.overview ?? item.name))
         }
-        .frame(width: 1220, height: min(height, Self.tallest))
-        .focusable(!scrolls)
+        .frame(width: 1220, height: min(height, 900))
+    }
+}
+
+/// Behind a long text in a scroll view: takes the focus, so that swiping on the remote scrolls the text and a click up or
+/// down moves it by most of a page. Without anything to focus, tvOS doesn't scroll at all.
+private struct RemoteScroll: UIViewRepresentable {
+    /// What VoiceOver reads.
+    let label: String
+
+    func makeUIView(context: Context) -> Page {
+        let page = Page()
+        page.isAccessibilityElement = true
+        return page
     }
 
-    private static let tallest: CGFloat = 900
-    private var scrolls: Bool { height > Self.tallest }
+    func updateUIView(_ page: Page, context: Context) { page.accessibilityLabel = label }
 
-    /// Whole sentences, about six lines each.
-    private var parts: [String] {
-        var parts: [String] = []
-        (item.overview ?? "").enumerateSubstrings(in: (item.overview ?? "").startIndex..., options: .bySentences) { sentence, _, _, _ in
-            guard let sentence else { return }
-            if let last = parts.last, last.count + sentence.count < 450 { parts[parts.count - 1] += sentence } else { parts.append(sentence) }
+    final class Page: UIView {
+        private var scrollView: UIScrollView? { sequence(first: self as UIView, next: \.superview).lazy.compactMap { $0 as? UIScrollView }.first }
+
+        override var canBecomeFocused: Bool { true }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            scrollView?.panGestureRecognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]
         }
-        return parts
+
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            guard let scrollView, let press = presses.first?.type, press == .upArrow || press == .downArrow else {
+                return super.pressesBegan(presses, with: event)
+            }
+            let step = scrollView.bounds.height * (press == .downArrow ? 0.75 : -0.75)
+            let end = max(0, scrollView.contentSize.height - scrollView.bounds.height)
+            scrollView.setContentOffset(CGPoint(x: 0, y: min(max(0, scrollView.contentOffset.y + step), end)), animated: true)
+        }
     }
 }
 

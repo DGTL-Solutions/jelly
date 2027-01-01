@@ -100,6 +100,8 @@ struct PlayerUpNextCard: View {
     let episode: BaseItem
     let countdown: Int
     let lifted: Bool
+    /// An iPhone held sideways, with the buttons showing: a narrow bar that fits between them and the timeline.
+    var slim = false
     /// Only for a download that has a next episode: remove the one just watched, then play on.
     var delete: (() -> Void)? = nil
     let play: () -> Void
@@ -113,27 +115,21 @@ struct PlayerUpNextCard: View {
                 HStack(spacing: 12) {
                     Button(action: play) {
                         HStack(spacing: 12) {
-                            ArtworkImage(item: episode, style: .landscape, pixelWidth: 480)
-                                .frame(width: 128, height: 72)
-                                .overlay {
-                                    ZStack {
-                                        Color.black.opacity(0.3)
-                                        Circle().stroke(.white.opacity(0.3), lineWidth: 3).frame(width: 34, height: 34)
-                                        Circle().trim(from: 0, to: Double(10 - countdown) / 10)
-                                            .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                                            .rotationEffect(.degrees(-90))
-                                            .frame(width: 34, height: 34)
-                                            .animation(.linear(duration: 1), value: countdown)
-                                        Image(systemName: "play.fill").font(.footnote.weight(.bold))
-                                    }
-                                }
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            VStack(alignment: .leading, spacing: 4) {
+                            if slim {
+                                ring(28)
+                            } else {
+                                ArtworkImage(item: episode, style: .landscape, pixelWidth: 480)
+                                    .frame(width: 128, height: 72)
+                                    .overlay { Color.black.opacity(0.3).overlay { ring(34) } }
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            VStack(alignment: .leading, spacing: slim ? 0 : 4) {
                                 Text("NÄCHSTE FOLGE IN \(countdown) S")
                                     .font(.caption2.weight(.bold)).tracking(0.8).foregroundStyle(.secondary)
                                     .contentTransition(.numericText(countsDown: true))
                                 Text([episode.episodeLabel, episode.name].compactMap { $0 }.joined(separator: " – "))
-                                    .font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                                    .font((slim ? Font.footnote : .subheadline).weight(.semibold)).lineLimit(slim ? 1 : 2)
+                                    .multilineTextAlignment(.leading)
                             }
                             .frame(maxWidth: 220, alignment: .leading)
                         }
@@ -159,15 +155,28 @@ struct PlayerUpNextCard: View {
                     .buttonStyle(PlayerPressStyle())
                     .accessibilityLabel(String(localized: "Schließen"))
                 }
-                .padding(10)
+                .padding(.horizontal, 10).padding(.vertical, slim ? 7 : 10)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
             }
         }
         .foregroundStyle(.white)
         .padding(.trailing, 16)
-        .padding(.bottom, lifted ? 136 : 20)
+        .padding(.bottom, slim ? 117 : lifted ? 136 : 20)
         .animation(.easeInOut(duration: 0.25), value: lifted)
+    }
+
+    /// The countdown around the play symbol.
+    private func ring(_ size: CGFloat) -> some View {
+        ZStack {
+            Circle().stroke(.white.opacity(0.3), lineWidth: 3)
+            Circle().trim(from: 0, to: Double(10 - countdown) / 10)
+                .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 1), value: countdown)
+            Image(systemName: "play.fill").font(.footnote.weight(.bold))
+        }
+        .frame(width: size, height: size)
     }
 }
 

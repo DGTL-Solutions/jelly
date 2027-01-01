@@ -154,13 +154,25 @@ final class PlayerController: ObservableObject {
     private var wish = true
     private var wishDate = Date.distantPast
     private var seeksUnderWay = 0
+    /// A stream opens, also for another audio track or quality: before it plays it stands still for a moment, and nobody
+    /// paused it.
+    private var opening = false
+    /// Play was pressed meanwhile.
+    private var playsWhenOpen = false
     /// The stream opens again after the background; until it stands, the player's own states are none of the viewer's.
     private var restoring = false
+    private var wasInBackground = false
     private var lastRoute = VideoRoute.none
+    /// Set while the software decoder's picture on screen is an old one, or none yet: how many it had drawn by then, and
+    /// where its clock stood before the new ones came.
+    private var oldPicture: (drawn: Int, clock: Double)?
+    private var subtitleCatchUp: Task<Void, Never>?
     /// The plan before any adaptation to the connection, to return to "Original".
     private var originalPlan: PlaybackPlan?
     /// Buffering right after a jump the viewer asked for is expected, not a stall.
     private var lastSeek = Date.distantPast
+    /// The jump after which the engine reported an end that wasn't one.
+    private var doubtedEnd: Date?
     private var lastBytes: (bytes: Int64, time: Date)?
     /// Bytes per interval the engine pulled from the server, for the line's rate while it delivers.
     private var transfers: [(date: Date, bytes: Int64, seconds: Double)] = []
@@ -479,6 +491,7 @@ final class PlayerController: ObservableObject {
                 self?.route = route
                 // The engine forgets it in the background, before the stream opens again.
                 if route != .none { self?.lastRoute = route }
+                self?.renewPausedPicture()
             }
             .store(in: &subscriptions)
         // A film opened paused (watching together) never reports "playing": its first picture ends the loading screen,
@@ -525,6 +538,10 @@ final class PlayerController: ObservableObject {
 
     private func handle(_ engineState: PlaybackPhase) {
         guard !stopped else { return }
+        if engineState == .loading {
+            opening = true
+            oldPicture = (0, 0)
+        }
         if restoring {
             if case .error = engineState {} else { return }
         }
@@ -532,6 +549,10 @@ final class PlayerController: ObservableObject {
         case .loading:
             isBuffering = true
         case .playing:
+            // Every jump begins with the engine saying "playing" for an instant, also during a pause.
+            guard wish || aether?.playbackPhase == .playing else { return }
+            opening = false
+            playsWhenOpen = false
             engineTurned(true)
             isPlaying = true
             isBuffering = false
@@ -563,25 +584,32 @@ final class PlayerController: ObservableObject {
         case .paused:
             if phase == .preparing, streamStarted || aether?.hasFirstFrameReadyForDisplay == true { phase = .playing }
             let wasPlaying = isPlaying
-            engineTurned(false)
+            if !opening { engineTurned(false) }
             isPlaying = false
             isBuffering = false
             stalling = false
             if phase == .playing { coordinator?.playerIsReady(self) }
-            if wasPlaying { Task { await report(.progress) } }
+            if wasPlaying, !wish { Task { await report(.progress) } }
+            if playsWhenOpen, wish { play() } else { renewPausedPicture() }
         case .seeking:
             isBuffering = true
         case .rebuffering, .stalled:
-            isPlaying = true
+            isPlaying = wish
             isBuffering = true
             if bufferingSince == nil { bufferingSince = Date() }
-            // A stall is buffering the viewer didn't ask for: not at the start, not right after a jump.
-            if !stalling, phase == .playing, streamStarted, Date().timeIntervalSince(lastSeek) > 4 {
+            // A stall is buffering the viewer didn't ask for: not at the start, not right after a jump, not during a pause.
+            if !stalling, wish, phase == .playing, streamStarted, Date().timeIntervalSince(lastSeek) > 4 {
                 stalling = true
                 recordStall()
                 coordinator?.playerIsBuffering(self)
             }
         case .ended:
+            // Very rarely the engine takes a jump into the middle for the end of the film: open the same second again, once.
+            if let plan, lastSeek != doubtedEnd, Date().timeIntervalSince(lastSeek) < 4, duration - position > 30 {
+                doubtedEnd = lastSeek
+                Diagnostics.log("false end at \(Int(position))s of \(Int(duration))s")
+                return reload(plan, at: position, paused: !wish)
+            }
             isPlaying = false
             isBuffering = false
             phase = .ended
@@ -620,13 +648,15 @@ final class PlayerController: ObservableObject {
     }
 
     private func tick(_ current: Double) {
-        guard current.isFinite, !stopped, !restoring, streamStarted || current > 0 else { return }
+        // Another audio track opens the stream again, and for a moment the engine's clock stands at zero.
+        guard current.isFinite, !stopped, !restoring, current > 0 || (streamStarted && position < 1) else { return }
         // A new chapter is a scene change: the least noticeable moment for the short reload of an upgrade.
         if pendingUpgrade != nil, isPlaying, current > position, current - position < 2,
            chapters.contains(where: { $0.start > 1 && $0.start > position && $0.start <= current }) {
             upgrade(at: current, moment: "chapter")
         }
         if abs(current - position) >= 0.5 { position = current }
+        checkPicture()
         if !nextPrepared, nextEpisode != nil, duration > 0,
            current > (creditsStart ?? duration) - 45 || duration - current < 120 {
             prepareNextEpisode()
@@ -659,7 +689,7 @@ final class PlayerController: ObservableObject {
         let plan: PlaybackPlan = id == 0 ? base : id == 1 ? .compact(audio: audio) : .limited(id * 1_000_000)
         quality = id
         qualityChosenByViewer = true
-        reload(plan, at: currentTime, paused: !isPlaying)
+        reload(plan, at: currentTime, paused: !wish)
     }
 
     /// The engine's own clock, read directly; `position` follows it at half-second steps.
@@ -683,7 +713,7 @@ final class PlayerController: ObservableObject {
     func togglePlayPause() {
         guard let aether else { return }
         if restoring { return wants(!wish) }
-        if seeksUnderWay > 0 ? wish : isPlaying {
+        if plays {
             if coordinator?.viewerWantsPause(self) == true { return }
             wants(false)
             aether.pause()
@@ -691,9 +721,20 @@ final class PlayerController: ObservableObject {
         } else {
             if coordinator?.viewerWantsPlay(self) == true { return }
             wants(true)
-            aether.play()
+            play()
         }
     }
+
+    /// While a stream is still opening (another audio track, another quality), the engine would start its clock at zero and
+    /// not show a picture. Then the film goes on as soon as the stream stands.
+    private func play() {
+        guard let aether else { return }
+        playsWhenOpen = aether.playbackPhase == .loading
+        if !playsWhenOpen { aether.play() }
+    }
+
+    /// During a jump and while a stream opens, the engine's own state says nothing yet.
+    private var plays: Bool { seeksUnderWay > 0 || aether?.playbackPhase == .loading ? wish : isPlaying }
 
     private func wants(_ playing: Bool) {
         wish = playing
@@ -710,7 +751,7 @@ final class PlayerController: ObservableObject {
     /// play on, so the wish always reaches the engine.
     func requestPause() {
         if restoring { return wants(false) }
-        if isPlaying || (seeksUnderWay > 0 && wish) { togglePlayPause() } else { pause() }
+        if plays { togglePlayPause() } else { pause() }
     }
 
     /// Play from the lock screen, Control Center or a remote: after a long pause in the background the picture was
@@ -718,7 +759,7 @@ final class PlayerController: ObservableObject {
     func resume() {
         guard !stopped, let aether else { return }
         if restoring { return wants(true) }
-        guard seeksUnderWay > 0 ? !wish : !isPlaying else { return }
+        guard !plays else { return }
         guard aether.needsForegroundVideoRestore else { return togglePlayPause() }
         Task { await restore(playing: true) }
     }
@@ -768,7 +809,7 @@ final class PlayerController: ObservableObject {
 
     func groupPlay() {
         wants(true)
-        aether?.play()
+        play()
     }
 
     func groupPause(at seconds: Double? = nil) {
@@ -782,6 +823,7 @@ final class PlayerController: ObservableObject {
         position = target
         lastSeek = Date()
         await aether?.seek(to: target)
+        catchUpSubtitle()
     }
 
     /// The engine's clock at this instant, for comparing with the group.
@@ -806,11 +848,13 @@ final class PlayerController: ObservableObject {
         Task {
             await aether?.seek(to: target)
             seeksUnderWay -= 1
+            oldPicture = (aether?.softwareHostFramesEnqueued ?? 0, softwareClock)
+            catchUpSubtitle()
             // A remote shows the new position right away, also while paused.
             if !stopped, !isPlaying { await report(.progress) }
             guard !stopped, seeksUnderWay == 0 else { return }
             guard wish else { return await showPausedPicture() }
-            if !restoring { aether?.play() }
+            if !restoring { play() }
         }
     }
 
@@ -820,9 +864,36 @@ final class PlayerController: ObservableObject {
         Task {
             try? await Task.sleep(for: .milliseconds(400))
             guard !wish, !stopped, !restoring else { return }
-            await aether?.seek(to: position)
-            await showPausedPicture()
+            await redraw()
         }
+    }
+
+    /// The same second once more. The jump clears the pictures that are drawn already and only wait for their turn.
+    private func redraw() async {
+        position = currentTime
+        await aether?.seek(to: position)
+        await showPausedPicture()
+    }
+
+    /// The engine reports the time four times a second; this is the instant.
+    private var softwareClock: Double { aether?.softwarePresentationTimebase.map { CMTimebaseGetTime($0).seconds } ?? 0 }
+
+    /// A new picture is on screen once the clock has moved on behind it: the engine holds the clock until it has a few.
+    private func checkPicture() {
+        guard let old = oldPicture, let aether else { return }
+        if aether.softwareHostFramesEnqueued < old.drawn + 2 || old.clock == 0 {
+            oldPicture?.clock = softwareClock
+        } else if softwareClock > old.clock + 0.1 {
+            oldPicture = nil
+        }
+    }
+
+    /// The film stands, but its picture is still the old one: paused right after a jump, before a new one was drawn, or a
+    /// stream that opened during the pause (another audio track or quality).
+    private func renewPausedPicture() {
+        guard oldPicture != nil, !wish, seeksUnderWay == 0, !restoring, lastRoute == .software, aether?.playbackPhase == .paused else { return }
+        if abs(currentTime - position) < 1 { position = currentTime }
+        Task { await showPausedPicture() }
     }
 
     /// The software decoder only draws while it runs: after a jump during a pause it plays silently up to the new
@@ -838,14 +909,14 @@ final class PlayerController: ObservableObject {
         aether.volume = 0
         var target: Double
         repeat {
+            while aether.playbackPhase == .loading, !stopped, !wish { try? await Task.sleep(for: .milliseconds(40)) }
             target = position
-            let drawn = aether.softwareHostFramesEnqueued
-            aether.play()
-            // Not the clock: it runs on while the decoder still works its way here from the last key frame.
-            for _ in 0..<100 where !stopped && !wish && position == target && aether.softwareHostFramesEnqueued < drawn + 2 {
+            oldPicture = (aether.softwareHostFramesEnqueued, softwareClock)
+            play()
+            for _ in 0..<200 where !stopped && !wish && position == target && oldPicture != nil {
                 try? await Task.sleep(for: .milliseconds(40))
+                checkPicture()
             }
-            if !wish, position == target { try? await Task.sleep(for: .milliseconds(150)) }
             guard !stopped else { return }
             if !wish {
                 aether.pause()
@@ -856,7 +927,10 @@ final class PlayerController: ObservableObject {
         } while position != target && !stopped && !wish
         guard !stopped else { return }
         aether.volume = volume
-        if wish { aether.play() } else { aether.pause() }
+        if wish { play() } else {
+            aether.pause()
+            oldPicture = nil
+        }
         restoring = false
         handle(aether.playbackPhase)
     }
@@ -870,6 +944,7 @@ final class PlayerController: ObservableObject {
         reportTask?.cancel()
         statsTask?.cancel()
         introTask?.cancel()
+        subtitleCatchUp?.cancel()
         position = currentTime
         assOverlay.stop()
         aether?.stop()
@@ -893,6 +968,7 @@ final class PlayerController: ObservableObject {
         if !restoring { position = currentTime }
         wants(false)
         aether?.pause()
+        wasInBackground = true
         Diagnostics.log("background at \(Int(position))s")
         Task { await report(.progress, paused: true) }
     }
@@ -900,11 +976,12 @@ final class PlayerController: ObservableObject {
     /// Back from the home screen: tvOS released the picture meanwhile, so the stream reopens at the same second, paused.
     func enterForeground() {
         guard let aether, phase == .playing, !stopped else { return }
+        defer { wasInBackground = false }
         guard aether.needsForegroundVideoRestore else {
             if !isPlaying {
                 position = currentTime
-                // The software decoder lost its last picture meanwhile; the same second again brings it back.
-                if route == .software { Task { await aether.seek(to: position) } }
+                // The software decoder may have lost its last picture meanwhile; the same second again brings it back.
+                if wasInBackground, route == .software { Task { await redraw() } }
             }
             return
         }
@@ -938,6 +1015,7 @@ final class PlayerController: ObservableObject {
                 if !wish {
                     aether.pause()
                     await aether.seek(to: seconds)
+                    oldPicture = nil
                 }
             }
         } catch {
@@ -1101,7 +1179,7 @@ final class PlayerController: ObservableObject {
         if engine == .server, var next = plan {
             // The server's package carries one audio track, so switching asks for a new package at the same second.
             if next.maxBitrate == nil { next = .compact(audio: stream) }
-            reload(next, at: currentTime, paused: !isPlaying)
+            reload(next, at: currentTime, paused: !wish)
         } else if let id = engineTrack(for: stream, in: aether.audioTracks, among: source.audioStreams) {
             aether.selectAudioTrack(index: id)
         }
@@ -1121,7 +1199,7 @@ final class PlayerController: ObservableObject {
         notice = String(localized: "Für diese Untertitel spielt Jelly die Originaldatei")
         qualityChosenByViewer = true
         quality = 0
-        reload(base, at: currentTime, paused: !isPlaying)
+        reload(base, at: currentTime, paused: !wish)
     }
 
     /// Shows a subtitle track on the current stream: ASS through libass, everything else through the engine's cues –
@@ -1152,6 +1230,25 @@ final class PlayerController: ObservableObject {
             aether.selectSubtitleTrack(index: id)
         } else {
             Diagnostics.log("subtitle \(stream.index) not found among \(aether.subtitleTracks.map(\.id))")
+        }
+    }
+
+    /// After a jump the engine reads subtitles from the key frame before the new position on. A line that began even earlier
+    /// reaches it only once it has gone past that line. So with none on screen a moment later, the track is chosen again:
+    /// then the engine goes through everything it has by now.
+    private func catchUpSubtitle() {
+        subtitleCatchUp?.cancel()
+        subtitleCatchUp = Task {
+            for seconds in [1.5, 3] {
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled, !stopped, !pictureIsElsewhere, let aether, let track = aether.activeSubtitleTrackIndex,
+                      track < AetherEngine.externalSubtitleTrackIDBase else { return }
+                let time = aether.clock.sourceTime - subtitleDelay
+                guard !aether.subtitleCues.contains(where: { $0.startTime <= time && time < $0.endTime }) else { return }
+                aether.selectSubtitleTrack(index: track)
+                // A running film has reached the next line by the second try.
+                if wish { return }
+            }
         }
     }
 
@@ -1431,7 +1528,7 @@ final class PlayerController: ObservableObject {
         lineSamples.removeAll { now.timeIntervalSince($0.date) > upgradeWait }
         checkForUpgrade(now)
         // 20 seconds of buffering without a jump the viewer asked for: the stream is stuck.
-        if isBuffering, phase == .playing, streamStarted, !reconnecting, let since = bufferingSince,
+        if isBuffering, wish, phase == .playing, streamStarted, !reconnecting, let since = bufferingSince,
            now.timeIntervalSince(since) > 20, now.timeIntervalSince(lastSeek) > 20 {
             Task { await recoverFromHang() }
         }
@@ -1516,7 +1613,7 @@ final class PlayerController: ObservableObject {
 
     private func report(_ kind: JellyfinClient.ReportKind, paused: Bool? = nil) async {
         guard Self.reportsProgress else { return }
-        try? await client.report(kind, progressReport(paused: paused ?? !isPlaying))
+        try? await client.report(kind, progressReport(paused: paused ?? !plays))
     }
 }
 

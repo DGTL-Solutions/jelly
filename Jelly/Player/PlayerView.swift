@@ -72,6 +72,7 @@ struct PlaybackScreen: View {
     @State private var hideTask: Task<Void, Never>?
     @State private var seekTask: Task<Void, Never>?
     @State private var upNextDismissed = false
+    @State private var lastExit: (date: Date, fromRemoteLayer: Bool)?
     /// Automatic skipping happens once; seeking back into the intro afterwards is deliberate.
     @State private var introSkipped = false
     @State private var countdown = 10
@@ -111,7 +112,7 @@ struct PlaybackScreen: View {
                 PlayerPicture(engine: engine, turn: player.pictureTurn)
             }
             RemoteInput(isActive: !panelOpen && (player.phase == .playing || player.phase == .ended),
-                        onSelect: select, onPlayPause: playPause, onMenu: exit, onMove: move, onPan: pan)
+                        onSelect: select, onPlayPause: playPause, onMenu: { exit(fromRemoteLayer: true) }, onMove: move, onPan: pan)
                 .ignoresSafeArea()
             ASSOverlay(model: player.assOverlay)
             if let engine = player.aether {
@@ -150,7 +151,7 @@ struct PlaybackScreen: View {
         .persistentSystemOverlays(.hidden)
         // The remote layer handles presses while the panel is closed; these cover the open panel.
         .onPlayPauseCommand(perform: playPause)
-        .onExitCommand(perform: exit)
+        .onExitCommand { exit(fromRemoteLayer: false) }
         .task {
             player.openEpisode = { replace(PlaybackRequest(item: $0)) }
             system.bind(player: player, client: model.client(for: player.item))
@@ -286,7 +287,11 @@ struct PlaybackScreen: View {
         }
     }
 
-    private func exit() {
+    /// While the panel is closed, one press of the back button arrives twice: here and through the remote layer. The second
+    /// is ignored, else it would go one step too far and end the film.
+    private func exit(fromRemoteLayer: Bool) {
+        if let last = lastExit, last.fromRemoteLayer != fromRemoteLayer, Date().timeIntervalSince(last.date) < 0.4 { return }
+        lastExit = (Date(), fromRemoteLayer)
         if panelOpen, findsSubtitles {
             closeSubtitleSearch()
         } else if panelOpen {
@@ -296,6 +301,7 @@ struct PlaybackScreen: View {
             seekTask?.cancel()
             seekTarget = nil
             scrubbing = false
+            scheduleHide()
         } else if showsUpNext {
             upNextDismissed = true
             if player.phase == .ended { dismiss() }

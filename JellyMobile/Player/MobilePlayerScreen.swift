@@ -221,6 +221,7 @@ struct PlaybackStage: View {
     /// Closes the player by clearing what it was presented for – the same on iPhone, iPad and Mac.
     private func dismiss() { model.playback = nil }
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AppStorage("autoplayNext") private var autoplayNext = true
     @AppStorage(DownloadCenter.autoDeleteWatchedKey) private var autoDeleteWatchedDownloads = false
@@ -424,7 +425,7 @@ struct PlaybackStage: View {
                 PlayerBackdrop(item: next).transition(.opacity)
             }
             PlayerUpNextCard(episode: next, countdown: countdown, lifted: showsControls,
-                             delete: upNextDelete, play: playNext) {
+                             slim: showsControls && verticalSizeClass == .compact, delete: upNextDelete, play: playNext) {
                 upNextDismissed = true
                 if player.phase == .ended { dismiss() }
             }
