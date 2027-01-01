@@ -169,7 +169,7 @@ private struct RemoteScreen: View {
 
     init(remote: @autoclosure @escaping () -> RemoteControl) { _remote = StateObject(wrappedValue: remote()) }
 
-    private var name: String { remote.session.deviceName ?? remote.session.client ?? "Jellyfin" }
+    private var name: String { remote.session.title }
 
     var body: some View {
         GeometryReader { proxy in

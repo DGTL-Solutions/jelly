@@ -248,6 +248,12 @@ struct CoreChecks {
         precondition(Access.lifetime.canPlay && Access.lifetime.isActive && !Access.lifetime.isSubscription)
         precondition(Access.trial(daysLeft: 3).isSubscription && Access.subscribed.isSubscription && !Access.expired.isSubscription && !Access.expired.isActive)
         // The remote's clock runs on between two reports, holds a jump until the device confirms it and ignores old reports.
+        // Devices of the same name: the profile where it differs, otherwise a number, whatever order the server lists them in.
+        func device(_ id: String, _ name: String, _ profile: String?) -> DeviceNames.Device { .init(id: id, name: name, profile: profile, order: id) }
+        precondition(DeviceNames.distinct([device("2", "Apple TV", "Mia"), device("1", "Apple TV", "Mia"), device("3", "iPhone", "Tom")])
+            == ["1": "Apple TV 1", "2": "Apple TV 2", "3": "iPhone"])
+        precondition(DeviceNames.distinct([device("1", "iPad", "Mia"), device("2", "iPad", "Tom"), device("4", "iPad", "Tom"), device("3", "iPad", nil)])
+            == ["1": "iPad (Mia)", "2": "iPad (Tom) 1", "4": "iPad (Tom) 2", "3": "iPad"])
         var timeline = RemoteTimeline()
         func at(_ seconds: Double) -> Double { timeline.position(at: now.addingTimeInterval(seconds), duration: 1000) }
         precondition(at(0) == 0)

@@ -20,7 +20,7 @@ struct PlayElsewhereMenu: View {
                 Menu {
                     ForEach(sessions) { session in
                         Button { play(on: session) } label: {
-                            Label("Auf \(session.deviceName ?? session.client ?? String(localized: "Gerät")) abspielen", systemImage: session.symbol)
+                            Label("Auf \(session.title) abspielen", systemImage: session.symbol)
                         }
                     }
                     if showsSyncPlay {
@@ -72,7 +72,7 @@ struct TogetherStatusButton: View {
                 Menu {
                     ForEach(playing) { session in
                         Button { remote = session } label: {
-                            Label([session.deviceName, session.nowPlayingItem?.seriesName ?? session.nowPlayingItem?.name].compactMap { $0 }.joined(separator: " · "),
+                            Label([session.title, session.nowPlayingItem?.seriesName ?? session.nowPlayingItem?.name].compactMap { $0 }.joined(separator: " · "),
                                   systemImage: session.symbol)
                         }
                     }

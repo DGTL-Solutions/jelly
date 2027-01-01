@@ -132,7 +132,12 @@ extension JellyfinClient {
     /// Other devices of this account (or, for administrators, of anyone) that can be told what to play.
     func controllableSessions(user: String) async throws -> [RemoteSession] {
         let all: [RemoteSession] = try await get("Sessions", query: ["ControllableByUserId": user])
-        return all.filter { $0.supportsRemoteControl == true && $0.deviceId != deviceID }
+        var others = all.filter { $0.supportsRemoteControl == true && $0.deviceId != deviceID }
+        let names = DeviceNames.distinct(others.map {
+            .init(id: $0.id, name: $0.name, profile: $0.userName?.nonEmpty, order: $0.deviceId ?? $0.id)
+        })
+        for index in others.indices { others[index].distinctName = names[others[index].id] }
+        return others.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
     func play(on session: String, itemID: String, seconds: Double) async throws {
@@ -184,6 +189,8 @@ struct RemoteSession: Decodable, Identifiable, Hashable {
     var applicationVersion: String?
     var nowPlayingItem: BaseItem?
     var playState: PlayState?
+    /// Set where several devices have the same name (`DeviceNames`); not from the server.
+    var distinctName: String?
 
     struct PlayState: Decodable, Hashable {
         var positionTicks: Int64?
@@ -194,9 +201,14 @@ struct RemoteSession: Decodable, Identifiable, Hashable {
     }
 
     static func == (a: RemoteSession, b: RemoteSession) -> Bool {
-        a.id == b.id && a.nowPlayingItem?.id == b.nowPlayingItem?.id && a.playState == b.playState
+        a.id == b.id && a.nowPlayingItem?.id == b.nowPlayingItem?.id && a.playState == b.playState && a.distinctName == b.distinctName
     }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
+
+    /// What the device calls itself.
+    var name: String { deviceName ?? client ?? String(localized: "Gerät") }
+    /// The same, told apart from others of that name.
+    var title: String { distinctName ?? name }
 
     var isAppleTV: Bool { deviceName == "Apple TV" }
     var symbol: String {
