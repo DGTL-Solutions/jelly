@@ -14863,6 +14863,7 @@
         }
       }
     },
+    "Beim gemeinsamen Schauen läuft alles in normaler Geschwindigkeit, damit alle dasselbe sehen." : {},
     "Bekannt aus" : {
       "comment" : "Titles a person is known for",
       "localizations" : {
@@ -26020,6 +26021,10 @@
         }
       }
     },
+    "Diese Serie startet immer in normaler Geschwindigkeit." : {},
+    "Diese Serie startet immer mit %@." : {
+      "comment" : "A speed such as 1,5×"
+    },
     "Diese Tonspur kann nicht wiedergegeben werden" : {
       "localizations" : {
         "cs" : {
@@ -34426,6 +34431,12 @@
         }
       }
     },
+    "Für diese Serie ist %@ gemerkt. Hier startet sie in normaler Geschwindigkeit, weil das Bild nicht nachkam." : {
+      "comment" : "A speed such as 1,5× is kept for the series, but this device was too slow for it"
+    },
+    "Für diese Serie merken" : {
+      "comment" : "Switch: this series starts at the chosen playback speed"
+    },
     "Für diese Untertitel spielt Jelly die Originaldatei" : {
       "localizations" : {
         "cs" : {
@@ -36403,7 +36414,11 @@
             "value" : "Швидкість"
           }
         }
-      }
+      },
+      "comment" : "Player panel: playback speed"
+    },
+    "Geschwindigkeit: %@" : {
+      "comment" : "Shown briefly after a key press; a speed such as 1,5× or Normal"
     },
     "Gesehen" : {
       "comment" : "VoiceOver: this title has been watched",
@@ -36972,8 +36987,14 @@
         }
       }
     },
+    "Gilt auch für die nächsten Folgen, bis du den Player schließt." : {
+      "comment" : "Under the playback speeds of an episode"
+    },
     "Gilt für alle Folgen dieser Serie, nur in deinem Profil." : {
       "comment" : "Heading of the menu for sound and subtitles of a series"
+    },
+    "Gilt, bis du den Player schließt." : {
+      "comment" : "Under the playback speeds of a film"
     },
     "Groß" : {
       "comment" : "Subtitle size",
@@ -49102,6 +49123,10 @@
         }
       }
     },
+    "Langsamer" : {
+      "comment" : "Mac menu: play slower",
+      "extractionState" : "manual"
+    },
     "Laufend" : {
       "comment" : "Series status: still airing",
       "localizations" : {
@@ -56446,6 +56471,13 @@
       }
     },
     "Noch nichts gemerkt" : {},
+    "Normal" : {
+      "comment" : "Playback speed: normal. Keep it short"
+    },
+    "Normale Geschwindigkeit" : {
+      "comment" : "Mac menu: play at normal speed",
+      "extractionState" : "manual"
+    },
     "Nur für Eltern" : {
       "localizations" : {
         "cs" : {
@@ -63685,6 +63717,10 @@
         }
       }
     },
+    "Schneller" : {
+      "comment" : "Mac menu: play faster",
+      "extractionState" : "manual"
+    },
     "Schwankung %@–%@ Mbit/s" : {
       "comment" : "Speed range: lowest–highest measured",
       "localizations" : {
@@ -65299,6 +65335,7 @@
         }
       }
     },
+    "So schnell kommt das Bild nicht nach. Jelly spielt wieder in normaler Geschwindigkeit." : {},
     "So sehen deine Untertitel aus." : {
       "localizations" : {
         "cs" : {
@@ -68701,6 +68738,7 @@
         }
       }
     },
+    "Tipp: Lass den Finger auf dem Bild liegen, dann läuft es doppelt so schnell, bis du loslässt." : {},
     "Tippe bei einem Film oder einer Folge auf %@, um sie für unterwegs zu speichern – ohne Verbindung zum Server abspielbar." : {
       "localizations" : {
         "cs" : {
@@ -71280,100 +71318,7 @@
         }
       }
     },
-    "Untertitel, Audio & Kapitel" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titulky, zvuk a kapitoly"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undertekster, lyd og kapitler"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtitles, Audio & Chapters"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtítulos, audio y capítulos"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tekstitys, ääni ja luvut"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sous-titres, audio et chapitres"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feliratok, hang és fejezetek"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sottotitoli, audio e capitoli"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undertekster, lyd og kapitler"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ondertiteling, audio en hoofdstukken"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Napisy, audio i rozdziały"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legendas, áudio e capítulos"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undertexter, ljud och kapitel"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altyazılar, Ses ve Sahneler"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Субтитри, аудіо й розділи"
-          }
-        }
-      }
-    },
+    "Untertitel, Audio & Geschwindigkeit" : {},
     "Untertitel-Hintergrund" : {
       "localizations" : {
         "cs" : {

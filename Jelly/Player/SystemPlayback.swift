@@ -97,7 +97,7 @@ final class PlayerSystemBridge: ObservableObject {
     /// Position and speed for the shared info; Apple's player publishes its own.
     private func publishShared() {
         guard let player, usesShared, player.phase == .playing else { return }
-        let rate = player.isPlaying && !player.isBuffering ? 1.0 : 0
+        let rate = player.isPlaying && !player.isBuffering ? player.pace.rawValue : 0
         if let last = published, last.rate == rate, Self.sharedOwner === self,
            abs(last.position + Date().timeIntervalSince(last.date) * last.rate - player.position) < 2 { return }
         published = (player.position, Date(), rate)
@@ -106,7 +106,7 @@ final class PlayerSystemBridge: ObservableObject {
         state[MPMediaItemPropertyPlaybackDuration] = player.duration
         state[MPNowPlayingInfoPropertyElapsedPlaybackTime] = player.position
         state[MPNowPlayingInfoPropertyPlaybackRate] = rate
-        state[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
+        state[MPNowPlayingInfoPropertyDefaultPlaybackRate] = player.speed.rawValue
         let shared = MPNowPlayingInfoCenter.default()
         shared.nowPlayingInfo = state
         #if os(macOS)

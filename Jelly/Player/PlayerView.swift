@@ -33,12 +33,13 @@ struct PlayerView: View {
 }
 
 enum PanelTab: String, CaseIterable, Identifiable {
-    case subtitles, audio, quality, chapters, sync, sleep, info
+    case subtitles, audio, speed, quality, chapters, sync, sleep, info
     var id: String { rawValue }
     var title: String {
         switch self {
         case .subtitles: return String(localized: "Untertitel")
         case .audio: return String(localized: "Audio", comment: "Audio (player panel tab, info label)")
+        case .speed: return String(localized: "Geschwindigkeit", comment: "Player panel: playback speed")
         case .quality: return String(localized: "Qualität", comment: "Player panel tab: stream quality")
         case .chapters: return String(localized: "Kapitel", comment: "Player panel tab: chapters")
         case .sync: return String(localized: "Synchronisation", comment: "Player panel tab: audio/subtitle delay")
@@ -391,7 +392,7 @@ struct PlaybackScreen: View {
                                    .init(color: .clear, location: 0.5), .init(color: .black.opacity(0.85), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            Label("Untertitel, Audio & Kapitel", systemImage: "chevron.compact.down")
+            Label("Untertitel, Audio & Geschwindigkeit", systemImage: "chevron.compact.down")
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 26).padding(.vertical, 10)
                 .background(.ultraThinMaterial, in: Capsule())
@@ -422,12 +423,13 @@ struct PlaybackScreen: View {
                 HStack(spacing: 16) {
                     Image(systemName: scrubbing ? "hand.draw" : player.isPlaying ? "play.fill" : "pause.fill")
                     Text(Format.clock(shownPosition))
+                    if player.speed != .normal { Text(player.speed.short).fontWeight(.semibold).foregroundStyle(.white) }
                     if let target = seekTarget {
                         let delta = Int((target - player.position).rounded())
                         Text(delta >= 0 ? "+\(Format.clock(Double(delta)))" : "−\(Format.clock(Double(-delta)))").foregroundStyle(Theme.accent)
                     }
                     Spacer()
-                    let end = Date().addingTimeInterval(max(0, player.duration - shownPosition)).formatted(date: .omitted, time: .shortened)
+                    let end = player.speed.end(of: player.duration - shownPosition).formatted(date: .omitted, time: .shortened)
                     Text(scrubbing ? String(localized: "Klicken zum Springen · Zurück zum Abbrechen") : String(localized: "Endet um \(end)"))
                     Spacer()
                     Text("−" + Format.clock(player.duration - shownPosition))
@@ -480,13 +482,23 @@ struct PlaybackScreen: View {
     private var panel: some View {
         VStack {
             VStack(alignment: .leading, spacing: 26) {
-                HStack(spacing: 14) {
-                    ForEach(tabs) { tab in
-                        Button(tab.title) { panelTab = tab; findsSubtitles = false }
-                            .buttonStyle(PillButtonStyle(selected: panelTab == tab))
-                            .focused($focus, equals: .tab(tab))
+                // More tabs than fit side by side; the rest fades out at the edges.
+                ScrollView(.horizontal) {
+                    HStack(spacing: 14) {
+                        ForEach(tabs) { tab in
+                            Button(tab.title) { panelTab = tab; findsSubtitles = false }
+                                .buttonStyle(PillButtonStyle(selected: panelTab == tab))
+                                .focused($focus, equals: .tab(tab))
+                        }
                     }
+                    .padding(.horizontal, 44).padding(.vertical, 12)
                 }
+                .scrollIndicators(.hidden)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.025),
+                                             .init(color: .black, location: 0.96), .init(color: .clear, location: 1)],
+                                     startPoint: .leading, endPoint: .trailing))
+                // Out to the panel's edges, and room for the focused tab to grow.
+                .padding(.horizontal, -44).padding(.vertical, -12)
                 .focusSection()
                 // Going up from the content leads back to the tab it belongs to, not to the one that happens to be above.
                 .defaultFocus($focus, .tab(panelTab), priority: .userInitiated)
@@ -499,6 +511,7 @@ struct PlaybackScreen: View {
                     switch panelTab {
                     case .subtitles: if findsSubtitles { subtitleSearchTab } else { subtitlesTab }
                     case .audio: audioTab
+                    case .speed: speedTab
                     case .quality: qualityTab
                     case .chapters: chaptersTab
                     case .sync: syncTab
@@ -661,6 +674,35 @@ struct PlaybackScreen: View {
                 Text("Die Ton-Synchronisation übernimmt bei diesem Titel Apples Player selbst.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private var speedTab: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            if !player.isInGroup {
+                HStack(spacing: 12) {
+                    ForEach(PlaybackSpeed.allCases) { speed in
+                        Button(speed.title) { player.setSpeed(speed) }
+                            .buttonStyle(PillButtonStyle(selected: player.speed == speed))
+                            .accessibilityAddTraits(player.speed == speed ? .isSelected : [])
+                    }
+                }
+                .focusSection()
+            }
+            if player.canRememberSpeed {
+                let remembers = player.rememberedSpeed != nil
+                Button { player.rememberSpeed(!remembers) } label: {
+                    HStack {
+                        Text("Für diese Serie merken")
+                        Spacer()
+                        Text(remembers ? String(localized: "Ein", comment: "On") : String(localized: "Aus", comment: "Off")).opacity(0.65)
+                    }
+                    .font(.callout).frame(width: 600)
+                }
+                .buttonStyle(PanelRowStyle())
+                .focusSection()
+            }
+            Text(player.speedNote).font(.callout).foregroundStyle(.secondary)
         }
     }
 

@@ -8,8 +8,12 @@ struct PlaybackStats: Equatable {
     /// Bits per second the line delivers while it delivers (the original file: bytes the engine pulls from the server;
     /// a server stream: Apple's player's own measurement).
     var throughput: Double?
-    /// Bits per second the stream needs on average.
-    var required: Double = 0
+    /// Bits a second of the film takes on average.
+    var bitrate: Double = 0
+    /// How fast the film runs.
+    var speed = 1.0
+    /// Bits per second the line has to deliver at this speed.
+    var required: Double { bitrate * speed }
     /// Last explicit measurement of the connection.
     var capacity: Double?
     var bufferAhead: Double?
@@ -24,7 +28,8 @@ struct PlaybackStats: Equatable {
     var verdict: Verdict {
         let available = capacity ?? throughput
         if stalls > 0, let available, available < required { return .network }
-        if droppedPerMinute > 30 { return .decoder }
+        // Faster than the screen can show, pictures are left out on purpose.
+        if speed <= 1, droppedPerMinute > 30 { return .decoder }
         if stalls > 0 || (bufferAhead ?? 99) < 4 { return .tight }
         return .good
     }
@@ -235,6 +240,15 @@ final class PlayerController: ObservableObject {
     private var upgradedDuringPlayback = false
     /// What the player received while playing, since the last stall or stream switch.
     private var lineSamples: [(date: Date, rate: Double)] = []
+    /// How fast the film runs, as chosen. All times stay film times.
+    @Published private(set) var speed = PlaybackSpeed.normal
+    /// A finger rests on the picture: twice as fast until it lifts. Never remembered.
+    @Published private(set) var hurries = false
+    /// What the series begins with ("Für diese Serie merken"); nil: nothing is kept.
+    @Published private(set) var rememberedSpeed: PlaybackSpeed?
+    /// What the engine was told while it played; nil: it has to hear the speed again, as after a new stream.
+    private var engineSpeed: PlaybackSpeed? = .normal
+    private var paceGuard = PaceGuard()
 
     init(_ request: PlaybackRequest, client: JellyfinClient, session: Session) {
         item = request.item
@@ -266,6 +280,8 @@ final class PlayerController: ObservableObject {
         guard let stream = source?.audioStreams.first(where: { $0.index == audioIndex }), let aether else { return nil }
         let format = TechInfo.audioFormat(stream) ?? "", channels = TechInfo.channels(stream) ?? ""
         if plan?.maxBitrate != nil { return String(localized: "AAC · vom Server umgerechnet") }
+        // Stretched in time, no sound leaves the device the way it lies in the file.
+        if speed != .normal, [.streamCopy, .playerManaged, .bridged].contains(aether.audioDelivery) { return nil }
         switch aether.audioDelivery {
         case .streamCopy, .playerManaged:
             return TechInfo.isAtmosPassthrough(stream) ? "Dolby Atmos (Bitstream)" : String(localized: "\(format) \(channels) · unverändert")
@@ -347,6 +363,7 @@ final class PlayerController: ObservableObject {
             audioIndex = choice.audio
             var subtitleChoice = choice.subtitle
             if let missing = choice.hint, PlaybackHub.shared.toldMissing.insert("\(account)|\(ruledSeries ?? item.id)").inserted { hint = missing }
+            chooseStartSpeed()
             #if DEBUG
             let env = ProcessInfo.processInfo.environment
             if let index = env["JELLY_SUBTITLE"].flatMap(Int.init) { subtitleChoice = index }
@@ -361,6 +378,7 @@ final class PlayerController: ObservableObject {
                 start = max(0, Ticks.seconds(source.runTimeTicks ?? item.runTimeTicks) - fromEnd)
             }
             if let value = env["JELLY_START"].flatMap(Double.init) { start = value }
+            if let value = env["JELLY_SPEED"].flatMap(Double.init).flatMap(PlaybackSpeed.init(rawValue:)) { speed = value }
             if let wait = env["JELLY_UPGRADE_WAIT"].flatMap(Double.init) { upgradeWait = wait }
             #endif
             if let groupStart { start = groupStart }
@@ -429,13 +447,14 @@ final class PlayerController: ObservableObject {
         replacePictureSubtitles(in: source)
         pictureTurn = 0
         playSessionID = session
-        stats.required = plan.requiredBitrate(source: source, audio: source.audioStreams.first { $0.index == audioIndex })
+        stats.bitrate = plan.requiredBitrate(source: source, audio: source.audioStreams.first { $0.index == audioIndex })
         pendingUpgrade = nil
         lineSamples.removeAll()
         transfers.removeAll()
         lastBytes = nil
         externalTracks = [:]
         streamStarted = false
+        if engineSpeed != .normal { engineSpeed = nil }
 
         var options = LoadOptions()
         options.httpHeaders = ["Authorization": client.authorization]
@@ -461,6 +480,7 @@ final class PlayerController: ObservableObject {
         let audioStream = plan.engine == .direct && offline?.keepsStreamIndexes != false
             ? source.audioStreams.first { $0.index == audioIndex }.flatMap(source.fileIndex(of:)).map(Int32.init) : nil
         _ = try await aether.load(url: url, startPosition: seconds > 1 ? seconds : nil, options: options, audioSourceStreamIndex: audioStream)
+        applySpeed()
         if let previous { await client.stopEncoding(playSessionID: previous) }
         if let index = subtitleIndex { showSubtitle(index) }
     }
@@ -470,7 +490,7 @@ final class PlayerController: ObservableObject {
     private func adaptToConnection(_ plan: PlaybackPlan, source: MediaSource, audio: MediaStream?) async -> PlaybackPlan {
         let policy = SlowConnectionPolicy(rawValue: UserDefaults.standard.string(forKey: "slowConnection") ?? "") ?? .adapt
         let required = plan.requiredBitrate(source: source, audio: audio)
-        stats.required = required
+        stats.bitrate = required
         guard required > 15_000_000, !ServerLocator.isPrivate(client.server) else { return plan }
         if NetworkProbe.recent(for: client.server) == nil { status = String(localized: "Verbindung wird geprüft …") }
         let measured: NetworkProbe.Result?
@@ -484,7 +504,7 @@ final class PlayerController: ObservableObject {
         stats.capacity = measured.throughput
         let fitted = plan.fitting(source: source, audio: audio, throughput: measured.throughput)
         guard fitted != plan else { return plan }
-        if policy == .adapt { stats.required = fitted.requiredBitrate(source: source, audio: audio) }
+        if policy == .adapt { stats.bitrate = fitted.requiredBitrate(source: source, audio: audio) }
         let line = String(format: "%.0f", measured.megabits), need = String(format: "%.0f", required / 1_000_000)
         if policy == .original {
             notice = String(localized: "Deine Verbindung schafft \(line) von \(need) Mbit/s – es kann stocken")
@@ -609,6 +629,7 @@ final class PlayerController: ObservableObject {
         case .playing:
             // Every jump begins with the engine saying "playing" for an instant, also during a pause.
             guard wish || aether?.playbackPhase == .playing else { return }
+            applySpeed()
             opening = false
             playsWhenOpen = false
             engineTurned(true)
@@ -638,6 +659,7 @@ final class PlayerController: ObservableObject {
             }
             if statsTask == nil { startStats() }
         case .paused:
+            applySpeed()
             if phase == .preparing, streamStarted || aether?.hasFirstFrameReadyForDisplay == true { phase = .playing }
             let wasPlaying = isPlaying
             if !opening { engineTurned(false) }
@@ -873,17 +895,20 @@ final class PlayerController: ObservableObject {
     // The group's commands: these act on the engine directly.
 
     func groupPlay() {
+        followGroup()
         wants(true)
         play()
     }
 
     func groupPause(at seconds: Double? = nil) {
+        followGroup()
         wants(false)
         aether?.pause()
         if let seconds, abs(seconds - currentTime) > 1 { Task { await groupSeek(to: seconds) } }
     }
 
     func groupSeek(to seconds: Double) async {
+        followGroup()
         let target = max(0, duration > 0 ? min(seconds, duration - 2) : seconds)
         position = target
         lastSeek = Date()
@@ -1144,6 +1169,12 @@ final class PlayerController: ObservableObject {
         guard !reconnecting, !stopped else { return }
         bufferingSince = nil
         Diagnostics.log("hang at \(Int(position))s")
+        if pace > .normal {
+            // Should normal speed not help either, the rest follows in twenty seconds.
+            slowDown()
+            bufferingSince = Date()
+            return
+        }
         if await adaptDuringPlayback() { return }
         await reconnect()
     }
@@ -1187,7 +1218,7 @@ final class PlayerController: ObservableObject {
               let first = lineSamples.first, now.timeIntervalSince(first.date) >= upgradeWait - 5,
               let line = lineSamples.map(\.rate).min() else { return }
         let audio = source.audioStreams.first { $0.index == audioIndex }
-        let better = base.fitting(source: source, audio: audio, throughput: line)
+        let better = base.fitting(source: source, audio: audio, throughput: line / max(1, speed.rawValue))
         guard better != current, better.requiredBitrate(source: source, audio: audio) >= Double(limit) * 1.5 else { return }
         pendingUpgrade = (better, line)
         NetworkProbe.remember(throughput: line, for: client.server)
@@ -1221,6 +1252,132 @@ final class PlayerController: ObservableObject {
             else { return }
             upgrade(at: currentTime, moment: "pause", paused: true)
         }
+    }
+
+    // MARK: Speed
+
+    /// The speed right now.
+    var pace: PlaybackSpeed { hurries ? .double : speed }
+    /// A choice belongs to the series, or to this one title.
+    private var speedOwner: String { "\(account)|\(ruledSeries ?? item.id)" }
+    var canRememberSpeed: Bool { ruledSeries != nil && !isInGroup }
+
+    /// Series that run at normal speed on this device although another one is kept for them: it couldn't keep up last time.
+    private static let tooFastKey = "seriesTooFast"
+    private var isTooFastHere: Bool {
+        get { (UserDefaults.standard.stringArray(forKey: Self.tooFastKey) ?? []).contains(speedOwner) }
+        set {
+            let others = (UserDefaults.standard.stringArray(forKey: Self.tooFastKey) ?? []).filter { $0 != speedOwner }
+            UserDefaults.standard.set(newValue ? others.suffix(99) + [speedOwner] : others, forKey: Self.tooFastKey)
+        }
+    }
+
+    private func chooseStartSpeed() {
+        let hub = PlaybackHub.shared
+        if isInGroup || hub.chosenSpeed?.owner != speedOwner { hub.chosenSpeed = nil }
+        rememberedSpeed = ruledSeries.flatMap { rules.speed(of: $0) }.flatMap(PlaybackSpeed.init(rawValue:))
+        speed = .atStart(together: isInGroup, chosen: hub.chosenSpeed?.speed, remembered: isTooFastHere ? nil : rememberedSpeed)
+    }
+
+    func setSpeed(_ speed: PlaybackSpeed) {
+        guard phase == .playing, !isInGroup else { return }
+        if let series = ruledSeries, rememberedSpeed != nil {
+            // Also for the speed that is marked already: Jelly itself may have gone back to normal.
+            isTooFastHere = false
+            if rememberedSpeed != speed {
+                rememberedSpeed = speed
+                rules.setSpeed(speed.rawValue, of: series)
+            }
+        }
+        if speed != self.speed { change(to: speed) }
+    }
+
+    func rememberSpeed(_ on: Bool) {
+        guard let series = ruledSeries else { return }
+        isTooFastHere = false
+        rememberedSpeed = on ? speed : nil
+        rules.setSpeed(rememberedSpeed?.rawValue, of: series)
+    }
+
+    /// The Mac's menu and keys: no panel is open, so the result shows briefly over the picture.
+    func announceSpeed(_ speed: PlaybackSpeed) {
+        guard phase == .playing else { return }
+        setSpeed(speed)
+        notice = isInGroup ? speedNote : String(localized: "Geschwindigkeit: \(self.speed.title)", comment: "Shown briefly after a key press; a speed such as 1,5× or Normal")
+    }
+
+    func hurry(_ on: Bool) {
+        guard on != hurries, !on || (phase == .playing && isPlaying && !isBuffering && speed < .double && !isInGroup) else { return }
+        hurries = on
+        applySpeed()
+    }
+
+    private func change(to speed: PlaybackSpeed) {
+        self.speed = speed
+        PlaybackHub.shared.chosenSpeed = (speedOwner, speed)
+        // A faster film needs a better line: what it has proven so far doesn't count for the new speed.
+        pendingUpgrade = nil
+        lineSamples.removeAll()
+        stallTimes.removeAll()
+        Diagnostics.log("speed \(speed.rawValue) at \(Int(position))s")
+        applySpeed()
+    }
+
+    /// Only while the film plays or rests: during a load or a jump the engine would take a speed for "play" and start a
+    /// paused film. `handle` asks again once it has settled.
+    private func applySpeed() {
+        guard let aether, !stopped, pace != engineSpeed, aether.state == .playing || aether.state == .paused else { return }
+        // Told during a pause, the engine keeps it for the next play. A server stream also counts as paused for a moment while it
+        // opens, although Apple's player already starts at normal speed: so once it plays, it is told again.
+        engineSpeed = aether.state == .playing ? pace : nil
+        paceGuard = PaceGuard()
+        droppedSamples.removeAll()
+        aether.setRate(Float(pace.rawValue))
+    }
+
+    /// The film doesn't get ahead this fast: back to normal, also for the next episode. What the series keeps stays.
+    private func slowDown() {
+        if hurries { return hurry(false) }
+        change(to: .normal)
+        // An AirPlay receiver says nothing about this device.
+        if rememberedSpeed != nil, !playsOnReceiver { isTooFastHere = true }
+        notice = String(localized: "So schnell kommt das Bild nicht nach. Jelly spielt wieder in normaler Geschwindigkeit.")
+    }
+
+    /// Before a group moves this film, and once a second in case one has formed around it.
+    private func followGroup() {
+        guard pace != .normal else { return }
+        hurries = false
+        change(to: .normal)
+        PlaybackHub.shared.chosenSpeed = nil
+        notice = speedNote
+    }
+
+    /// Once a second.
+    private func checkPace(_ now: Date) {
+        if isInGroup {
+            followGroup()
+        } else if speed > .normal, !hurries, isPlaying, !isBuffering, streamStarted, let aether, now.timeIntervalSince(lastSeek) > 4 {
+            if paceGuard.isBehind(position: aether.clock.currentTime, speed: speed, at: now) { slowDown() }
+        } else {
+            paceGuard = PaceGuard()
+        }
+    }
+
+    /// How long the choice holds, for the panel.
+    var speedNote: String {
+        if isInGroup {
+            return String(localized: "Beim gemeinsamen Schauen läuft alles in normaler Geschwindigkeit, damit alle dasselbe sehen.")
+        }
+        guard ruledSeries != nil else { return String(localized: "Gilt, bis du den Player schließt.", comment: "Under the playback speeds of a film") }
+        guard let kept = rememberedSpeed else {
+            return String(localized: "Gilt auch für die nächsten Folgen, bis du den Player schließt.", comment: "Under the playback speeds of an episode")
+        }
+        if kept == .normal { return String(localized: "Diese Serie startet immer in normaler Geschwindigkeit.") }
+        return isTooFastHere
+            ? String(localized: "Für diese Serie ist \(kept.short) gemerkt. Hier startet sie in normaler Geschwindigkeit, weil das Bild nicht nachkam.",
+                     comment: "A speed such as 1,5× is kept for the series, but this device was too slow for it")
+            : String(localized: "Diese Serie startet immer mit \(kept.short).", comment: "A speed such as 1,5×")
     }
 
     // MARK: Scrubbing thumbnails
@@ -1633,7 +1790,9 @@ final class PlayerController: ObservableObject {
         if let first = droppedSamples.first, now.timeIntervalSince(first.0) > 5 {
             next.droppedPerMinute = Double(next.droppedFrames - first.1) * 60 / now.timeIntervalSince(first.0)
         }
+        next.speed = pace.rawValue
         if next != stats { stats = next }
+        checkPace(now)
         if isPlaying, !isBuffering, streamStarted, let rate = next.throughput, rate > 0 { lineSamples.append((now, rate)) }
         lineSamples.removeAll { now.timeIntervalSince($0.date) > upgradeWait }
         checkForUpgrade(now)
@@ -1656,6 +1815,11 @@ final class PlayerController: ObservableObject {
         if pendingUpgrade != nil {
             pendingUpgrade = nil
             Diagnostics.log("upgrade dropped after stall")
+        }
+        // Faster playback needs a better line. The speed gives way first, the picture stays as it is.
+        if pace > .normal {
+            if hurries || stallTimes.count >= 2 { slowDown() }
+            return
         }
         if stallTimes.count >= 2, !adaptedDuringPlayback, !qualityChosenByViewer {
             Task {
@@ -1759,7 +1923,8 @@ final class PlayerController: ObservableObject {
     private func logPerformance() {
         guard isPlaying else { return }
         Diagnostics.log("perf \(route.rawValue) fps=\(stats.displayFPS.map { String(format: "%.1f", $0) } ?? "-") dropped=\(stats.droppedFrames) "
-            + String(format: "line=%.1fMbit buffer=%.0fs stalls=%d", (stats.throughput ?? 0) / 1_000_000, stats.bufferAhead ?? 0, stats.stalls))
+            + String(format: "line=%.1fMbit buffer=%.0fs stalls=%d", (stats.throughput ?? 0) / 1_000_000, stats.bufferAhead ?? 0, stats.stalls)
+            + (speed == .normal ? "" : " speed=\(speed.rawValue)"))
     }
 
     private func progressReport(paused: Bool) -> JellyfinClient.ProgressReport {

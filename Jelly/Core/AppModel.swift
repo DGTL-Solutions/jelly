@@ -55,6 +55,7 @@ final class AppModel: ObservableObject {
         didSet {
             guard let playback else {
                 PlaybackHub.shared.toldMissing = []
+                PlaybackHub.shared.chosenSpeed = nil
                 return
             }
             latestPlayback = playback

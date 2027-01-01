@@ -136,6 +136,11 @@ struct PlayerControlsOverlay: View {
                 PlayerGlassButton(systemImage: "captions.bubble", label: String(localized: "Untertitel")) {
                     ui.openPanel(.subtitles)
                 }
+                PlayerGlassButton(systemImage: "gauge.with.dots.needle.67percent", text: player.speed == .normal ? nil : player.speed.short,
+                                  label: String(localized: "Geschwindigkeit", comment: "Player panel: playback speed")) {
+                    ui.openPanel(.speed)
+                }
+                .accessibilityValue(player.speed.title)
                 PlayerGlassButton(systemImage: "slider.horizontal.3", label: String(localized: "Wiedergabeoptionen")) {
                     ui.openPanel(ui.optionsTab)
                 }
@@ -157,7 +162,7 @@ struct PlayerControlsOverlay: View {
                 Text(verbatim: delta >= 0 ? "+\(Format.clock(Double(delta)))" : "−\(Format.clock(Double(-delta)))")
                     .foregroundStyle(Theme.accent)
             } else if player.duration > 0 {
-                let end = Date().addingTimeInterval(max(0, player.duration - ui.shownPosition)).formatted(date: .omitted, time: .shortened)
+                let end = player.speed.end(of: player.duration - ui.shownPosition).formatted(date: .omitted, time: .shortened)
                 Text("Endet um \(end)").foregroundStyle(.white.opacity(0.7))
             }
             Spacer()
@@ -283,13 +288,20 @@ struct PlayerScrubber: View {
 /// A round glass button with an SF Symbol and a VoiceOver label.
 struct PlayerGlassButton: View {
     let systemImage: String
+    /// In place of the symbol.
+    var text: String? = nil
     let label: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
+            Group {
+                if let text {
+                    Text(text).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4)
+                } else {
+                    Image(systemName: systemImage).font(.system(size: 17, weight: .semibold))
+                }
+            }
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())

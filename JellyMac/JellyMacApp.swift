@@ -48,6 +48,12 @@ struct JellyMacApp: App {
                     Button("Nächste Folge") { PlaybackHub.shared.player?.playNextEpisode() }
                         .keyboardShortcut(.rightArrow, modifiers: .command)
                     Divider()
+                    Button("Schneller") { if let player = PlaybackHub.shared.player { player.announceSpeed(player.speed.stepped(1)) } }
+                        .keyboardShortcut("+", modifiers: [])
+                    Button("Langsamer") { if let player = PlaybackHub.shared.player { player.announceSpeed(player.speed.stepped(-1)) } }
+                        .keyboardShortcut("-", modifiers: [])
+                    Button("Normale Geschwindigkeit") { PlaybackHub.shared.player?.announceSpeed(.normal) }
+                    Divider()
                     Button("Wiedergabe beenden") { model.playback = nil }
                         .keyboardShortcut(.escape, modifiers: [])
                 }

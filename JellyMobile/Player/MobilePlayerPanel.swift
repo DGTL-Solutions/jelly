@@ -68,6 +68,7 @@ struct PlayerOptionsPanel: View {
                     switch ui.panelTab {
                     case .subtitles: if findsSubtitles { subtitleSearchTab } else { subtitlesTab }
                     case .audio: audioTab
+                    case .speed: speedTab
                     case .quality: qualityTab
                     case .chapters: chaptersTab
                     case .sync: syncTab
@@ -255,6 +256,29 @@ struct PlayerOptionsPanel: View {
                 }
                 .buttonStyle(PlayerRowStyle())
             }
+        }
+    }
+
+    private var speedTab: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !player.isInGroup {
+                let speeds = PlaybackSpeed.allCases
+                PlayerTrackList(options: speeds.indices.map { TrackOption(id: $0, title: speeds[$0].title) },
+                                selected: speeds.firstIndex(of: player.speed) ?? 1) { player.setSpeed(speeds[$0]) }
+            }
+            if player.canRememberSpeed {
+                Toggle("Für diese Serie merken", isOn: Binding(get: { player.rememberedSpeed != nil }, set: { player.rememberSpeed($0) }))
+                    .toggleStyle(.switch)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            Text(player.speedNote).font(.footnote).foregroundStyle(.secondary)
+            #if os(iOS)
+            if !player.isInGroup {
+                Text("Tipp: Lass den Finger auf dem Bild liegen, dann läuft es doppelt so schnell, bis du loslässt.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            #endif
         }
     }
 

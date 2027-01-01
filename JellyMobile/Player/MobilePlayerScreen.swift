@@ -36,12 +36,13 @@ struct MobilePlayerScreen: View {
 }
 
 enum MobilePanelTab: String, CaseIterable, Identifiable {
-    case subtitles, audio, quality, chapters, sync, sleep, info
+    case subtitles, audio, speed, quality, chapters, sync, sleep, info
     var id: String { rawValue }
     var title: String {
         switch self {
         case .subtitles: return String(localized: "Untertitel")
         case .audio: return String(localized: "Audio", comment: "Audio (player panel tab, info label)")
+        case .speed: return String(localized: "Geschwindigkeit", comment: "Player panel: playback speed")
         case .quality: return String(localized: "Qualität", comment: "Player panel tab: stream quality")
         case .chapters: return String(localized: "Kapitel", comment: "Player panel tab: chapters")
         case .sync: return String(localized: "Synchronisation", comment: "Player panel tab: audio/subtitle delay")
@@ -74,6 +75,8 @@ final class PlaybackUI: ObservableObject {
 
     /// The tab the options button opens: the last one used from there.
     private(set) var optionsTab = MobilePanelTab.audio
+    /// When a finger that rested on the picture was lifted.
+    var holdEnded = Date.distantPast
     private var hideTask: Task<Void, Never>?
     private var seekTask: Task<Void, Never>?
     private var feedbackTask: Task<Void, Never>?
@@ -162,14 +165,14 @@ final class PlaybackUI: ObservableObject {
 
     func openPanel(_ tab: MobilePanelTab) {
         hideTask?.cancel()
-        if tab != .subtitles { optionsTab = tab }
-        panelTab = tab
+        selectTab(tab)
         panelOpen = true
     }
 
     func selectTab(_ tab: MobilePanelTab) {
         panelTab = tab
-        if tab != .subtitles { optionsTab = tab }
+        // These two have buttons of their own.
+        if tab != .subtitles, tab != .speed { optionsTab = tab }
     }
 
     func closePanel() {
@@ -302,6 +305,9 @@ struct PlaybackStage: View {
             if let notice = player.notice {
                 PlayerNotice(text: notice, lifted: showsControls).transition(.move(edge: .top).combined(with: .opacity))
             }
+            if player.hurries {
+                PlayerHurryHint(lifted: showsControls, belowNotice: player.notice != nil).transition(.opacity)
+            }
             PlayerOptionsPanel(ui: ui, player: player)
             if player.phase == .preparing {
                 PlayerPreparingView(item: player.extraOf ?? player.item, line: player.shownParent == nil ? nil : player.shownTitle,
@@ -333,6 +339,8 @@ struct PlaybackStage: View {
         .animation(.easeInOut(duration: 0.3), value: showsUpNext)
         .animation(.easeInOut(duration: 0.3), value: player.notice)
         .animation(.easeOut(duration: 0.2), value: ui.skipFeedback)
+        .animation(.easeOut(duration: 0.2), value: player.hurries)
+        .sensoryFeedback(.impact(weight: .light), trigger: player.hurries) { _, now in now }
         .sensoryFeedback(.impact(weight: .light), trigger: ui.skipFeedback) { _, new in new != nil }
         .sensoryFeedback(.impact(weight: .medium), trigger: ui.fills)
         .task {
@@ -470,16 +478,16 @@ struct PlaybackStage: View {
 
     // MARK: Gestures
 
-    /// Tap: controls. Double tap left/right: ∓10 s. Pinch: fill or fit. Swipe down: close.
+    /// Tap: controls. Double tap left/right: ∓10 s. Pinch: fill or fit. Swipe down: close. Resting finger: twice as fast.
     private var gestureLayer: some View {
         GeometryReader { proxy in
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { location in
-                    guard !pip.isActive else { return }
+                    guard !pip.isActive, mayTap else { return }
                     ui.doubleTap(forward: location.x > proxy.size.width / 2)
                 }
-                .onTapGesture { ui.toggleControls() }
+                .onTapGesture { if mayTap { ui.toggleControls() } }
                 .gesture(dismissGesture)
                 .simultaneousGesture(
                     MagnifyGesture().onEnded { value in
@@ -487,14 +495,29 @@ struct PlaybackStage: View {
                         if value.magnification > 1.08 { ui.setFill(true) } else if value.magnification < 0.92 { ui.setFill(false) }
                     }
                 )
+                #if os(iOS)
+                .gesture(HoldGesture { hold($0) })
+                #endif
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 
+    /// Lifting a finger that rested on the picture is no tap. A single tap arrives late, it waits for a second one.
+    private var mayTap: Bool { !player.hurries && Date().timeIntervalSince(ui.holdEnded) > 0.6 }
+
+    #if os(iOS)
+    /// On a receiver the delay would make it feel broken, and the window has buttons of its own.
+    private func hold(_ on: Bool) {
+        if !on { ui.holdEnded = Date() }
+        player.hurry(on && !pip.isActive && system.externalRoute == nil)
+    }
+    #endif
+
     private var dismissGesture: some Gesture {
         DragGesture(minimumDistance: 24)
             .onChanged { value in
+                guard !player.hurries else { return }
                 guard value.translation.height > 0, value.translation.height > abs(value.translation.width) else {
                     if dismissDrag != 0 { dismissDrag = 0 }
                     return
@@ -618,3 +641,40 @@ struct PlaybackStage: View {
         #endif
     }
 }
+
+#if os(iOS)
+/// A finger that rests on the picture. Ends by itself when the system takes the touch away.
+struct HoldGesture: UIGestureRecognizerRepresentable {
+    let changed: (Bool) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = 0.45
+        recognizer.allowableMovement = 12
+        recognizer.cancelsTouchesInView = false
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began: changed(true)
+        case .ended, .cancelled, .failed: changed(false)
+        default: break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        /// Beside taps, pinches and swipes, as if it weren't there.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
+        /// Thumbs rest at the edges of an iPhone held sideways.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let window = touch.window else { return true }
+            return (30...max(30, window.bounds.width - 30)).contains(touch.location(in: window).x)
+        }
+    }
+}
+#endif

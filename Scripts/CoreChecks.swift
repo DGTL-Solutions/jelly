@@ -377,7 +377,8 @@ struct CoreChecks {
         try checkList()
         try checkOffline()
         try checkExtras(client)
-        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series, the latest viewing, extras, the viewer's own list.")
+        checkSpeed()
+        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series, the latest viewing, extras, the viewer's own list, playback speed.")
     }
 }
 
@@ -1001,5 +1002,28 @@ extension CoreChecks {
         let shown = ListCard.updated(before, with: after)
         precondition(shown.map(\.id) == before.map(\.id) && shown.map(\.group) == [.requested, .noted] && shown[0].content == .library(film9))
         precondition(after.map(\.group) == [.playable, .noted] && after.map(\.title) == ["Neu", "Dazu"])
+    }
+
+    static func checkSpeed() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // What a title begins with, one step up or down, when it is over.
+        precondition(PlaybackSpeed.allCases.map(\.rawValue) == [0.75, 1, 1.25, 1.5, 1.75, 2])
+        precondition(PlaybackSpeed.normal.stepped(1) == .quick && PlaybackSpeed.double.stepped(1) == .double && PlaybackSpeed.slow.stepped(-1) == .slow)
+        precondition(PlaybackSpeed.atStart(together: false, chosen: nil, remembered: nil) == .normal)
+        precondition(PlaybackSpeed.atStart(together: false, chosen: nil, remembered: .quicker) == .quicker)
+        precondition(PlaybackSpeed.atStart(together: false, chosen: .normal, remembered: .quicker) == .normal, "the latest choice counts")
+        precondition(PlaybackSpeed.atStart(together: true, chosen: .double, remembered: .quicker) == .normal, "a group runs at normal speed")
+        precondition(PlaybackSpeed.quicker.end(of: 90, from: now) == now.addingTimeInterval(60) && PlaybackSpeed.slow.end(of: -5, from: now) == now)
+        // A film that doesn't reach its speed: two stretches of eight seconds decide, one hiccup doesn't.
+        func behind(_ speed: PlaybackSpeed, _ pace: (Int) -> Double) -> Int? {
+            var watch = PaceGuard(), film = 0.0
+            return (0..<60).first { second in
+                defer { film += pace(second) }
+                return watch.isBehind(position: film, speed: speed, at: now.addingTimeInterval(Double(second)))
+            }
+        }
+        precondition(behind(.double) { _ in 2 } == nil && behind(.quick) { _ in 1.25 } == nil)
+        precondition(behind(.double) { _ in 1.4 } == 16 && behind(.quick) { _ in 1 } == 16)
+        precondition(behind(.quicker) { (20..<23).contains($0) ? 0 : 1.5 } == nil)
     }
 }

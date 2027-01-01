@@ -180,6 +180,27 @@ struct PlayerUpNextCard: View {
     }
 }
 
+/// "2×" while a finger rests on the picture.
+struct PlayerHurryHint: View {
+    /// Below the top bar while the controls show.
+    let lifted: Bool
+    /// A message stands in the same place; then below it.
+    let belowNotice: Bool
+
+    var body: some View {
+        VStack {
+            Label(PlaybackSpeed.double.short, systemImage: "forward.fill")
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .playerGlass(Capsule(), interactive: false)
+                .padding(.top, (lifted ? 64 : 10) + (belowNotice ? 54 : 0))
+            Spacer()
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A short message at the top. The Apple TV texts point to "↓" (swipe down) for the panel; here that's the options
 /// button, so its symbol takes the arrow's place.
 struct PlayerNotice: View {
