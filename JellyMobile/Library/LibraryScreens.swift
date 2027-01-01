@@ -645,7 +645,7 @@ struct HomeScreen: View {
         async let collectionsRequest = try? client.items(user: user, .init(types: ["BoxSet"], sortBy: "SortName", limit: 30))
         async let playlistsRequest = try? client.items(user: user, .init(types: ["Playlist"], sortBy: "SortName", limit: 30))
         let views = try await viewsRequest.filter { ["movies", "tvshows", "homevideos", "musicvideos", "boxsets", nil].contains($0.collectionType) }
-        let rows = await withTaskGroup(of: (Int, HomeLatestRow?).self) { group in
+        var rows = await withTaskGroup(of: (Int, HomeLatestRow?).self) { group in
             for (index, library) in views.enumerated() where library.collectionType != "boxsets" {
                 group.addTask {
                     let items = (try? await client.latest(user: user, parentID: library.id)) ?? []
@@ -657,6 +657,13 @@ struct HomeScreen: View {
             return rows.sorted { $0.0 < $1.0 }.map(\.1)
         }
         let resume = await resumeRequest ?? []
+        // Everything watched and nothing begun: the titles added last instead of an empty page.
+        if rows.isEmpty, resume.isEmpty {
+            for library in views where library.collectionType != "boxsets" {
+                let items = (try? await client.addedLast(user: user, parentID: library.id)) ?? []
+                if !items.isEmpty { rows.append(HomeLatestRow(library: library, items: items)) }
+            }
+        }
         let nextUp = await nextUpRequest ?? []
         let favorites = await favoritesRequest?.items ?? []
         let collections = await collectionsRequest?.items ?? []

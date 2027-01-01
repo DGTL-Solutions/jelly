@@ -229,6 +229,11 @@ struct JellyfinClient: Sendable {
                                query: listQuery(user, ["ParentId": parentID, "Limit": "\(limit)", "GroupItems": "true"])))
     }
 
+    /// Added last, watched ones too: the server leaves those out of `latest`.
+    func addedLast(user: String, parentID: String) async throws -> [BaseItem] {
+        try await items(user: user, .init(parentID: parentID, sortBy: "DateCreated", sortOrder: "Descending", limit: 20)).items
+    }
+
     struct ItemQuery: Equatable {
         var types = ["Movie", "Series"]
         var parentID: String?

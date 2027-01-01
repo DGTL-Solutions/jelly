@@ -20,7 +20,11 @@ struct PlayerView: View {
         PlaybackScreen(request: request, client: account?.client ?? client, userID: account?.session.userID ?? userID) { request = $0 }
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
-            .onChange(of: model.playback?.id) { _, _ in if let new = model.playback, new.id != request.id { request = new } }
+            .onChange(of: model.playback?.id) { _, _ in
+                guard let new = model.playback, new.id != request.id else { return }
+                PlaybackHub.shared.player?.stop()
+                request = new
+            }
     }
 }
 
@@ -45,6 +49,7 @@ struct PlaybackScreen: View {
     let replace: (PlaybackRequest) -> Void
 
     @StateObject private var player: PlayerController
+    @StateObject private var system = PlayerSystemBridge()
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -127,7 +132,7 @@ struct PlaybackScreen: View {
                 if player.phase == .ended {
                     BackdropView(item: next, receded: false).opacity(0.6).transition(.opacity)
                 }
-                UpNextCard(episode: next, countdown: countdown).transition(.move(edge: .trailing).combined(with: .opacity))
+                UpNextCard(episode: next, countdown: countdown, lifted: controlsVisible && player.phase == .playing).transition(.move(edge: .trailing).combined(with: .opacity))
             }
             if let notice = player.notice { noticeView(notice).transition(.move(edge: .top).combined(with: .opacity)) }
             if panelOpen { panel.transition(.move(edge: .top).combined(with: .opacity)) }
@@ -147,6 +152,8 @@ struct PlaybackScreen: View {
         .onPlayPauseCommand(perform: playPause)
         .onExitCommand(perform: exit)
         .task {
+            player.openEpisode = { replace(PlaybackRequest(item: $0)) }
+            system.bind(player: player, client: model.client(for: player.item))
             await player.start(fromBeginning: request.fromBeginning, mediaSourceID: request.mediaSourceID,
                                preference: request.forceSoftware ? .software : enginePreference,
                                audioLanguage: model.user?.configuration?.audioLanguagePreference,
@@ -162,6 +169,7 @@ struct PlaybackScreen: View {
             HomeScenes.shared.reset()
             hideTask?.cancel()
             seekTask?.cancel()
+            system.tearDown()
             ReviewPrompt.notePlayback(fraction: player.duration > 0 ? player.position / player.duration : 0,
                                       ended: player.phase == .ended)
             player.stop()
@@ -211,6 +219,8 @@ struct PlaybackScreen: View {
             while countdown > 0 {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
+                // Paused in the credits: the next episode waits too.
+                if player.phase == .playing, !player.isPlaying, !player.isBuffering { continue }
                 countdown -= 1
             }
             playNext()
@@ -238,7 +248,7 @@ struct PlaybackScreen: View {
     }
 
     private func playPause() {
-        guard player.phase == .playing else { return }
+        guard player.phase == .playing, player.acceptsToggle(fromSystem: false) else { return }
         if seekTarget != nil { commitSeek(resume: true); return }
         player.togglePlayPause()
         showControls()
@@ -969,6 +979,8 @@ struct DiagnosticsOverlay: View {
 struct UpNextCard: View {
     let episode: BaseItem
     let countdown: Int
+    /// Above title and timeline while they show.
+    let lifted: Bool
 
     var body: some View {
         VStack {
@@ -992,6 +1004,6 @@ struct UpNextCard: View {
             }
         }
         .padding(.trailing, 90)
-        .padding(.bottom, 90)
+        .padding(.bottom, lifted ? 370 : 90)
     }
 }

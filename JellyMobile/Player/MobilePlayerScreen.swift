@@ -21,7 +21,11 @@ struct MobilePlayerScreen: View {
         MobilePlaybackSession(request: request, client: account?.client ?? client, userID: account?.session.userID ?? userID) { request = $0 }
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
-            .onChange(of: model.playback?.id) { _, _ in if let new = model.playback, new.id != request.id { request = new } }
+            .onChange(of: model.playback?.id) { _, _ in
+                guard let new = model.playback, new.id != request.id else { return }
+                PlaybackHub.shared.player?.stop()
+                request = new
+            }
             .onAppear { PlayerOrientation.enterPlayback(request.item) }
             .onDisappear { PlayerOrientation.leavePlayback() }
     }
@@ -324,6 +328,7 @@ struct PlaybackStage: View {
         .sensoryFeedback(.impact(weight: .light), trigger: ui.skipFeedback) { _, new in new != nil }
         .sensoryFeedback(.impact(weight: .medium), trigger: ui.fills)
         .task {
+            player.openEpisode = open
             // Now Playing, AirPlay and Picture in Picture hook into the engine before it loads anything.
             system.bind(player: player, client: model.client(for: player.item))
             if let engine = player.aether { pip.bind(engine) }
@@ -345,9 +350,11 @@ struct PlaybackStage: View {
             player.stop()
             model.contentChanged()
         }
-        .onChange(of: voiceOver, initial: true) { _, enabled in
-            ui.keepsControls = enabled
-            if enabled, player.phase == .playing { ui.showControls(autoHide: false) }
+        .onChange(of: voiceOver || system.externalRoute != nil, initial: true) { _, keeps in
+            // With the picture on the television this screen is the remote.
+            ui.keepsControls = keeps
+            guard player.phase == .playing else { return }
+            ui.showControls(autoHide: !keeps)
         }
         .onChange(of: player.source?.video) { _, video in if let video { PlayerOrientation.match(video) } }
         .onChange(of: player.phase) { _, phase in
@@ -369,6 +376,11 @@ struct PlaybackStage: View {
             if playing { ui.scheduleHide() } else if player.phase == .playing { ui.showControls(autoHide: false) }
             pip.invalidatePlaybackState()
         }
+        .onChange(of: pip.isActive) { _, active in
+            player.inPictureInPicture = active
+            if !active { player.redrawPausedPicture() }
+        }
+        .onChange(of: system.externalRoute == nil, initial: true) { _, here in pip.isAllowed = here }
         .onChange(of: showsSkipIntro) { _, shown in
             guard shown, skipIntros, !introSkipped, let intro = player.intro else { return }
             introSkipped = true
@@ -386,6 +398,8 @@ struct PlaybackStage: View {
             while countdown > 0 {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
+                // Paused in the credits: the next episode waits too.
+                if player.phase == .playing, !player.isPlaying, !player.isBuffering { continue }
                 countdown -= 1
             }
             playNext()
@@ -437,7 +451,7 @@ struct PlaybackStage: View {
             if pip.isActive {
                 PlayerPictureInPicturePlaceholder()
             } else if let route = system.externalRoute {
-                PlayerExternalPlaybackPlaceholder(route: route)
+                PlayerExternalPlaybackPlaceholder(route: route, item: player.item)
             }
         }
     }
@@ -486,12 +500,14 @@ struct PlaybackStage: View {
 
     // MARK: Actions
 
-    private func playNext() {
-        guard let next = player.nextEpisode else { return }
-        // The next episode's own download is untouched; capture it before removing the one just watched.
-        let nextOffline = model.offlineCopy(next)
-        if autoDeleteWatchedDownloads { deleteCurrentDownload() }
-        replace(PlaybackRequest(item: next, offline: nextOffline))
+    private func playNext() { player.playNextEpisode() }
+
+    private func open(_ episode: BaseItem) {
+        // The new episode's own download is untouched; capture it before removing the one just watched.
+        let offline = model.offlineCopy(episode)
+        let watched = player.phase == .ended || (player.duration > 0 && player.position > player.duration * 0.9)
+        if autoDeleteWatchedDownloads, watched { deleteCurrentDownload() }
+        replace(PlaybackRequest(item: episode, offline: offline))
     }
 
     /// The "Löschen & Weiter" button on the up-next card: remove the watched download, then play on.

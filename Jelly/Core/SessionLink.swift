@@ -88,10 +88,12 @@ final class SessionLink {
         case "Playstate":
             guard let player = PlaybackHub.shared.player, let command = data["Command"] as? String else { return }
             switch command {
-            case "Pause": if player.isPlaying { player.togglePlayPause() }
-            case "Unpause": if !player.isPlaying { player.togglePlayPause() }
+            case "Pause": player.requestPause()
+            case "Unpause": player.resume()
             case "PlayPause": player.togglePlayPause()
             case "Stop": model.playback = nil
+            case "NextTrack": player.playNextEpisode()
+            case "PreviousTrack": player.playPreviousEpisode()
             case "Seek":
                 if let ticks = data["SeekPositionTicks"] as? NSNumber { player.seek(to: Ticks.seconds(ticks.int64Value)) }
             case "FastForward": player.seek(to: player.position + 30)
@@ -138,6 +140,31 @@ extension JellyfinClient {
                            query: ["playCommand": "PlayNow", "itemIds": itemID, "startPositionTicks": "\(Ticks.from(seconds: seconds))"])
     }
 
+    /// Starts a title on another device, also in place of the one running there. Jelly before 2.6 could hang when a new
+    /// title arrived during playback, so there the running one ends first.
+    func start(_ item: BaseItem, on session: RemoteSession, user: String) async throws {
+        if session.nowPlayingItem != nil, session.client == "Jelly", let version = session.applicationVersion, Version.isOlder(version, than: "2.6") {
+            try await control(session.id, "Stop")
+            for _ in 0..<10 {
+                try await Task.sleep(for: .milliseconds(500))
+                let now = try? await controllableSessions(user: user).first { $0.id == session.id }
+                if let now, now.nowPlayingItem == nil { break }
+            }
+            // The player's closing animation.
+            try await Task.sleep(for: .seconds(1))
+        }
+        try await play(on: session.id, itemID: item.id, seconds: item.progress > 0.97 ? 0 : item.resumeSeconds)
+    }
+
+    /// Switches a track on another device; `subtitle` -1 turns subtitles off.
+    func setTrack(on session: String, user: String, audio: Int? = nil, subtitle: Int? = nil) async throws {
+        guard let index = audio ?? subtitle else { return }
+        _ = try await send("Sessions/\(session)/Command", method: "POST", body: [
+            "Name": audio != nil ? "SetAudioStreamIndex" : "SetSubtitleStreamIndex",
+            "ControllingUserId": user, "Arguments": ["Index": "\(index)"]
+        ])
+    }
+
     /// `command`: Pause, Unpause, PlayPause, Stop, Seek (with `seconds`).
     func control(_ session: String, _ command: String, seconds: Double? = nil) async throws {
         var query: [String: String] = [:]
@@ -154,12 +181,16 @@ struct RemoteSession: Decodable, Identifiable, Hashable {
     var client: String?
     var userName: String?
     var supportsRemoteControl: Bool?
+    var applicationVersion: String?
     var nowPlayingItem: BaseItem?
     var playState: PlayState?
 
     struct PlayState: Decodable, Hashable {
         var positionTicks: Int64?
         var isPaused: Bool?
+        var audioStreamIndex: Int?
+        var subtitleStreamIndex: Int?
+        var mediaSourceId: String?
     }
 
     static func == (a: RemoteSession, b: RemoteSession) -> Bool {

@@ -16,6 +16,8 @@ struct PlayerControlsOverlay: View {
     var body: some View {
         ZStack {
             transport
+                // Held sideways, "Intro überspringen" comes up close to the last button.
+                .offset(y: verticalSizeClass == .compact ? -16 : 0)
                 .opacity(ui.scrubbing ? 0 : 1)
                 .animation(.easeOut(duration: 0.15), value: ui.scrubbing)
             VStack(spacing: 0) {
@@ -68,7 +70,13 @@ struct PlayerControlsOverlay: View {
     // MARK: Middle
 
     private var transport: some View {
-        HStack(spacing: regular ? 88 : 56) {
+        HStack(spacing: transportSpacing) {
+            if player.item.isEpisode {
+                transportButton("backward.end.fill", size: regular ? 26 : 22, label: String(localized: "Vorherige Folge")) {
+                    player.playPreviousEpisode()
+                }
+                .disabled(player.previousEpisode == nil)
+            }
             transportButton("gobackward.10", size: regular ? 34 : 28, label: String(localized: "10 Sekunden zurück")) {
                 ui.skip(-10)
             }
@@ -88,8 +96,20 @@ struct PlayerControlsOverlay: View {
             transportButton("goforward.10", size: regular ? 34 : 28, label: String(localized: "10 Sekunden vor")) {
                 ui.skip(10)
             }
+            if player.item.isEpisode {
+                transportButton("forward.end.fill", size: regular ? 26 : 22, label: String(localized: "Nächste Folge")) {
+                    player.playNextEpisode()
+                }
+                .disabled(player.nextEpisode == nil)
+            }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: player.isPlaying)
+    }
+
+    /// Five buttons for an episode have to fit an upright iPhone.
+    private var transportSpacing: CGFloat {
+        guard player.item.isEpisode else { return regular ? 88 : 56 }
+        return regular ? 64 : verticalSizeClass == .regular ? 18 : 32
     }
 
     private func transportButton(_ systemImage: String, size: CGFloat, label: String, action: @escaping () -> Void) -> some View {

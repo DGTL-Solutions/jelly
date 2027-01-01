@@ -12,6 +12,8 @@ struct SubtitleOverlay: View {
     var background = SubtitleBackground.shadow
     var color = Color.white
     let lifted: Bool
+    /// Room for the controls: on the television the title, the bar and the times.
+    var lift: CGFloat = 350
 
     var body: some View {
         let time = clock.sourceTime - delay
@@ -37,7 +39,7 @@ struct SubtitleOverlay: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 140)
                 .padding(.top, 60)
-                .padding(.bottom, lifted ? 260 : 70)
+                .padding(.bottom, lifted ? lift : 70)
             }
         }
         .animation(.easeOut(duration: 0.25), value: lifted)

@@ -186,6 +186,13 @@ struct QRCode: View {
     }
 }
 
+private struct FocusableColumn: ViewModifier {
+    let isActive: Bool
+    func body(content: Content) -> some View {
+        if isActive { content.focusable() } else { content }
+    }
+}
+
 /// "Jelly bewerten": the App Store's review page as a code for the phone. Shown on its own after a finished title,
 /// then with a button to close it. It has to win someone over in a few seconds, so it names what they just did with
 /// Jelly (their first credits, or how many by now) and lights five stars before it asks.
@@ -237,7 +244,8 @@ struct RateAppView: View {
             }
             .frame(maxWidth: 880, alignment: .leading)
             // Without its button the page has nothing else to focus: the focus went to the tab bar, where Back leaves the app.
-            .focusable(onClose == nil)
+            // Only then: switched off on the column, it would keep the focus from the button inside as well.
+            .modifier(FocusableColumn(isActive: onClose == nil))
             VStack(spacing: 28) {
                 QRCode(text: AppInfo.reviewURL).frame(width: 360, height: 360)
                     .shadow(color: Self.glow.opacity(0.35), radius: 60)

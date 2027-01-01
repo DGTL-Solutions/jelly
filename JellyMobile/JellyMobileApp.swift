@@ -51,8 +51,10 @@ struct MobileRootView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: model.showsOnboarding)
         .task(id: model.session?.key) { await model.offerTrialIfNeeded() }
-        .fullScreenCover(item: $model.playback) { request in
-            if let (client, session) = model.account(request.item.origin) {
+        // Open or closed, not "for this item": another title picked by a remote replaces the running one inside the player.
+        // Bound to the item, the cover would close and open again while the player swaps, and both load it.
+        .fullScreenCover(isPresented: Binding(get: { model.playback != nil }, set: { if !$0 { model.playback = nil } })) {
+            if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
                 MobilePlayerScreen(request: request, client: client, userID: session.userID)
             }
         }

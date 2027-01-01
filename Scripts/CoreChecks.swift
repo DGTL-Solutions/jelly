@@ -247,6 +247,27 @@ struct CoreChecks {
         precondition(Access.state(entitled: false, trialEnds: nil, everSubscribed: false, lifetime: true, now: now) == .lifetime)
         precondition(Access.lifetime.canPlay && Access.lifetime.isActive && !Access.lifetime.isSubscription)
         precondition(Access.trial(daysLeft: 3).isSubscription && Access.subscribed.isSubscription && !Access.expired.isSubscription && !Access.expired.isActive)
+        // The remote's clock runs on between two reports, holds a jump until the device confirms it and ignores old reports.
+        var timeline = RemoteTimeline()
+        func at(_ seconds: Double) -> Double { timeline.position(at: now.addingTimeInterval(seconds), duration: 1000) }
+        precondition(at(0) == 0)
+        timeline.report(itemID: "a", position: 100, paused: false, at: now)
+        timeline.report(itemID: "a", position: 100, paused: false, at: now.addingTimeInterval(5))
+        precondition(at(8) == 108)
+        timeline.report(itemID: "a", position: 109, paused: false, at: now.addingTimeInterval(10))
+        precondition(at(10) == 110, "\(at(10))")
+        timeline.seek(to: 500, at: now.addingTimeInterval(10))
+        timeline.report(itemID: "a", position: 112, paused: false, at: now.addingTimeInterval(11))
+        precondition(at(12) == 502)
+        timeline.report(itemID: "a", position: 501, paused: false, at: now.addingTimeInterval(13))
+        timeline.setPaused(true, at: now.addingTimeInterval(14))
+        timeline.report(itemID: "a", position: 503.5, paused: false, at: now.addingTimeInterval(15))
+        precondition(timeline.paused && at(60) == 502, "\(at(60))")
+        timeline.report(itemID: "a", position: 503, paused: true, at: now.addingTimeInterval(16))
+        timeline.report(itemID: "a", position: 700, paused: true, at: now.addingTimeInterval(30))
+        precondition(at(90) == 700, "\(at(90))")
+        timeline.report(itemID: "b", position: 3, paused: false, at: now.addingTimeInterval(31))
+        precondition(!timeline.paused && at(33) == 5 && at(5000) == 1000)
         // Downloads: a converted copy only appears when it saves at least half; "Besser" is recommended when it fits.
         let film = MediaSource(id: "d", container: "mkv", size: 40_000_000_000, bitrate: 60_000_000, mediaStreams: [
             MediaStream(type: "Video", index: 0, codec: "hevc", width: 3840, height: 2160, bitRate: 58_000_000),

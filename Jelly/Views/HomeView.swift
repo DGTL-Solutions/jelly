@@ -75,6 +75,7 @@ struct HomeView: View {
             } else if featured.isEmpty && resume.isEmpty && latest.isEmpty {
                 ContentUnavailableView("Noch keine Inhalte", systemImage: "film.stack",
                                        description: Text("Sobald dein Server Filme oder Serien enthält, erscheinen sie hier."))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 content
             }
@@ -127,6 +128,8 @@ struct HomeView: View {
                     }
                 }
             }
+            // Without a large picture at the top, the first row starts below the tab bar.
+            .padding(.top, featured.isEmpty ? 170 : 0)
             .padding(.bottom, 80)
         }
         .scrollClipDisabled()
@@ -159,7 +162,7 @@ struct HomeView: View {
             async let collectionsRequest = try? client.items(user: user, .init(types: ["BoxSet"], sortBy: "SortName", limit: 30))
             async let playlistsRequest = try? client.items(user: user, .init(types: ["Playlist"], sortBy: "SortName", limit: 30))
             let views = try await viewsRequest.filter { ["movies", "tvshows", "homevideos", "musicvideos", "boxsets", nil].contains($0.collectionType) }
-            let rows = await withTaskGroup(of: (Int, LatestRow?).self) { group in
+            var rows = await withTaskGroup(of: (Int, LatestRow?).self) { group in
                 for (index, library) in views.enumerated() where library.collectionType != "boxsets" {
                     group.addTask {
                         let items = (try? await client.latest(user: user, parentID: library.id)) ?? []
@@ -171,6 +174,13 @@ struct HomeView: View {
                 return rows.sorted { $0.0 < $1.0 }.map(\.1)
             }
             let resume = await resumeRequest ?? []
+            // Everything watched and nothing begun: the titles added last instead of an empty page.
+            if rows.isEmpty, resume.isEmpty {
+                for library in views where library.collectionType != "boxsets" {
+                    let items = (try? await client.addedLast(user: user, parentID: library.id)) ?? []
+                    if !items.isEmpty { rows.append(LatestRow(library: library, items: items)) }
+                }
+            }
             let nextUp = await nextUpRequest ?? []
             let favorites = await favoritesRequest?.items ?? []
             let collections = await collectionsRequest?.items ?? []

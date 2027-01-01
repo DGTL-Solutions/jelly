@@ -43,11 +43,7 @@ struct RootView: View {
             }
         }
         .task(id: model.session?.key) { await model.offerTrialIfNeeded() }
-        .fullScreenCover(item: $model.playback) { request in
-            if let (client, session) = model.account(request.item.origin) {
-                PlayerView(request: request, client: client, userID: session.userID)
-            }
-        }
+        .modifier(PlayerCover())
         .onOpenURL { url in Task { await model.open(url) } }
         .parentGate()
         .togetherNotices()
@@ -58,7 +54,12 @@ struct RootView: View {
             }
             IdleMonitor.shared.start()
         }
-        .onChange(of: model.playback?.id) { _, id in if id != nil { IdleMonitor.shared.dismiss() } }
+        .onChange(of: model.playback?.id) { _, id in
+            guard id != nil else { return }
+            IdleMonitor.shared.dismiss()
+            // A film started from the iPhone takes the place of this page.
+            asksForRating = false
+        }
         // Back from the player right after a film or episode ran to its end: once, the page for rating Jelly. The Apple
         // TV has no system request for it, and most people find Jelly through the App Store's search, where ratings count.
         .onChange(of: model.playback == nil) { _, closed in
@@ -79,6 +80,46 @@ struct RootView: View {
             asksForRating = true
         }
         #endif
+    }
+}
+
+/// The player over everything else. Open or closed, not "for this item": another title picked by a remote replaces the
+/// running one inside the player. Bound to the item, the cover would close and open again while the player swaps, and both load it.
+private struct PlayerCover: ViewModifier {
+    @EnvironmentObject private var model: AppModel
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0 { shown = false; model.playback = nil } })) {
+                if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
+                    PlayerView(request: request, client: client, userID: session.userID)
+                }
+            }
+            .onChange(of: model.playback == nil, initial: true) { _, closed in
+                if closed { shown = false } else { open() }
+            }
+    }
+
+    /// A film started from the iPhone may find the rating page, the screensaver or a dialog open. The player only comes
+    /// once that is gone: opened on top of it, it would be taken down along with it and cancel its own start.
+    private func open() {
+        guard covering != nil else { shown = true; return }
+        Task {
+            for step in 0..<40 {
+                guard model.playback != nil else { return }
+                guard let page = covering else { break }
+                if step == 4, !page.isBeingDismissed { page.dismiss(animated: true) }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            if model.playback != nil { shown = true }
+        }
+    }
+
+    private var covering: UIViewController? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        let page = windows.first?.rootViewController?.presentedViewController
+        return page is UISearchController ? nil : page
     }
 }
 

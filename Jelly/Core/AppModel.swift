@@ -33,7 +33,11 @@ final class AppModel: ObservableObject {
     @Published var addingAccount = false
     /// Server whose user picker should open directly, e.g. when adding a profile.
     @Published var preselectedServer: KnownServer?
-    @Published var playback: PlaybackRequest?
+    @Published var playback: PlaybackRequest? {
+        didSet { if let playback { latestPlayback = playback } }
+    }
+    /// What the player shows; stays while it slides away.
+    private(set) var latestPlayback: PlaybackRequest?
     /// What a kids profile only allows after the PIN: set while the PIN page is up.
     @Published var parentAction: (() -> Void)?
     /// A parent entered the PIN a moment ago (to open the settings).

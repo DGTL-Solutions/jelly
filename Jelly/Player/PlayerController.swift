@@ -36,6 +36,30 @@ struct TrackOption: Identifiable, Hashable {
     var detail: String?
 }
 
+extension MediaSource {
+    /// The tracks as every list in Jelly names them.
+    var audioOptions: [TrackOption] {
+        audioStreams.map { stream in
+            let detail = [stream.languageName == nil ? nil : stream.title, TechInfo.audioFormat(stream), TechInfo.channels(stream)]
+            return TrackOption(id: stream.index, title: stream.languageName ?? stream.title ?? String(localized: "Tonspur \(stream.index)"),
+                               detail: detail.compactMap { $0 }.joined(separator: " · ").nonEmpty)
+        }
+    }
+
+    func subtitleOptions(onServerStream: Bool = false) -> [TrackOption] {
+        subtitleStreams.map { stream in
+            let switches = onServerStream && stream.isImageSubtitle
+            let detail = [stream.languageName == nil ? nil : stream.title,
+                          stream.isForced == true ? String(localized: "Erzwungen", comment: "Forced subtitles") : nil,
+                          stream.isExternal == true ? String(localized: "Extern", comment: "Subtitles from a separate file") : nil,
+                          stream.subtitleFormat,
+                          switches ? String(localized: "Originaldatei", comment: "The original media file (not a server stream)") : nil]
+            return TrackOption(id: stream.index, title: stream.languageName ?? stream.title ?? String(localized: "Untertitel \(stream.index)"),
+                               detail: detail.compactMap { $0 }.joined(separator: " · ").nonEmpty)
+        }
+    }
+}
+
 /// One playback session: picks the stream, drives AetherEngine (Apple's player for what the Apple TV decodes – Dolby
 /// Vision, HDR10+, Atmos, with the display following the content –, FFmpeg decoders for the rest) and reports to Jellyfin.
 @MainActor
@@ -54,6 +78,7 @@ final class PlayerController: ObservableObject {
     @Published private(set) var audioIndex: Int?
     @Published private(set) var subtitleIndex: Int?
     @Published private(set) var nextEpisode: BaseItem?
+    @Published private(set) var previousEpisode: BaseItem?
     @Published private(set) var intro: ClosedRange<Double>?
     @Published private(set) var creditsStart: Double?
     @Published private(set) var chapters: [Chapter] = []
@@ -74,6 +99,19 @@ final class PlayerController: ObservableObject {
 
     /// How far the picture has to be turned to stand upright (clockwise: 0, 90, 180 or 270).
     @Published private(set) var pictureTurn = 0
+
+    /// Opens another episode in place of this one; set by the screen that shows the player.
+    var openEpisode: ((BaseItem) -> Void)?
+    /// An AirPlay receiver shows the picture: the film goes on while this device is locked or shows another app.
+    var playsOnReceiver = false {
+        didSet { if playsOnReceiver != oldValue { subtitlesFollowPicture() } }
+    }
+    var inPictureInPicture = false {
+        didSet { if inPictureInPicture != oldValue { subtitlesFollowPicture() } }
+    }
+    private var pictureIsElsewhere: Bool { playsOnReceiver || inPictureInPicture }
+    /// AirPlay is on, but the software decoder's picture can't leave this device.
+    private(set) var receiverGetsSoundOnly = false
 
     /// The engine; nil only if it couldn't be created, which `start` reports.
     private(set) var aether: AetherEngine!
@@ -101,6 +139,8 @@ final class PlayerController: ObservableObject {
     private var directSessionID: String?
     private var didReportStart = false
     private var reportTask: Task<Void, Never>?
+    /// The last player's goodbye to the server.
+    private static var closing: Task<Void, Never>?
     private var statsTask: Task<Void, Never>?
     private var introTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
@@ -110,8 +150,13 @@ final class PlayerController: ObservableObject {
     /// The ASS track libass draws; it keeps running across stream switches, the script doesn't depend on the stream.
     private var assTrack: Int?
     private var subtitleDownload: Task<Int?, Error>?
-    /// A click after seeking plays on once the picture is there, unless something pauses meanwhile.
-    private var playsAfterSeek = false
+    /// What the viewer asked for last. The engine reports late and not at all during a jump, so this decides what follows it.
+    private var wish = true
+    private var wishDate = Date.distantPast
+    private var seeksUnderWay = 0
+    /// The stream opens again after the background; until it stands, the player's own states are none of the viewer's.
+    private var restoring = false
+    private var lastRoute = VideoRoute.none
     /// The plan before any adaptation to the connection, to return to "Original".
     private var originalPlan: PlaybackPlan?
     /// Buffering right after a jump the viewer asked for is expected, not a stall.
@@ -154,24 +199,11 @@ final class PlayerController: ObservableObject {
     var canDelayAudio: Bool { engine == .direct }
 
     var audioOptions: [TrackOption] {
-        (source?.audioStreams ?? []).map { stream in
-            let detail = [stream.languageName == nil ? nil : stream.title, TechInfo.audioFormat(stream), TechInfo.channels(stream)]
-            return TrackOption(id: stream.index, title: stream.languageName ?? stream.title ?? String(localized: "Tonspur \(stream.index)"),
-                               detail: detail.compactMap { $0 }.joined(separator: " · ").nonEmpty)
-        }
+        source?.audioOptions ?? []
     }
 
     var subtitleOptions: [TrackOption] {
-        [TrackOption(id: -1, title: String(localized: "Aus", comment: "Subtitles off"))] + (source?.subtitleStreams ?? []).map { stream in
-            let switches = engine == .server && stream.isImageSubtitle
-            let detail = [stream.languageName == nil ? nil : stream.title,
-                          stream.isForced == true ? String(localized: "Erzwungen", comment: "Forced subtitles") : nil,
-                          stream.isExternal == true ? String(localized: "Extern", comment: "Subtitles from a separate file") : nil,
-                          stream.subtitleFormat,
-                          switches ? String(localized: "Originaldatei", comment: "The original media file (not a server stream)") : nil]
-            return TrackOption(id: stream.index, title: stream.languageName ?? stream.title ?? String(localized: "Untertitel \(stream.index)"),
-                               detail: detail.compactMap { $0 }.joined(separator: " · ").nonEmpty)
-        }
+        [TrackOption(id: -1, title: String(localized: "Aus", comment: "Subtitles off"))] + (source?.subtitleOptions(onServerStream: engine == .server) ?? [])
     }
 
     /// What reaches the receiver, for the info panel.
@@ -303,6 +335,8 @@ final class PlayerController: ObservableObject {
     /// `paused` keeps a paused film paused on the new stream.
     private func open(_ newPlan: PlaybackPlan, at seconds: Double, paused: Bool = false) async throws {
         guard let source, let aether else { return }
+        guard !stopped else { throw CancellationError() }
+        wants(!paused)
         var plan = newPlan
         let previous = engine == .server ? playSessionID : nil
         var url = offline?.file ?? client.streamURL(itemID: item.id, source: source, playSessionID: directSessionID)
@@ -319,6 +353,8 @@ final class PlayerController: ObservableObject {
                 plan = PlaybackPlan.make(for: source, audio: source.audioStreams.first { $0.index == audioIndex })
             }
         }
+        // Closed or replaced meanwhile: nothing may start playing unseen.
+        guard !stopped else { throw CancellationError() }
         self.plan = plan
         engine = plan.engine
         pictureTurn = 0
@@ -346,6 +382,10 @@ final class PlayerController: ObservableObject {
         // usually has the end of an intro cached before "Intro überspringen" is pressed.
         options.progressiveSegmentDelivery = true
         options.forwardBufferSegments = 30
+        #if os(iOS)
+        // Text subtitles travel along with the picture to AirPlay and Picture in Picture; on this screen Jelly draws them.
+        options.prepareNativeSubtitles = plan.engine == .direct
+        #endif
         // The engine picks the stream index Jellyfin names; a server stream carries only that one track.
         // A converted download carries only the one track it was saved with.
         let audioStream = plan.engine == .direct && offline?.keepsStreamIndexes != false
@@ -421,10 +461,25 @@ final class PlayerController: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] size in self?.pictureArrived(size) }
             .store(in: &subscriptions)
+        #if os(iOS)
+        aether.$airPlayPictureStaysLocal
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] local in
+                self?.receiverGetsSoundOnly = local
+                // Also true for a HomePod, where sound alone is just right: say how to get the picture, change nothing.
+                if local, self?.offline == nil { self?.notice = String(localized: "AirPlay überträgt hier nur den Ton. Für das Bild unter Qualität eine Grenze wählen.") }
+            }
+            .store(in: &subscriptions)
+        #endif
         aether.$videoRoute
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] route in self?.route = route }
+            .sink { [weak self] route in
+                self?.route = route
+                // The engine forgets it in the background, before the stream opens again.
+                if route != .none { self?.lastRoute = route }
+            }
             .store(in: &subscriptions)
         // A film opened paused (watching together) never reports "playing": its first picture ends the loading screen,
         // and a ready transport tells the group this device could start.
@@ -470,10 +525,14 @@ final class PlayerController: ObservableObject {
 
     private func handle(_ engineState: PlaybackPhase) {
         guard !stopped else { return }
+        if restoring {
+            if case .error = engineState {} else { return }
+        }
         switch engineState {
         case .loading:
             isBuffering = true
         case .playing:
+            engineTurned(true)
             isPlaying = true
             isBuffering = false
             stalling = false
@@ -491,7 +550,11 @@ final class PlayerController: ObservableObject {
             coordinator?.playerIsReady(self)
             if !didReportStart {
                 didReportStart = true
-                Task { await report(.start) }
+                Task {
+                    // Else the last title's end arrives late and the server takes this one for ended.
+                    await Self.closing?.value
+                    await report(.start)
+                }
                 startReporting()
                 startStats()
             } else {
@@ -500,6 +563,7 @@ final class PlayerController: ObservableObject {
         case .paused:
             if phase == .preparing, streamStarted || aether?.hasFirstFrameReadyForDisplay == true { phase = .playing }
             let wasPlaying = isPlaying
+            engineTurned(false)
             isPlaying = false
             isBuffering = false
             stalling = false
@@ -556,7 +620,7 @@ final class PlayerController: ObservableObject {
     }
 
     private func tick(_ current: Double) {
-        guard current.isFinite, !stopped, streamStarted || current > 0 else { return }
+        guard current.isFinite, !stopped, !restoring, streamStarted || current > 0 else { return }
         // A new chapter is a scene change: the least noticeable moment for the short reload of an upgrade.
         if pendingUpgrade != nil, isPlaying, current > position, current - position < 2,
            chapters.contains(where: { $0.start > 1 && $0.start > position && $0.start <= current }) {
@@ -582,7 +646,7 @@ final class PlayerController: ObservableObject {
             let detail = String(localized: "\(rate, specifier: "%.0f") Mbit/s · verlustfrei, der Server lässt ungenutzte Spuren weg")
             options.append(TrackOption(id: 1, title: String(localized: "Original, nur gewählte Tonspur"), detail: detail))
         }
-        for limit in [40, 30, 20, 15, 10, 6] where Double(limit) < original {
+        for limit in [40, 30, 20, 15, 10, 6] where Double(limit) < original || (receiverGetsSoundOnly && limit == 20) {
             options.append(TrackOption(id: limit, title: String(localized: "Höchstens \(limit) Mbit/s"),
                                        detail: String(localized: "Der Server rechnet das Bild herunter")))
         }
@@ -618,28 +682,97 @@ final class PlayerController: ObservableObject {
 
     func togglePlayPause() {
         guard let aether else { return }
-        playsAfterSeek = false
-        if isPlaying {
+        if restoring { return wants(!wish) }
+        if seeksUnderWay > 0 ? wish : isPlaying {
             if coordinator?.viewerWantsPause(self) == true { return }
+            wants(false)
             aether.pause()
             if pendingUpgrade != nil { upgradeWhilePaused() }
         } else {
             if coordinator?.viewerWantsPlay(self) == true { return }
+            wants(true)
             aether.play()
         }
     }
 
+    private func wants(_ playing: Bool) {
+        wish = playing
+        wishDate = Date()
+    }
+
+    /// The system and the Picture in Picture window act on the engine directly. Right after a wish from here, its report
+    /// may still be the one from before.
+    private func engineTurned(_ playing: Bool) {
+        if seeksUnderWay == 0, Date().timeIntervalSince(wishDate) > 1 { wish = playing }
+    }
+
+    /// Pause from a remote or the system. Right after a jump the player may count as paused already although it is about to
+    /// play on, so the wish always reaches the engine.
+    func requestPause() {
+        if restoring { return wants(false) }
+        if isPlaying || (seeksUnderWay > 0 && wish) { togglePlayPause() } else { pause() }
+    }
+
+    /// Play from the lock screen, Control Center or a remote: after a long pause in the background the picture was
+    /// released, so the stream opens again at the same second.
+    func resume() {
+        guard !stopped, let aether else { return }
+        if restoring { return wants(true) }
+        guard seeksUnderWay > 0 ? !wish : !isPlaying else { return }
+        guard aether.needsForegroundVideoRestore else { return togglePlayPause() }
+        Task { await restore(playing: true) }
+    }
+
+    #if os(tvOS)
+    private var lastToggle: (date: Date, fromSystem: Bool)?
+
+    /// The remote's play button may arrive twice, as a press and as a system command; the second is ignored.
+    func acceptsToggle(fromSystem: Bool) -> Bool {
+        if let last = lastToggle, last.fromSystem != fromSystem, Date().timeIntervalSince(last.date) < 0.4 { return false }
+        lastToggle = (Date(), fromSystem)
+        return true
+    }
+    #endif
+
+    func playNextEpisode() {
+        if let nextEpisode { switchTo(nextEpisode) }
+    }
+
+    /// The first episode has none before it; then the button starts it over.
+    func playPreviousEpisode() {
+        if let previousEpisode { switchTo(previousEpisode) } else { seek(to: 0) }
+    }
+
+    private func switchTo(_ episode: BaseItem) {
+        guard !stopped, let openEpisode else { return }
+        Diagnostics.log("episode → \(episode.episodeLabel ?? episode.name)")
+        #if os(iOS)
+        // Between two episodes nothing plays: without this a locked iPhone would put Jelly to sleep right there.
+        let app = UIApplication.shared
+        var assertion = UIBackgroundTaskIdentifier.invalid
+        let end = { if assertion != .invalid { app.endBackgroundTask(assertion); assertion = .invalid } }
+        assertion = app.beginBackgroundTask(withName: "Jelly.nextEpisode", expirationHandler: end)
+        Task { try? await Task.sleep(for: .seconds(25)); end() }
+        #endif
+        // Closed first, so the server hears the end of this one before the start of the next.
+        stop()
+        openEpisode(episode)
+    }
+
     func pause() {
-        playsAfterSeek = false
+        wants(false)
         aether?.pause()
     }
 
     // The group's commands: these act on the engine directly.
 
-    func groupPlay() { aether?.play() }
+    func groupPlay() {
+        wants(true)
+        aether?.play()
+    }
 
     func groupPause(at seconds: Double? = nil) {
-        playsAfterSeek = false
+        wants(false)
         aether?.pause()
         if let seconds, abs(seconds - currentTime) > 1 { Task { await groupSeek(to: seconds) } }
     }
@@ -668,17 +801,70 @@ final class PlayerController: ObservableObject {
             upgrade(at: target, moment: "jump")
             return
         }
-        if resumes, !groupPlays { playsAfterSeek = true }
+        if resumes, !groupPlays { wants(true) }
+        seeksUnderWay += 1
         Task {
             await aether?.seek(to: target)
-            guard playsAfterSeek, !stopped else { return }
-            playsAfterSeek = false
-            aether?.play()
+            seeksUnderWay -= 1
+            // A remote shows the new position right away, also while paused.
+            if !stopped, !isPlaying { await report(.progress) }
+            guard !stopped, seeksUnderWay == 0 else { return }
+            guard wish else { return await showPausedPicture() }
+            if !restoring { aether?.play() }
         }
     }
 
+    /// Back from the Picture in Picture window while paused: its last picture still carries the subtitles drawn for the window.
+    func redrawPausedPicture() {
+        guard !wish, !stopped, lastRoute == .software else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !wish, !stopped, !restoring else { return }
+            await aether?.seek(to: position)
+            await showPausedPicture()
+        }
+    }
+
+    /// The software decoder only draws while it runs: after a jump during a pause it plays silently up to the new
+    /// picture and stops there. Further jumps meanwhile move `position`, and it goes on from there.
+    private func showPausedPicture() async {
+        guard let aether, !restoring, !stopped, !wish, phase == .playing, engine == .direct, lastRoute == .software,
+              coordinator == nil, !aether.needsForegroundVideoRestore else { return }
+        #if !os(macOS)
+        guard UIApplication.shared.applicationState != .background else { return }
+        #endif
+        restoring = true
+        let volume = aether.volume
+        aether.volume = 0
+        var target: Double
+        repeat {
+            target = position
+            let drawn = aether.softwareHostFramesEnqueued
+            aether.play()
+            // Not the clock: it runs on while the decoder still works its way here from the last key frame.
+            for _ in 0..<100 where !stopped && !wish && position == target && aether.softwareHostFramesEnqueued < drawn + 2 {
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+            if !wish, position == target { try? await Task.sleep(for: .milliseconds(150)) }
+            guard !stopped else { return }
+            if !wish {
+                aether.pause()
+                // Back by the moment it ran; the picture stays.
+                if position == target { await aether.seek(to: target) }
+            }
+            while seeksUnderWay > 0, !stopped { try? await Task.sleep(for: .milliseconds(40)) }
+        } while position != target && !stopped && !wish
+        guard !stopped else { return }
+        aether.volume = volume
+        if wish { aether.play() } else { aether.pause() }
+        restoring = false
+        handle(aether.playbackPhase)
+    }
+
     func stop() {
+        guard !stopped else { return }
         stopped = true
+        openEpisode = nil
         coordinator?.playerClosed(self)
         if PlaybackHub.shared.player === self { PlaybackHub.shared.player = nil }
         reportTask?.cancel()
@@ -691,7 +877,7 @@ final class PlayerController: ObservableObject {
         let client = client
         let reportStop = didReportStart && Self.reportsProgress
         let packagingSession = engine == .server ? playSessionID : nil
-        Task.detached {
+        Self.closing = Task.detached {
             if reportStop { try? await client.report(.stopped, report) }
             await client.stopEncoding(playSessionID: packagingSession)
         }
@@ -703,9 +889,9 @@ final class PlayerController: ObservableObject {
     /// The TV button or the Apple TV going to sleep: pause and tell the server exactly where the film stands, so
     /// "Weiterschauen" is right even if tvOS ends the app later.
     func enterBackground() {
-        guard phase == .playing, !stopped else { return }
-        position = currentTime
-        playsAfterSeek = false
+        guard phase == .playing, !stopped, !playsOnReceiver else { return }
+        if !restoring { position = currentTime }
+        wants(false)
         aether?.pause()
         Diagnostics.log("background at \(Int(position))s")
         Task { await report(.progress, paused: true) }
@@ -713,16 +899,60 @@ final class PlayerController: ObservableObject {
 
     /// Back from the home screen: tvOS released the picture meanwhile, so the stream reopens at the same second, paused.
     func enterForeground() {
-        guard let aether, phase == .playing, !stopped, aether.needsForegroundVideoRestore else { return }
-        Diagnostics.log("foreground restore at \(Int(position))s")
-        Task {
-            do {
-                try await aether.reloadAtCurrentPosition { $0.autoplay = false }
-            } catch {
-                Diagnostics.log("foreground restore failed: \(error)")
-                if let plan { try? await open(plan, at: position, paused: true) }
+        guard let aether, phase == .playing, !stopped else { return }
+        guard aether.needsForegroundVideoRestore else {
+            if !isPlaying {
+                position = currentTime
+                // The software decoder lost its last picture meanwhile; the same second again brings it back.
+                if route == .software { Task { await aether.seek(to: position) } }
             }
+            return
         }
+        Diagnostics.log("foreground restore at \(Int(position))s")
+        Task { await restore(playing: false) }
+    }
+
+    /// Opens the stream again after the system released it in the background.
+    private func restore(playing: Bool) async {
+        guard let aether, let plan, !restoring else { return }
+        let seconds = position
+        restoring = true
+        wants(playing)
+        defer { restoring = false }
+        do {
+            // The software decoder shows its first picture only once it runs, so it starts silently and stops right there.
+            let volume = aether.volume, peeks = engine == .direct && lastRoute == .software && !playing
+            if peeks { aether.volume = 0 }
+            defer { if peeks { aether.volume = volume } }
+            if engine == .server {
+                try await open(plan, at: seconds, paused: !playing)
+            } else {
+                try await aether.reloadAtCurrentPosition { $0.autoplay = playing || peeks }
+            }
+            if peeks {
+                for _ in 0..<60 where !stopped && !(aether.playbackPhase == .playing && aether.hasFirstFrameReadyForDisplay) {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !stopped else { return }
+                if !wish {
+                    aether.pause()
+                    await aether.seek(to: seconds)
+                }
+            }
+        } catch {
+            guard !stopped, !(error is CancellationError) else { return }
+            Diagnostics.log("restore failed: \(error)")
+            try? await open(plan, at: seconds, paused: !wish)
+        }
+        guard !stopped else { return }
+        // What the viewer pressed meanwhile counts.
+        if wish { aether.play() } else {
+            aether.pause()
+            position = seconds
+        }
+        restoring = false
+        handle(aether.playbackPhase)
     }
 
     /// A dropped connection mid-film: open the same stream again at the same second, up to three times
@@ -881,6 +1111,7 @@ final class PlayerController: ObservableObject {
     func selectSubtitle(_ index: Int) {
         remember(subtitle: index)
         subtitleIndex = index >= 0 ? index : nil
+        Task { await report(.progress) }
         guard index >= 0, engine == .server, let base = originalPlan,
               source?.subtitleStreams.first(where: { $0.index == index })?.isImageSubtitle == true else {
             showSubtitle(index)
@@ -902,6 +1133,7 @@ final class PlayerController: ObservableObject {
         if let stream, stream.isASS, assTrack == stream.index, assOverlay.isActive { return }
         assOverlay.stop()
         assTrack = nil
+        defer { if pictureIsElsewhere { subtitlesFollowPicture() } }
         guard let source, let stream else { return }
         if stream.isASS {
             assTrack = stream.index
@@ -920,6 +1152,24 @@ final class PlayerController: ObservableObject {
             aether.selectSubtitleTrack(index: id)
         } else {
             Diagnostics.log("subtitle \(stream.index) not found among \(aether.subtitleTracks.map(\.id))")
+        }
+    }
+
+    /// Jelly draws subtitles on its own screen only. On a receiver and in Picture in Picture Apple's player shows them,
+    /// styled ones as plain text.
+    private func subtitlesFollowPicture() {
+        guard let aether else { return }
+        let stream = source?.subtitleStreams.first { $0.index == subtitleIndex }
+        if let stream, stream.isASS, engine == .direct {
+            if pictureIsElsewhere, let id = engineTrack(for: stream, in: aether.subtitleTracks, among: source?.subtitleStreams ?? []) {
+                aether.selectSubtitleTrack(index: id)
+            } else if !pictureIsElsewhere {
+                aether.clearSubtitle()
+            }
+        }
+        aether.setNativeSubtitleRendering(pictureIsElsewhere)
+        if playsOnReceiver, stream != nil, engine == .server {
+            notice = String(localized: "Untertitel überträgt AirPlay nur bei der Originaldatei. Wähle unter Qualität „Original“.")
         }
     }
 
@@ -1046,7 +1296,9 @@ final class PlayerController: ObservableObject {
             intro = offline.intro
             creditsStart = offline.creditsStart
         } else if let seriesID = item.seriesId, item.isEpisode {
-            nextEpisode = try? await client.nextEpisode(user: userID, seriesID: seriesID, after: item.id)
+            let neighbours = try? await client.neighbours(user: userID, seriesID: seriesID, of: item.id)
+            previousEpisode = neighbours?.previous
+            nextEpisode = neighbours?.next
         }
         let segments = offline == nil ? await client.mediaSegments(itemID: item.id) : []
         if let introSegment = segments.first(where: { $0.type == "Intro" }) {
@@ -1282,11 +1534,12 @@ extension JellyfinClient {
         return response?.items ?? []
     }
 
-    func nextEpisode(user: String, seriesID: String, after episodeID: String) async throws -> BaseItem? {
+    /// The episodes before and after one, across seasons.
+    func neighbours(user: String, seriesID: String, of episodeID: String) async throws -> (previous: BaseItem?, next: BaseItem?) {
         let page: ItemsResponse = try await get("Shows/\(seriesID)/Episodes", query: [
-            "userId": user, "StartItemId": episodeID, "Limit": "2", "Fields": Self.listFields, "EnableUserData": "true"
+            "userId": user, "adjacentTo": episodeID, "Fields": Self.listFields, "EnableUserData": "true"
         ])
-        guard page.items.first?.id == episodeID, page.items.count > 1 else { return nil }
-        return page.items[1]
+        guard let index = page.items.firstIndex(where: { $0.id == episodeID }) else { return (nil, nil) }
+        return (index > 0 ? page.items[index - 1] : nil, index + 1 < page.items.count ? page.items[index + 1] : nil)
     }
 }

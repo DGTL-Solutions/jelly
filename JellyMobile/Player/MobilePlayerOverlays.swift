@@ -17,7 +17,7 @@ struct PlayerSubtitleLayer: View {
         GeometryReader { proxy in
             let scale = Self.scale(for: proxy.size)
             SubtitleOverlay(engine: engine, clock: engine.clock, delay: delay, size: size.points, background: background,
-                            color: color, lifted: lifted)
+                            color: color, lifted: lifted, lift: (proxy.size.height > proxy.size.width ? 240 : 150) / scale)
                 .frame(width: proxy.size.width / scale, height: proxy.size.height / scale)
                 .scaleEffect(scale, anchor: .topLeading)
         }
@@ -232,30 +232,46 @@ struct PlayerSkipFeedback: View {
 /// In place of the picture while it plays in the Picture in Picture window.
 struct PlayerPictureInPicturePlaceholder: View {
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "pip").font(.system(size: 54, weight: .light))
-            Text("Wird als Bild-in-Bild wiedergegeben").font(.subheadline).foregroundStyle(.secondary)
+        ZStack {
+            Color.black
+            PlacedAboveControls {
+                Label("Wird als Bild-in-Bild wiedergegeben", systemImage: "pip")
+            }
         }
-        .foregroundStyle(.white.opacity(0.8))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }
 }
 
-/// In place of the picture while an AirPlay receiver shows it.
-struct PlayerExternalPlaybackPlaceholder: View {
-    let route: String
+/// Where the picture plays instead: above the middle row, so the controls don't cover it.
+private struct PlacedAboveControls<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "airplayvideo").font(.system(size: 54, weight: .light))
-            Text(route).font(.headline)
+        GeometryReader { proxy in
+            content
+                .font(.headline)
+                .foregroundStyle(.white.opacity(0.9))
+                .shadow(color: .black.opacity(0.5), radius: 8)
+                .position(x: proxy.size.width / 2, y: proxy.size.height * (proxy.size.width > proxy.size.height ? 0.26 : 0.36))
         }
-        .foregroundStyle(.white.opacity(0.85))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
+    }
+}
+
+/// In place of the picture while an AirPlay receiver shows it: the title's artwork, dimmed, and where it plays. The
+/// controls stay on top of it, so the name sits above the middle row.
+struct PlayerExternalPlaybackPlaceholder: View {
+    let route: String
+    let item: BaseItem
+
+    var body: some View {
+        ZStack {
+            Color.black
+            PlayerBackdrop(item: item).opacity(0.4)
+            PlacedAboveControls {
+                Label(route, systemImage: "airplayvideo")
+            }
+        }
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }

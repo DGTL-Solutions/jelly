@@ -456,17 +456,38 @@ struct OverviewButtonStyle: ButtonStyle {
 
 struct OverviewSheet: View {
     let item: BaseItem
+    /// The window takes its size from the page, and a scroll view alone asks for only a few lines.
+    @State private var height: CGFloat = 400
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 Text(item.name).font(.title2.weight(.bold))
                 if let tagline = item.taglines?.first { Text(tagline).font(.title3).italic().foregroundStyle(.secondary) }
-                Text(item.overview ?? "").font(.body)
+                // The remote scrolls by moving from one part to the next.
+                ForEach(Array((scrolls ? parts : [item.overview ?? ""]).enumerated()), id: \.offset) { _, part in
+                    Text(part).font(.body).focusable(scrolls)
+                }
             }
             .frame(maxWidth: 1100, alignment: .leading)
             .padding(60)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .focusable()
+        .frame(width: 1220, height: min(height, Self.tallest))
+        .focusable(!scrolls)
+    }
+
+    private static let tallest: CGFloat = 900
+    private var scrolls: Bool { height > Self.tallest }
+
+    /// Whole sentences, about six lines each.
+    private var parts: [String] {
+        var parts: [String] = []
+        (item.overview ?? "").enumerateSubstrings(in: (item.overview ?? "").startIndex..., options: .bySentences) { sentence, _, _, _ in
+            guard let sentence else { return }
+            if let last = parts.last, last.count + sentence.count < 450 { parts[parts.count - 1] += sentence } else { parts.append(sentence) }
+        }
+        return parts
     }
 }
 

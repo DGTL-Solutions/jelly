@@ -16,7 +16,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: '2.5.1'
+    MARKETING_VERSION: '2.6'
     JELLY_BUNDLE_ID: de.jelly.tv
     CURRENT_PROJECT_VERSION: '1'
     # LibDovi (Dolby Vision in AetherEngine) ships no Intel simulator slice; this Mac is Apple silicon.
@@ -101,6 +101,7 @@ targets:
       - Jelly/Core
       - Jelly/Shared
       - Jelly/Player/PlayerController.swift
+      - Jelly/Player/SystemPlayback.swift
       - Jelly/Player/ASSRenderer.swift
       - Jelly/Resources
       - Jelly/Localizable.xcstrings
@@ -173,6 +174,7 @@ targets:
       - Jelly/Core
       - Jelly/Shared
       - Jelly/Player/PlayerController.swift
+      - Jelly/Player/SystemPlayback.swift
       - Jelly/Player/ASSRenderer.swift
       - Jelly/Resources
       - Jelly/Localizable.xcstrings

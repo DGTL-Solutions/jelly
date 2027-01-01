@@ -42,6 +42,10 @@ struct JellyMacApp: App {
                         .keyboardShortcut(.leftArrow, modifiers: [])
                     Button("30 Sekunden vor") { if let player = PlaybackHub.shared.player { player.seek(to: player.position + 30) } }
                         .keyboardShortcut(.rightArrow, modifiers: [])
+                    Button("Vorherige Folge") { PlaybackHub.shared.player?.playPreviousEpisode() }
+                        .keyboardShortcut(.leftArrow, modifiers: .command)
+                    Button("Nächste Folge") { PlaybackHub.shared.player?.playNextEpisode() }
+                        .keyboardShortcut(.rightArrow, modifiers: .command)
                     Divider()
                     Button("Wiedergabe beenden") { model.playback = nil }
                         .keyboardShortcut(.escape, modifiers: [])
