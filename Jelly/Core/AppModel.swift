@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 #if os(tvOS)
 import TVServices
@@ -22,7 +23,9 @@ struct PlaybackRequest: Identifiable {
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published private(set) var session: Session?
+    @Published private(set) var session: Session? {
+        didSet { if session?.key != oldValue?.key { loadHidden() } }
+    }
     @Published private(set) var accounts: [Session]
     @Published private(set) var user: UserDto?
     @Published private(set) var serverInfo: PublicSystemInfo?
@@ -34,7 +37,11 @@ final class AppModel: ObservableObject {
     /// Server whose user picker should open directly, e.g. when adding a profile.
     @Published var preselectedServer: KnownServer?
     @Published var playback: PlaybackRequest? {
-        didSet { if let playback { latestPlayback = playback } }
+        didSet {
+            guard let playback else { return }
+            latestPlayback = playback
+            bringBack(playback.item)
+        }
     }
     /// What the player shows; stays while it slides away.
     private(set) var latestPlayback: PlaybackRequest?
@@ -51,6 +58,11 @@ final class AppModel: ObservableObject {
     @Published var pendingOpen: BaseItem?
     /// Changes after playback or watched-state edits so screens reload resume positions.
     @Published private(set) var refreshID = UUID()
+    /// What "Weiterschauen" and "Nächste Folgen" leave out for the active profile.
+    @Published var hidden = HiddenTitles()
+    /// The tile that was just taken out of its row, as long as it offers to come back.
+    @Published var justHidden: JustHidden?
+    private var listChanges: AnyCancellable?
     /// The server's address in the home network while it is reachable; otherwise the saved (public) address is used.
     @Published private(set) var homeAddress: URL?
     /// The active profile's Jellyseerr sign-in, for "Erkunden".
@@ -88,6 +100,10 @@ final class AppModel: ObservableObject {
         choosingProfile = store.accounts.count > 1 && (defaults.object(forKey: "askProfileOnLaunch") as? Bool ?? true)
         knownServers = (defaults.data(forKey: "knownServers")).flatMap { try? JSONDecoder().decode([KnownServer].self, from: $0) } ?? []
         loadSeerr()
+        loadHidden()
+        SyncStorage.keep(only: accounts.map(\.key))
+        SyncCenter.shared.account = { [weak self] in self?.account($0) }
+        listChanges = SyncCenter.shared.changed.sink { [weak self] in self?.listChanged($0) }
         #if DEBUG
         if ProcessInfo.processInfo.environment["JELLY_SIGN_OUT"] != nil, session != nil {
             Task { await signOut() }
@@ -356,9 +372,35 @@ final class AppModel: ObservableObject {
             choosingProfile = store.accounts.count > 1
         }
         SecureStore.setData(nil, for: "seerr:\(session.key)")
+        let unsent = SyncCenter.shared.forget(session.key)
         loadSeerr()
         contentChanged()
+        for (kind, document) in unsent { try? await client?.add(document, to: kind, user: session.userID) }
         await client?.logout()
+    }
+
+    // MARK: Lists kept on the server
+
+    /// Hidden titles, "Meine Liste" and the track rules: what other devices changed comes in, what is missing there goes out.
+    func refreshLists() {
+        guard let session else { return }
+        SyncCenter.shared.refresh(session.key)
+        // With "Alle Server anzeigen" those of the other accounts count too, where their server answers.
+        for other in combinesServers ? otherAccounts : [] {
+            Task { if await reach(other) != nil { SyncCenter.shared.refresh(other.key) } }
+        }
+    }
+
+    private func loadHidden() {
+        justHidden = nil
+        hidden = HiddenTitles(session.map { SyncCenter.shared.document(.hidden, of: $0.key) } ?? SyncDocument())
+    }
+
+    private func listChanged(_ change: SyncCenter.Change) {
+        guard change.kind == .hidden, change.profile == session?.key else { return }
+        hidden = HiddenTitles(SyncCenter.shared.document(.hidden, of: change.profile))
+        // A change from elsewhere loads the rows again. One made here leaves its tile in place for a moment first.
+        if change.isFromServer { contentChanged() } else { extensionsChanged() }
     }
 
     private func persistAccounts() {
@@ -604,6 +646,11 @@ final class AppModel: ObservableObject {
 
     func contentChanged() {
         refreshID = UUID()
+        extensionsChanged()
+    }
+
+    /// Only what stands outside of Jelly.
+    func extensionsChanged() {
         // Keeps "Weiterschauen" on the Apple TV home screen current.
         #if os(tvOS)
         TVTopShelfContentProvider.topShelfContentDidChange()
@@ -623,6 +670,7 @@ final class AppModel: ObservableObject {
     func setWatched(_ item: BaseItem, _ watched: Bool) async {
         guard let (client, session) = account(item.origin) else { return }
         try? await client.setPlayed(user: session.userID, id: item.id, watched)
+        if watched { noteWatched(item, in: session.key) }
         contentChanged()
     }
 

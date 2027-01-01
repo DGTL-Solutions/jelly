@@ -111,6 +111,8 @@ struct UserItemData: Decodable, Hashable {
     var played: Bool?
     var unplayedItemCount: Int?
     var playedPercentage: Double?
+    /// The server's time of the last report while it was playing. Jellyfin 12 notes every one, also during a pause and at the end.
+    var lastPlayedDate: String?
 }
 
 struct Person: Decodable, Hashable, Identifiable {
@@ -202,6 +204,8 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     var runtimeSeconds: Double { Ticks.seconds(runTimeTicks) }
     var isWatched: Bool { userData?.played ?? false }
     var isFavorite: Bool { userData?.isFavorite ?? false }
+    /// When it was played last, on any device, in the server's time. Missing for a series: the server dates only its episodes.
+    var lastPlayed: Date? { userData?.lastPlayedDate.flatMap(JellyDate.parse) }
 
     var progress: Double {
         guard let total = runTimeTicks, total > 0 else { return 0 }
@@ -476,6 +480,30 @@ struct MediaStream: Decodable, Hashable, Identifiable {
 
 extension String {
     var nonEmpty: String? { isEmpty ? nil : self }
+}
+
+/// Jellyfin writes times with up to seven decimals, which the system's parser doesn't take.
+enum JellyDate {
+    private static let formatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    static func parse(_ text: String) -> Date? {
+        guard let dot = text.firstIndex(of: ".") else { return formatter.date(from: text) }
+        let digits = text[text.index(after: dot)...].prefix { $0.isNumber }
+        let rest = text[text.index(dot, offsetBy: digits.count + 1)...]
+        guard let base = formatter.date(from: String(text[..<dot]) + (rest.isEmpty ? "Z" : String(rest))),
+              let fraction = Double("0." + digits) else { return nil }
+        return base.addingTimeInterval(fraction)
+    }
+
+    static func string(_ date: Date) -> String {
+        let whole = floor(date.timeIntervalSince1970)
+        let millis = Int((date.timeIntervalSince1970 - whole) * 1000)
+        return formatter.string(from: Date(timeIntervalSince1970: whole)).replacingOccurrences(of: "Z", with: String(format: ".%03dZ", millis))
+    }
 }
 
 enum Format {

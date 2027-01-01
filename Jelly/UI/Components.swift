@@ -73,6 +73,8 @@ struct MediaCard: View {
     let item: BaseItem
     var style: ArtworkStyle = .poster
     var width: CGFloat = 260
+    /// In "Weiterschauen" and "Nächste Folgen": the menu can take the title out.
+    var row: ContinueRow?
     /// Overrides the default action (opening the detail page).
     var action: (() -> Void)?
     @Environment(\.openItem) private var openItem
@@ -80,20 +82,24 @@ struct MediaCard: View {
     @FocusState private var focused: Bool
 
     private var height: CGFloat { style == .poster ? width * 1.5 : width * 9 / 16 }
+    /// Just taken out of its row; a click brings it back.
+    private var justHidden: JustHidden? { row != nil && model.justHidden?.tile == item.id ? model.justHidden : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                if let action { action() } else { openItem(item) }
+                if justHidden != nil { model.undoHiding() } else if let action { action() } else { openItem(item) }
             } label: {
                 ItemArtwork(item: item, style: style, pixelWidth: Int(width * 2))
                     .frame(width: width, height: height)
                     .cardDecorations(item)
+                    .overlay { if let justHidden { HiddenCover(isSeries: justHidden.isSeries) } }
             }
             .buttonStyle(.card)
             .focused($focused)
-            .accessibilityLabel(cardLabel(title, subtitle, watched: item.isWatched))
-            .contextMenu { ItemActions(item: item, includesDetails: action != nil) }
+            .accessibilityLabel(justHidden.map { cardLabel(title, HiddenCover.text(isSeries: $0.isSeries)) } ?? cardLabel(title, subtitle, watched: item.isWatched))
+            .accessibilityHint(justHidden == nil ? Text(verbatim: "") : Text("Holt den Titel zurück."))
+            .contextMenu { if justHidden == nil { ItemActions(item: item, includesDetails: action != nil, row: row) } }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.caption.weight(.semibold)).lineLimit(1)
@@ -105,6 +111,10 @@ struct MediaCard: View {
             .accessibilityHidden(true)
         }
         .frame(width: width, alignment: .leading)
+        // The tile goes once the focus has moved on, so the focus never stands on something that disappears.
+        .onChange(of: focused) { was, now in
+            if justHidden == nil ? now : was && !now { model.finishHiding() }
+        }
     }
 
     private var title: String { item.isEpisode ? item.seriesName ?? item.name : item.name }
@@ -131,6 +141,7 @@ func cardLabel(_ parts: String?..., watched: Bool = false) -> String {
 struct ItemActions: View {
     let item: BaseItem
     var includesDetails = false
+    var row: ContinueRow?
     @EnvironmentObject private var model: AppModel
     @Environment(\.openItem) private var openItem
 
@@ -154,6 +165,7 @@ struct ItemActions: View {
                 }
             } label: { Label("Staffel wählen", systemImage: "list.number") }
         }
+        if let row { HideActions(item: item, row: row) }
         if item.isPlayable || item.isSeries {
             Button { Task { await model.setWatched(item, !item.isWatched) } } label: {
                 Label(item.isWatched ? "Als ungesehen markieren" : "Als gesehen markieren", systemImage: item.isWatched ? "eye.slash" : "checkmark.circle")

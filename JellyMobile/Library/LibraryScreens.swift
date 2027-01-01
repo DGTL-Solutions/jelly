@@ -484,6 +484,7 @@ private struct HomeLatestRow: Identifiable {
 struct HomeScreen: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openMobileItem) private var openItem
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var featured: [BaseItem] = []
     @State private var resume: [BaseItem] = []
     @State private var nextUp: [BaseItem] = []
@@ -520,6 +521,12 @@ struct HomeScreen: View {
         .navigationTitle("Start")
         .toolbar(.hidden, for: .navigationBar)
         .task(id: model.refreshID) { await load() }
+        // A tile that was just hidden offers to come back for a few seconds, longer for someone who has to listen to it.
+        .task(id: model.justHidden) {
+            guard model.justHidden != nil else { return }
+            try? await Task.sleep(for: .seconds(voiceOver ? 20 : 6))
+            if !Task.isCancelled { model.finishHiding() }
+        }
         #if DEBUG
         .task(id: model.session?.key) { await openDebugRoute() }
         .navigationDestination(item: $debugPerson) { PersonScreen(person: $0) }
@@ -577,16 +584,20 @@ struct HomeScreen: View {
         }
     }
 
+    /// Without what was hidden since they were loaded.
+    private var shownResume: [BaseItem] { resume.filter(model.isShown) }
+    private var shownNextUp: [BaseItem] { nextUp.filter(model.isShown) }
+
     @ViewBuilder private var rows: some View {
-        if !resume.isEmpty {
-            LibraryShelf(title: String(localized: "Weiterschauen"), items: resume, layout: layout) { item in
-                WideCard(item: item, width: layout.wideCardWidth) { model.play(item) }
+        if !shownResume.isEmpty {
+            LibraryShelf(title: String(localized: "Weiterschauen"), items: shownResume, layout: layout) { item in
+                WideCard(item: item, width: layout.wideCardWidth, row: .resume) { model.play(item) }
             }
             .id("resume")
         }
-        if !nextUp.isEmpty {
-            LibraryShelf(title: String(localized: "Nächste Folgen"), items: nextUp, layout: layout) { item in
-                WideCard(item: item, width: layout.wideCardWidth) { model.play(item) }
+        if !shownNextUp.isEmpty {
+            LibraryShelf(title: String(localized: "Nächste Folgen"), items: shownNextUp, layout: layout) { item in
+                WideCard(item: item, width: layout.wideCardWidth, row: .nextUp) { model.play(item) }
             }
             .id("nextup")
         }
@@ -638,9 +649,10 @@ struct HomeScreen: View {
     }
 
     private func fetch(_ client: JellyfinClient, user: String) async throws {
+        // As they are while the question is asked.
+        let hidden = model.hidden, profile = model.session?.key
         async let viewsRequest = client.views(user: user)
-        async let resumeRequest = try? client.resume(user: user)
-        async let nextUpRequest = try? client.nextUp(user: user)
+        async let continueRequest = client.continueRows(user: user, hidden: hidden)
         async let favoritesRequest = try? client.items(user: user, .init(types: ["Movie", "Series", "Episode"], sortBy: "SortName", filters: ["IsFavorite"], limit: 30))
         async let collectionsRequest = try? client.items(user: user, .init(types: ["BoxSet"], sortBy: "SortName", limit: 30))
         async let playlistsRequest = try? client.items(user: user, .init(types: ["Playlist"], sortBy: "SortName", limit: 30))
@@ -656,7 +668,7 @@ struct HomeScreen: View {
             for await (index, row) in group { if let row { rows.append((index, row)) } }
             return rows.sorted { $0.0 < $1.0 }.map(\.1)
         }
-        let resume = await resumeRequest ?? []
+        let continuing = await continueRequest, resume = continuing.resume
         // Everything watched and nothing begun: the titles added last instead of an empty page.
         if rows.isEmpty, resume.isEmpty {
             for library in views where library.collectionType != "boxsets" {
@@ -664,11 +676,11 @@ struct HomeScreen: View {
                 if !items.isEmpty { rows.append(HomeLatestRow(library: library, items: items)) }
             }
         }
-        let nextUp = await nextUpRequest ?? []
         let favorites = await favoritesRequest?.items ?? []
         let collections = await collectionsRequest?.items ?? []
         let playlists = await playlistsRequest?.items ?? []
         try Task.checkCancellation()
+        if let profile, client.cache == .store { model.bringBack(continuing.playedAgain, asked: hidden, in: profile) }
         withAnimation(.easeOut(duration: 0.35)) {
             self.libraries = views
             self.latest = rows
@@ -677,7 +689,7 @@ struct HomeScreen: View {
             self.collections = collections
             self.playlists = playlists
             // Episodes already in "Weiterschauen" don't need to show up twice.
-            self.nextUp = nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
+            self.nextUp = continuing.nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
             if featured.isEmpty { featured = Self.pickFeatured(rows) }
             loaded = true
             error = nil

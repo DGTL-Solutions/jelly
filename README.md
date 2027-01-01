@@ -32,6 +32,7 @@ Nach Änderungen an `project.yml`: `xcodegen generate`. App-Icon und Top-Shelf n
 ## Bibliothek
 
 - Startseite mit Titel-Karussell, Weiterschauen, Nächste Folgen, Neu in …, Favoriten, Sammlungen, Playlists und Bibliotheken; „Weiterschauen" auch im Top Shelf.
+- **Weiterschauen aufräumen:** Kachel in „Weiterschauen“ oder „Nächste Folgen“ gedrückt halten (Mac: Rechtsklick), dann „Aus Weiterschauen entfernen“ oder „Serie pausieren“. Position und Gesehen-Status bleiben, wie sie sind. Wird der Titel wieder geschaut, egal auf welchem Gerät, kommt er von selbst zurück. Gilt auch für Top Shelf, Widget und Siri (`Jelly/Core/HiddenTitles.swift`); die Liste steht unter Einstellungen › Bibliothek › Ausgeblendete Titel.
 - **Bewertungen** auf Detailseiten und im Karussell, einzeln abschaltbar (Einstellungen › Bewertungen): IMDb aus IMDbs öffentlichem Bewertungs-Datensatz (für private Nutzung frei, wöchentlich geladen, Zuordnung über die IMDb-ID des Servers) und Rotten Tomatoes aus den Kritikerwerten des Servers.
 - **Bildschirmschoner „Cover-Wand"** wie bei iTunes: Nach einstellbarer Zeit ohne Eingabe im Menü füllen die Cover den Bildschirm und drehen sich nacheinander um. Jeder Tastendruck beendet ihn; nach einer Stunde übernimmt der Ruhezustand des Apple TV.
 
@@ -120,6 +121,10 @@ Vorschaubilder beim Spulen kommen aus Jellyfins Trickplay-Funktion (Dashboard �
 - **Einstellungen** sind Oberpunkte mit eigenen Seiten (Profile & Server, Wiedergabe, Untertitel, Bibliothek, Mitteilungen, Jellyseerr, Info); auf iPhone/iPad öffnet `JELLY_SETTINGS=account|playback|subtitles|library|notifications|jellyseerr|subscription|info` eine Seite direkt.
 - **Widget, Siri, Handoff:** Ziel `JellyWidgets` (Widget „Weiterschauen“, Download-Live-Aktivität), `JellyMobile/Intents` (App Intents, Handoff, Spotlight).
 
+## Gleich auf allen Geräten
+
+Was Jellyfin nicht kennt (ausgeblendete Titel, „Meine Liste“, Ton und Untertitel je Serie), legt Jelly im Konto des Profils auf dem eigenen Jellyfin-Server ab: je eine Liste als JSON in `CustomPrefs.document` von `DisplayPreferences/{jelly-hidden|jelly-list|jelly-tracks}?client=Jelly`. Jeder Eintrag trägt die Zeit seiner letzten Änderung in Serverzeit, von zwei Ständen gilt der neuere, Gelöschtes bleibt 90 Tage vermerkt (`Jelly/Core/SyncDocument.swift`). Angezeigt wird immer die Kopie auf dem Gerät; verglichen wird beim Start, bei der Rückkehr in die App und kurz nach einer Änderung (`SyncCenter.swift`). Nimmt der Server nichts an, gilt alles nur auf diesem Gerät. Abmelden löscht die Kopie auf dem Gerät, die auf dem Server bleibt.
+
 ## Mac
 
 Ziel `JellyMac`: die Bildschirme der iPhone- und iPad-App in einem Mac-Fenster. Ein natives macOS-Ziel, weil FFmpeg in der Player-Engine keine Mac-Catalyst-Variante hat; `JellyMac/MacCompat.swift` stellt bereit, was die geteilten Bildschirme aus UIKit erwarten. Für den Mac App Store ist zusätzlich ein Zertifikat „Mac Installer Distribution“ nötig, siehe `Scripts/asc_certificate.py`.
@@ -129,7 +134,7 @@ Ziel `JellyMac`: die Bildschirme der iPhone- und iPad-App in einem Mac-Fenster. 
 ```sh
 # Kernlogik ohne tvOS-Runtime
 xcrun swiftc -parse-as-library Jelly/Core/Models.swift Jelly/Core/JellyfinClient.swift Jelly/Core/PlaybackSupport.swift \
-  Jelly/Core/ServerDiscovery.swift Jelly/Core/IMDbRatings.swift Jelly/Core/NetworkProbe.swift Jelly/Core/Diagnostics.swift Jelly/Core/IntroDetector.swift Jelly/Core/Seerr.swift Jelly/Core/SeerrAdmin.swift Jelly/Core/Servarr.swift Jelly/Core/JellyfinAdmin.swift Jelly/Core/RemoteSubtitles.swift Jelly/Core/Access.swift Jelly/Core/Downloads.swift Jelly/Core/KidsPIN.swift Jelly/Core/SecureStore.swift Jelly/Core/EpisodeWatcher.swift Jelly/Core/Artwork.swift Jelly/Core/ServerMerge.swift Jelly/Core/RemoteTimeline.swift Jelly/Shared/LibraryFilters.swift Scripts/CoreChecks.swift -o /tmp/jelly-core-checks && /tmp/jelly-core-checks
+  Jelly/Core/ServerDiscovery.swift Jelly/Core/IMDbRatings.swift Jelly/Core/NetworkProbe.swift Jelly/Core/Diagnostics.swift Jelly/Core/IntroDetector.swift Jelly/Core/Seerr.swift Jelly/Core/SeerrAdmin.swift Jelly/Core/Servarr.swift Jelly/Core/JellyfinAdmin.swift Jelly/Core/RemoteSubtitles.swift Jelly/Core/Access.swift Jelly/Core/Downloads.swift Jelly/Core/KidsPIN.swift Jelly/Core/SecureStore.swift Jelly/Core/EpisodeWatcher.swift Jelly/Core/Artwork.swift Jelly/Core/ServerMerge.swift Jelly/Core/RemoteTimeline.swift Jelly/Core/SyncDocument.swift Jelly/Core/SyncCenter.swift Jelly/Core/HiddenTitles.swift Jelly/Shared/LibraryFilters.swift Scripts/CoreChecks.swift -o /tmp/jelly-core-checks && /tmp/jelly-core-checks
 
 # Gerätebuild ohne Signierung
 xcodebuild -project Jelly.xcodeproj -scheme Jelly -configuration Release -destination 'generic/platform=tvOS' CODE_SIGNING_ALLOWED=NO build

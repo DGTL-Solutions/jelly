@@ -72,6 +72,8 @@ targets:
       - Jelly/Core/KidsPIN.swift
       - Jelly/Core/Artwork.swift
       - Jelly/Core/Diagnostics.swift
+      - Jelly/Core/SyncDocument.swift
+      - Jelly/Core/HiddenTitles.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(JELLY_BUNDLE_ID).topshelf
@@ -225,6 +227,8 @@ targets:
       - Jelly/Core/Artwork.swift
       - Jelly/Core/Diagnostics.swift
       - Jelly/Core/StoredProfile.swift
+      - Jelly/Core/SyncDocument.swift
+      - Jelly/Core/HiddenTitles.swift
       - Jelly/Localizable.xcstrings
     settings:
       base:

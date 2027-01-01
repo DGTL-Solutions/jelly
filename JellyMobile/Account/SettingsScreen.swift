@@ -96,7 +96,8 @@ struct SettingsScreen: View {
                 case .account: page("Profile & Server") { servers; profiles; care; kids }
                 case .playback: page("Wiedergabe") { playback; orientation; slowConnectionSection; together; autoDownload }
                 case .subtitles: page("Untertitel") { subtitles }
-                case .library: page("Bibliothek") { appearance; ratings }
+                case .library: page("Bibliothek") { appearance; hiddenTitles; ratings }
+                case .hiddenTitles: HiddenTitlesScreen()
                 case .notifications: page("Mitteilungen") { notifications }
                 case .jellyseerr: SeerrSettingsScreen()
                 case .subscription: page("Jahresabo") { subscription }
@@ -175,6 +176,18 @@ struct SettingsScreen: View {
             Text("Darstellung")
         } footer: {
             Text("Filmreihen: Filme, die dein Server als Sammlung führt – etwa alle Harry-Potter-Filme –, erscheinen in der Filmbibliothek als ein Eintrag. Titelmusik: Hat dein Server zu einer Serie oder einem Film eine Titelmelodie, läuft sie leise auf der Detailseite.")
+        }
+    }
+
+    private var hiddenTitles: some View {
+        Section("Weiterschauen") {
+            NavigationLink(value: SettingsRoute.hiddenTitles) {
+                LabeledContent {
+                    if !model.hidden.document.isEmpty { Text(model.hidden.document.count, format: .number) }
+                } label: {
+                    Label("Ausgeblendete Titel", systemImage: "eye.slash")
+                }
+            }
         }
     }
 
@@ -475,6 +488,7 @@ enum SettingsRoute: Hashable {
     case privacy
     case log
     case downloads
+    case hiddenTitles
     /// The topics of the first page.
     case account, playback, subtitles, library, notifications, jellyseerr, subscription, about
 }
@@ -500,6 +514,7 @@ enum AccountDebug {
         case "playback": return [.playback]
         case "subtitles": return [.subtitles]
         case "library": return [.library]
+        case "hidden": return [.library, .hiddenTitles]
         case "notifications": return [.notifications]
         case "jellyseerr": return [.jellyseerr]
         case "subscription": return [.subscription]

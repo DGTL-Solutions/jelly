@@ -32,8 +32,9 @@ final class ContentProvider: TVTopShelfContentProvider {
             query.fields = fields
             return query
         }()
-        async let resume = loaded("resume") { try await client.resume(user: session.userID, limit: 6, fields: fields) }
-        async let nextUp = loaded("next up") { try await client.nextUp(user: session.userID, limit: 6, fields: fields) }
+        // What the viewer took out of "Weiterschauen" is no suggestion here either, also not as something new.
+        let hidden = HiddenTitles(SyncStorage.load(.hidden, of: session.key))
+        async let continuing = client.continueRows(user: session.userID, hidden: hidden, limit: 6, fields: fields)
         async let latest = loaded("latest") { try await client.items(user: session.userID, newest).items }
 
         // One entry per film or series: an episode in progress wins over the next one and over "new".
@@ -44,11 +45,11 @@ final class ContentProvider: TVTopShelfContentProvider {
                 picked.append((item, reason))
             }
         }
-        let (inProgress, upcoming, recent) = await (resume, nextUp, latest)
-        add(inProgress, .resume)
-        add(upcoming, .nextUp)
-        add(recent.filter { !$0.isWatched }, .new)
-        Diagnostics.log("topshelf: \(session.server.host() ?? "?") resume=\(inProgress.count) nextUp=\(upcoming.count) latest=\(recent.count) shown=\(picked.count)")
+        let (rows, recent) = await (continuing, latest)
+        add(rows.resume, .resume)
+        add(rows.nextUp, .nextUp)
+        add(recent.filter { !$0.isWatched && !hidden.hides($0, except: rows.playedAgain) }, .new)
+        Diagnostics.log("topshelf: \(session.server.host() ?? "?") resume=\(rows.resume.count) nextUp=\(rows.nextUp.count) latest=\(recent.count) shown=\(picked.count)")
         guard !picked.isEmpty else { return nil }
         return TVTopShelfCarouselContent(style: .details, items: picked.map { carouselItem($0.0, $0.1, client: client) })
     }

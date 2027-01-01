@@ -165,8 +165,11 @@ struct MainTabs: View {
         // Links from outside (jelly://item/…) land on the home tab's stack.
         .onChange(of: model.pendingOpen) { _, item in if item != nil { tab = .home } }
         .task {
+            // At once with the saved address; a second time in case only the one at home answers.
+            model.refreshLists()
             await model.preferHomeNetwork()
             model.connectLink()
+            model.refreshLists()
             await model.refreshAccount()
             await syncDownloads()
             #if DEBUG
@@ -182,6 +185,7 @@ struct MainTabs: View {
                 Task {
                     await model.preferHomeNetwork()
                     model.connectLink()
+                    model.refreshLists()
                     await syncDownloads()
                 }
             }

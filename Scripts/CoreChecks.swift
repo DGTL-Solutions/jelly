@@ -3,7 +3,7 @@ import Foundation
 /// Runs the platform-independent core logic without a tvOS runtime. See README for the command.
 @main
 struct CoreChecks {
-    static func main() throws {
+    static func main() async throws {
         let expectations = [
             "192.168.1.20": "http://192.168.1.20:8096",
             "jellyfin.example.com": "https://jellyfin.example.com",
@@ -365,6 +365,135 @@ struct CoreChecks {
         precondition(FilmSeriesGrid.name(of: knight) == "The Dark Knight", FilmSeriesGrid.name(of: knight))
         let guardians = [try movie("a", "Guardians of the Galaxy", 2014, "1"), try movie("b", "Guardians of the Galaxy Vol. 3", 2023, "1")]
         precondition(FilmSeriesGrid.name(of: guardians) == "Guardians of the Galaxy", FilmSeriesGrid.name(of: guardians))
-        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series.")
+        try lists()
+        try await hiddenTitles()
+        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles.")
+    }
+}
+
+extension CoreChecks {
+    /// The lists that are the same on every device: hidden titles, "Meine Liste", track rules.
+    @MainActor static func lists() throws {
+        // The lists Jelly keeps on the server: of two copies the newer entry wins, whoever compares first.
+        let day = Date(timeIntervalSince1970: 1_798_800_000)
+        func moment(_ seconds: Double) -> Date { day.addingTimeInterval(seconds) }
+        var tv = SyncDocument(), phone = SyncDocument()
+        tv.set(HiddenTitles.single, for: "a", at: moment(0))
+        phone.set(HiddenTitles.series, for: "b", at: moment(1))
+        let both = tv.merged(with: phone)
+        precondition(both == phone.merged(with: tv) && both.keys == ["b", "a"] && both.merged(with: both) == both)
+        precondition(both.merged(with: SyncDocument()) == both, "nothing on the server deletes nothing here")
+        // A deletion wins over the older copy, also when its device's clock is an hour slow; adding it again wins over the deletion.
+        tv = both
+        tv.remove("a", at: moment(-3600))
+        precondition(tv.merged(with: both)["a"] == nil && both.merged(with: tv)["a"] == nil && tv.changed("a") == nil && tv.count == 1)
+        phone = tv
+        phone.set(HiddenTitles.single, for: "a", at: moment(-7200))
+        precondition(phone.merged(with: tv)["a"] != nil && tv.merged(with: phone)["a"] != nil)
+        // An entry from the future can still be changed, and two changes in the same millisecond end the same on every device.
+        phone.set(.number(1), for: "b", at: moment(40_000_000))
+        tv = phone
+        tv.remove("b", at: moment(5))
+        precondition(phone.merged(with: tv)["b"] == nil)
+        var one = SyncDocument(), two = SyncDocument()
+        one.set(.number(1), for: "k", at: moment(3))
+        two.set(.number(2), for: "k", at: moment(3))
+        precondition(one.merged(with: two) == two.merged(with: one))
+        // What other versions write into an entry survives; what nobody can read counts as nothing; a later version's list is left alone.
+        struct Rule: Codable, Equatable { var audio: String?; var rate: Double?; var year: Int? }
+        let later = SyncDocument.read(#"{"v":1,"e":{"a":{"d":5,"v":{"audio":"ja","rate":1.25,"year":1999,"later":[true,null]}},"b":{"d":6,"v":2},"c":{"d":7}}}"#)!
+        precondition(later.values(as: Rule.self) == ["a": Rule(audio: "ja", rate: 1.25, year: 1999)] && later.values(as: Double.self) == ["b": 2])
+        precondition(later["a"]?.read(as: Rule.self)?.audio == "ja" && SyncDocument.read(later.text) == later && later.text.contains(#""later":[true,null]"#))
+        precondition(JSONValue(Rule(audio: "de")) == .object(["audio": .text("de")]))
+        for broken in [nil, "", "null", "{", "<html>", #"{"v":1}"#, #"{"v":1,"e":{"a":{"d":"x"}}}"#] { precondition(SyncDocument.read(broken) == SyncDocument()) }
+        precondition(SyncDocument.read(#"{"v":2,"e":{}}"#) == nil)
+        // Deletions are remembered for three months, and the oldest entries make room; every device comes to the same list.
+        var full = SyncDocument()
+        for number in 0..<12 { full.set(HiddenTitles.single, for: "\(number)", at: moment(Double(number))) }
+        let trimmed = full.trimmed(to: 10, at: moment(20))
+        precondition(trimmed.count == 10 && trimmed["1"] == nil && trimmed["2"] != nil && full.merged(with: trimmed).trimmed(to: 10, at: moment(20)) == trimmed)
+        full.remove("5", at: moment(30))
+        precondition(full.trimmed(to: 50, at: moment(89 * 86_400)).entries["5"] != nil && full.trimmed(to: 50, at: moment(91 * 86_400)).entries["5"] == nil)
+        // The server's page: its own values, some of them null, go back with the list; anything else isn't taken for a page.
+        var page = try SyncPage(Data(#"{"Id":"x","CustomPrefs":{"tvhome":null,"skipBackLength":"10000"},"Client":"Jelly"}"#.utf8))
+        precondition(page.document == SyncDocument())
+        page.hold(both)
+        let sent = try JSONSerialization.data(withJSONObject: page.body)
+        let returned = try SyncPage(sent)
+        precondition(returned.document == both && String(decoding: sent, as: UTF8.self).contains(#""tvhome":null"#))
+        for answer in ["<html>", "[]", "{}", #"{"CustomPrefs":null}"#] { precondition((try? SyncPage(Data(answer.utf8))) == nil) }
+        // On this device: one copy per profile; signed-out profiles are cleared away, but never all of them because the keychain was silent.
+        let suite = "jelly-core-checks.lists", settings = UserDefaults(suiteName: suite)!
+        SyncStorage.save(both, .hidden, of: "server/mia", in: settings)
+        SyncStorage.save(tv, .tracks, of: "server/tom", in: settings)
+        SyncStorage.keep(only: [], in: settings)
+        precondition(SyncStorage.load(.hidden, of: "server/mia", in: settings) == both && SyncStorage.load(.hidden, of: "server/tom", in: settings).isEmpty)
+        SyncStorage.keep(only: ["server/tom"], in: settings)
+        precondition(SyncStorage.load(.hidden, of: "server/mia", in: settings).isEmpty && SyncStorage.load(.tracks, of: "server/tom", in: settings) == tv)
+        // A change is on this device at once; after signing out nothing of the profile is left and nothing comes back.
+        let center = SyncCenter(defaults: settings)
+        var isSignedIn = true
+        center.account = { profile in
+            guard isSignedIn else { return nil }
+            let server = URL(string: "http://nobody.invalid")!
+            return (JellyfinClient(server: server, deviceID: "test"), Session(server: server, token: "", userID: profile, name: "Mia"))
+        }
+        var changes: [SyncCenter.Change] = []
+        let listening = center.changed.sink { changes.append($0) }
+        center.set(["a": 1.5 as Double?, "b": 2], in: .tracks, of: "mia")
+        center.set(["b": Double?.none, "c": nil], in: .tracks, of: "mia")
+        precondition(center.entries(.tracks, of: "mia", as: Double.self) == ["a": 1.5] && changes.count == 2 && !changes[0].isFromServer)
+        precondition(center.entry("a", in: .tracks, of: "mia", as: Double.self) == 1.5 && center.entry("a", in: .tracks, of: "mia", as: String.self) == nil)
+        precondition(SyncStorage.load(.tracks, of: "mia", in: settings) == center.document(.tracks, of: "mia"))
+        isSignedIn = false
+        let unsent = center.forget("mia")
+        precondition(unsent.keys.sorted { $0.rawValue < $1.rawValue } == [.tracks] && unsent[.tracks]?.entries["b"]?.value == nil)
+        center.set(["a": 1.5 as Double?], in: .tracks, of: "mia")
+        precondition(center.document(.tracks, of: "mia").isEmpty && SyncStorage.load(.tracks, of: "mia", in: settings).isEmpty && changes.count == 2)
+        listening.cancel()
+        settings.removePersistentDomain(forName: suite)
+        // The server's clock from the Date line of its answers.
+        let clockServer = URL(string: "http://clock:8096")!, here = JellyDate.parse("2027-01-01T18:11:17Z")!
+        ServerClock.note("Fri, 01 Jan 2027 19:11:17 GMT", from: clockServer, at: here)
+        ServerClock.note("yesterday", from: clockServer, at: here)
+        precondition(abs(ServerClock.now(at: clockServer, here).timeIntervalSince(here) - 3600) < 1)
+        precondition(ServerClock.now(at: URL(string: "http://other")!, here) == here)
+    }
+
+    static func hiddenTitles() async throws {
+        // "Aus Weiterschauen entfernen" and "Serie pausieren": gone from the rows until it is watched again, whichever device plays it.
+        func tile(_ id: String, series: String? = nil, played: String? = nil) -> BaseItem {
+            var item = BaseItem(id: id, name: id, type: series == nil ? "Movie" : "Episode")
+            item.seriesId = series
+            item.userData = played.map { UserItemData(lastPlayedDate: $0) }
+            return item
+        }
+        let dated = try JSONDecoder.jellyfin.decode(BaseItem.self, from: Data(#"{"Id":"1","Name":"Film","UserData":{"LastPlayedDate":"2027-01-01T18:12:45.404761Z"}}"#.utf8))
+        precondition(dated.lastPlayed.map { abs($0.timeIntervalSince1970 - 1_798_827_165.404761) < 0.001 } == true, "\(String(describing: dated.lastPlayed))")
+        var removed = SyncDocument()
+        removed.set(HiddenTitles.single, for: "film", at: JellyDate.parse("2027-01-01T20:00:00Z")!)
+        removed.set(HiddenTitles.series, for: "show", at: JellyDate.parse("2027-01-01T20:00:00Z")!)
+        let hidden = HiddenTitles(removed)
+        precondition(hidden.hides(tile("film")) && hidden.hides(tile("s1e4", series: "show")) && !hidden.hides(tile("other", series: "else")))
+        precondition(hidden.pausesSeries && hidden.playedAgain([tile("film")]).isEmpty)
+        // The player that was just closed reports once more, and the server closes one that was left open by itself; that doesn't count.
+        precondition(hidden.playedAgain([tile("film", played: "2027-01-01T20:00:12.1234567Z"), tile("s1e3", series: "show", played: "2027-01-01T20:09:40Z")]).isEmpty)
+        let back = hidden.playedAgain([tile("film", played: "2027-01-01T20:20:00.5Z"), tile("s2e1", series: "show", played: "2027-01-02T09:00:00Z")])
+        precondition(back == ["film", "show"] && !hidden.hides(tile("s1e4", series: "show"), except: back))
+        // First leave out, then count: with the first page hidden the next one fills the row; four pages are enough.
+        let many = (0..<100).map { tile("m\($0)") }
+        func part(_ start: Int, _ size: Int) -> JellyfinClient.Page { .init(items: Array(many.dropFirst(start).prefix(size)), isLast: start + size > many.count) }
+        var asked: [Int] = []
+        let row = await ContinueRows.filled(16, size: 20, from: part(0, 20), shows: { Int($0.id.dropFirst())! >= 30 }) { asked.append($0); return part($0, 20) }
+        precondition(row.first?.id == "m30" && row.count == 16 && asked == [20, 40], "\(asked)")
+        asked = []
+        let nothing = await ContinueRows.filled(16, size: 20, from: part(0, 20), shows: { _ in false }) { asked.append($0); return part($0, 20) }
+        precondition(nothing.isEmpty && asked == [20, 40, 60])
+        // A page that comes back short, a title that moved to the next page, no answer at all.
+        let moved = await ContinueRows.filled(3, size: 2, from: .init(items: [many[0], many[1]], isLast: false), shows: { _ in true }) { _ in .init(items: [many[1], many[2]], isLast: true) }
+        precondition(moved.map(\.id) == ["m0", "m1", "m2"])
+        let none = await ContinueRows.filled(3, size: 2, from: nil, shows: { _ in true }) { _ in throw JellyError.server(500) }
+        precondition(none.isEmpty)
+        precondition(ContinueRows.size(for: 16, hidden: HiddenTitles()) == 16 && ContinueRows.size(for: 16, hidden: hidden) == 18)
     }
 }

@@ -216,6 +216,7 @@ private struct SubtitleSettingsPage: View {
 }
 
 private struct LibrarySettingsPage: View {
+    @EnvironmentObject private var model: AppModel
     @AppStorage(LibraryFilters.groupingKey) private var groupsCollections = true
     @AppStorage(ThemeMusic.settingKey) private var themeMusic = false
     @AppStorage("showIMDb") private var showIMDb = true
@@ -227,6 +228,12 @@ private struct LibrarySettingsPage: View {
             SettingsSection(String(localized: "Darstellung"), footer: String(localized: "Filmreihen: Filme, die dein Server als Sammlung führt – etwa alle Harry-Potter-Filme –, erscheinen in der Filmbibliothek als ein Eintrag. Titelmusik: Hat dein Server zu einer Serie oder einem Film eine Titelmelodie, läuft sie leise auf der Detailseite.")) {
                 SettingsToggle(String(localized: "Filmreihen gruppieren"), isOn: $groupsCollections)
                 SettingsToggle(String(localized: "Titelmusik"), isOn: $themeMusic)
+            }
+            SettingsSection(String(localized: "Weiterschauen")) {
+                NavigationLink { HiddenTitlesPage() } label: {
+                    SettingsRowLabel(String(localized: "Ausgeblendete Titel"), icon: "eye.slash",
+                                     value: model.hidden.document.isEmpty ? nil : "\(model.hidden.document.count)", chevron: true)
+                }
             }
             SettingsSection(String(localized: "Bewertungen bei Filmen und Serien"), footer: IMDbRatings.isAvailable
                             ? String(localized: "IMDb-Werte kommen aus IMDbs öffentlichem Bewertungs-Datensatz und werden wöchentlich aktualisiert. Rotten Tomatoes stammt aus den Metadaten deines Jellyfin-Servers und fehlt bei Titeln, für die der Server keinen Kritikerwert hat.")
