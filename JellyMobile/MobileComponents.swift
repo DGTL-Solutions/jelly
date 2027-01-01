@@ -130,18 +130,25 @@ struct PosterCard: View {
 struct WideCard: View {
     let item: BaseItem
     var width: CGFloat = 260
+    /// In "Weiterschauen" and "Nächste Folgen": the menu can take the title out.
+    var row: ContinueRow?
     /// Overrides opening the detail page, e.g. to play right away.
     var action: (() -> Void)?
     @Environment(\.openMobileItem) private var openItem
+    @EnvironmentObject private var model: AppModel
+
+    /// Just taken out of its row; a tap brings it back.
+    private var justHidden: JustHidden? { row != nil && model.justHidden?.tile == item.id ? model.justHidden : nil }
 
     var body: some View {
-        Button { if let action { action() } else { openItem(item) } } label: {
+        Button { if justHidden != nil { model.undoHiding() } else if let action { action() } else { openItem(item) } } label: {
             VStack(alignment: .leading, spacing: 6) {
                 ArtworkImage(item: item, style: .landscape, pixelWidth: Int(width * 3))
                     .frame(width: width, height: width * 9 / 16)
                     .overlay(alignment: .bottom) {
                         if item.progress > 0.01, !item.isWatched { WatchProgressBar(progress: item.progress).padding(8) }
                     }
+                    .overlay { if let justHidden { HiddenCover(isSeries: justHidden.isSeries) } }
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text(item.isEpisode ? item.seriesName ?? item.name : item.name)
                     .font(.footnote.weight(.semibold)).lineLimit(1)
@@ -152,7 +159,10 @@ struct WideCard: View {
             .frame(width: width, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .contextMenu { MobileItemActions(item: item, includesDetails: action != nil) }
+        .accessibilityHint(justHidden == nil ? Text(verbatim: "") : Text("Holt den Titel zurück.", comment: "VoiceOver hint on a tile that was just hidden"))
+        .contextMenu {
+            if row != nil, model.hidden.hides(item) { UndoHiding(item: item) } else { MobileItemActions(item: item, includesDetails: action != nil, row: row) }
+        }
     }
 
     private var subtitle: String? {
@@ -166,6 +176,7 @@ struct WideCard: View {
 struct MobileItemActions: View {
     let item: BaseItem
     var includesDetails = false
+    var row: ContinueRow?
     @EnvironmentObject private var model: AppModel
     @Environment(\.openMobileItem) private var openItem
 
@@ -189,6 +200,7 @@ struct MobileItemActions: View {
                 }
             } label: { Label("Staffel wählen", systemImage: "list.number") }
         }
+        if let row { HideActions(item: item, row: row) }
         if item.isPlayable, DownloadCenter.shared.record(itemID: item.id, profileKey: item.origin ?? model.session?.key) == nil,
            model.user?.policy?.enableContentDownloading ?? true {
             Button { DownloadCenter.pick.open([item], title: item.name) } label: {

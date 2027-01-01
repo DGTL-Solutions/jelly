@@ -228,6 +228,11 @@ private struct LibrarySettingsPage: View {
                 SettingsToggle(String(localized: "Filmreihen gruppieren"), isOn: $groupsCollections)
                 SettingsToggle(String(localized: "Titelmusik"), isOn: $themeMusic)
             }
+            SettingsSection(String(localized: "Weiterschauen")) {
+                NavigationLink { HiddenTitlesPage() } label: {
+                    SettingsRowLabel(String(localized: "Ausgeblendete Titel"), icon: "eye.slash", chevron: true)
+                }
+            }
             SettingsSection(String(localized: "Bewertungen bei Filmen und Serien"), footer: IMDbRatings.isAvailable
                             ? String(localized: "IMDb-Werte kommen aus IMDbs öffentlichem Bewertungs-Datensatz und werden wöchentlich aktualisiert. Rotten Tomatoes stammt aus den Metadaten deines Jellyfin-Servers und fehlt bei Titeln, für die der Server keinen Kritikerwert hat.")
                             : String(localized: "Beide Werte stammen aus den Metadaten deines Jellyfin-Servers und fehlen bei Titeln, für die der Server keine Bewertung hat.")) {

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 
 struct JellyfinClient: Sendable {
     let server: URL
@@ -71,6 +72,7 @@ struct JellyfinClient: Sendable {
             Diagnostics.log(String(format: "http %@ %@ slow %.1fs via %@", method, path, elapsed, Self.route(server)))
         }
         guard let http = response as? HTTPURLResponse else { throw JellyError.server(0) }
+        ServerClock.note(http.value(forHTTPHeaderField: "Date"), from: server)
         if !(200..<300).contains(http.statusCode) {
             Diagnostics.log("http \(method) \(path) status \(http.statusCode) via \(Self.route(server))")
         }
@@ -210,18 +212,37 @@ struct JellyfinClient: Sendable {
 
     /// `fields` replaces the usual list fields, e.g. to add MediaSources for quality badges.
     func resume(user: String, limit: Int = 16, fields: String? = nil) async throws -> [BaseItem] {
-        var query = listQuery(user, ["Limit": "\(limit)", "MediaTypes": "Video"])
-        if let fields { query["Fields"] = fields }
-        let page: ItemsResponse = try await get("UserItems/Resume", legacy: "Users/\(user)/Items/Resume", query: query)
-        return kidsSafe(page.items)
+        try await resumePage(user: user, limit: limit, fields: fields).items
     }
 
     func nextUp(user: String, seriesID: String? = nil, limit: Int = 16, fields: String? = nil) async throws -> [BaseItem] {
-        var query = listQuery(user, ["Limit": "\(limit)", "EnableResumable": "false"])
-        if let seriesID { query["SeriesId"] = seriesID }
+        try await nextUpPage(user: user, seriesID: seriesID, limit: limit, fields: fields).items
+    }
+
+    /// Part of a list, and whether the server has nothing behind it.
+    struct Page: Sendable {
+        var items: [BaseItem]
+        var isLast: Bool
+    }
+
+    func resumePage(user: String, start: Int = 0, limit: Int, fields: String? = nil) async throws -> Page {
+        try await page("UserItems/Resume", legacy: "Users/\(user)/Items/Resume", user: user, ["MediaTypes": "Video"], start: start, limit: limit, fields: fields)
+    }
+
+    func nextUpPage(user: String, seriesID: String? = nil, start: Int = 0, limit: Int, fields: String? = nil) async throws -> Page {
+        var extra = ["EnableResumable": "false"]
+        if let seriesID { extra["SeriesId"] = seriesID }
+        return try await page("Shows/NextUp", user: user, extra, start: start, limit: limit, fields: fields)
+    }
+
+    private func page(_ path: String, legacy: String? = nil, user: String, _ extra: [String: String], start: Int, limit: Int, fields: String?) async throws -> Page {
+        var query = listQuery(user, extra.merging(["Limit": "\(limit)"]) { $1 })
+        // Only then: the address of the first page is also the name its answer has on disk.
+        if start > 0 { query["StartIndex"] = "\(start)" }
         if let fields { query["Fields"] = fields }
-        let page: ItemsResponse = try await get("Shows/NextUp", query: query)
-        return kidsSafe(page.items)
+        let answer: ItemsResponse
+        if let legacy { answer = try await get(path, legacy: legacy, query: query) } else { answer = try await get(path, query: query) }
+        return Page(items: kidsSafe(answer.items), isLast: answer.items.count < limit)
     }
 
     func latest(user: String, parentID: String, limit: Int = 20) async throws -> [BaseItem] {
@@ -489,8 +510,33 @@ struct JellyfinClient: Sendable {
     }
 }
 
+/// The server's clock, from the Date line of its answers. What several devices write down together is dated in the server's time: the one clock
+/// they share, and the one its own dates (`BaseItem.lastPlayed`) are in.
+enum ServerClock {
+    private static let offsets = OSAllocatedUnfairLock(initialState: [String: TimeInterval]())
+    private static let format: DateFormatter = {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.timeZone = TimeZone(identifier: "GMT")
+        format.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return format
+    }()
+
+    static func note(_ line: String?, from server: URL, at received: Date = Date()) {
+        guard let line, let date = format.date(from: line) else { return }
+        // The line has whole seconds.
+        offsets.withLock { $0[server.absoluteString] = date.timeIntervalSince(received) + 0.5 }
+    }
+
+    /// This device's own time as long as the server hasn't answered.
+    static func now(at server: URL, _ here: Date = Date()) -> Date {
+        here.addingTimeInterval(offsets.withLock { $0[server.absoluteString] } ?? 0)
+    }
+}
+
 /// Last answers for the start screen on disk, so it appears instantly at launch and refreshes moments later.
-/// Keyed by the full address, which contains the user, so profiles never see each other's rows.
+/// Keyed by the full address, which contains the user, so profiles never see each other's rows. Only the number of titles doesn't count in
+/// "Weiterschauen" and "Nächste Folgen": hiding the first title or bringing back the last one changes it, and the next start still finds its rows.
 enum ResponseCache {
     enum Mode: Sendable { case off, only, store }
 
@@ -498,8 +544,12 @@ enum ResponseCache {
         .appendingPathComponent("Responses", isDirectory: true)
 
     private static func file(_ url: URL) -> URL {
-        let hash = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        let hash = SHA256.hash(data: Data(name(url).utf8)).map { String(format: "%02x", $0) }.joined()
         return directory.appendingPathComponent(hash)
+    }
+
+    static func name(_ url: URL) -> String {
+        url.absoluteString.replacingOccurrences(of: "&Limit=\(ContinueRows.more)&", with: "&Limit=\(ContinueRows.usual)&")
     }
 
     static func read(_ url: URL) -> Data? { try? Data(contentsOf: file(url)) }

@@ -303,27 +303,3 @@ final class SyncPlay: ObservableObject, PlaybackCoordinator {
         }
     }
 }
-
-/// Jellyfin writes times with up to seven decimals, which the system's parser doesn't take.
-enum JellyDate {
-    private static let formatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
-
-    static func parse(_ text: String) -> Date? {
-        guard let dot = text.firstIndex(of: ".") else { return formatter.date(from: text) }
-        let digits = text[text.index(after: dot)...].prefix { $0.isNumber }
-        let rest = text[text.index(dot, offsetBy: digits.count + 1)...]
-        guard let base = formatter.date(from: String(text[..<dot]) + (rest.isEmpty ? "Z" : String(rest))),
-              let fraction = Double("0." + digits) else { return nil }
-        return base.addingTimeInterval(fraction)
-    }
-
-    static func string(_ date: Date) -> String {
-        let whole = floor(date.timeIntervalSince1970)
-        let millis = Int((date.timeIntervalSince1970 - whole) * 1000)
-        return formatter.string(from: Date(timeIntervalSince1970: whole)).replacingOccurrences(of: "Z", with: String(format: ".%03dZ", millis))
-    }
-}
