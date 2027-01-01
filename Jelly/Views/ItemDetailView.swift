@@ -160,6 +160,14 @@ struct ItemDetailView: View {
             .buttonBorderShape(.circle)
             .accessibilityLabel(current.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten")
             if MyList.canKeep(kept) { BookmarkButton(subject: kept).buttonBorderShape(.circle) }
+            if let series = current.ruledSeries, let account = item.origin ?? model.session?.key, !current.isSeries || !seasons.isEmpty {
+                SeriesTracksMenu(series: series, account: account,
+                                 source: SeriesTracks.source(of: current, version: source, episodes: episodes, next: nextUp),
+                                 begun: (current.isSeries ? nextUp : current).map { $0.progress > 0 } ?? false) { rule in
+                    Image(systemName: rule.isAutomatic ? "captions.bubble" : "captions.bubble.fill")
+                }
+                .buttonBorderShape(.circle)
+            }
             if let sources = current.mediaSources, sources.count > 1 {
                 Menu {
                     Picker("Version", selection: $sourceID) {
@@ -191,9 +199,8 @@ struct ItemDetailView: View {
         }
         // Text keeps clear of the picture on the right, a long row of buttons may run into it.
         .padding(.trailing, -480)
-        if !current.isSeries, let remaining = current.remainingText {
-            Text(remaining).font(.caption).foregroundStyle(.secondary)
-        }
+        SeriesTracksLine(lead: current.isSeries ? nil : current.remainingText, series: current.ruledSeries, account: item.origin ?? model.session?.key)
+            .font(.caption).foregroundStyle(.secondary)
     }
 
     private var seriesPlayTitle: String {

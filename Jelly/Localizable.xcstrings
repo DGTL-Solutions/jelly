@@ -12208,6 +12208,12 @@
         }
       }
     },
+    "Audiodeskription" : {
+      "comment" : "Audio track that describes the picture for blind viewers"
+    },
+    "Auf Automatisch zurücksetzen" : {
+
+    },
     "Auf %@ abspielen" : {
       "localizations" : {
         "cs" : {
@@ -12688,6 +12694,9 @@
     },
     "Ausgeblendete Titel" : {
 
+    },
+    "Automatisch" : {
+      "comment" : "Sound and subtitles of a series: nothing picked, Jelly decides"
     },
     "Automatisch (empfohlen)" : {
       "localizations" : {
@@ -24319,6 +24328,9 @@
         }
       }
     },
+    "Die angefangene Folge behält bei „Automatisch“ ihre letzte Einstellung." : {
+      "comment" : "Second sentence of that heading: for the episode already begun, picking Automatic changes nothing"
+    },
     "Die meisten Titel muss der Server herunterrechnen." : {
       "localizations" : {
         "cs" : {
@@ -35166,6 +35178,9 @@
           }
         }
       }
+    },
+    "Gilt für alle Folgen dieser Serie, nur in deinem Profil." : {
+      "comment" : "Heading of the menu for sound and subtitles of a series"
     },
     "Groß" : {
       "comment" : "Subtitle size",
@@ -47499,6 +47514,9 @@
         }
       }
     },
+    "Kommentar" : {
+      "comment" : "Audio or subtitle track with the makers' commentary"
+    },
     "Kopieren" : {
       "localizations" : {
         "cs" : {
@@ -56435,6 +56453,9 @@
         }
       }
     },
+    "Ohne Sprachangabe" : {
+      "comment" : "Audio or subtitle track whose language the file doesn't name"
+    },
     "Open-Source-Lizenzen" : {
       "localizations" : {
         "cs" : {
@@ -62255,6 +62276,9 @@
         }
       }
     },
+    "Schilder und Lieder" : {
+      "comment" : "Subtitles that only cover signs on screen and songs"
+    },
     "Schließen" : {
       "localizations" : {
         "cs" : {
@@ -67640,6 +67664,15 @@
         }
       }
     },
+    "Ton und Untertitel" : {
+
+    },
+    "Ton und Untertitel: Automatisch" : {
+
+    },
+    "Ton: %@" : {
+      "comment" : "Sound picked for a series, e.g. Ton: Japanisch"
+    },
     "Ton: bis %lld Kanäle über HDMI" : {
       "localizations" : {
         "cs" : {
@@ -69551,6 +69584,9 @@
           }
         }
       }
+    },
+    "Untertitel: %@" : {
+      "comment" : "Subtitles picked for a series, e.g. Untertitel: Deutsch"
     },
     "Untertitelfarbe" : {
       "localizations" : {
@@ -78073,6 +78109,9 @@
           }
         }
       }
+    },
+    "Zweite Untertitel: %@" : {
+      "comment" : "Second subtitles shown at the same time, e.g. Zweite Untertitel: Englisch"
     },
     "ab %lld" : {
       "comment" : "Library filter: rating at least N",

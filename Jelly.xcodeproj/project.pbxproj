@@ -83,6 +83,7 @@
 		385CE562DE810E1078EB8A59 /* ItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5BA37AC42CFAF95B1F4BD8C /* ItemDetailView.swift */; };
 		3867E3AFAF2497A119169FB7 /* EpisodeNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACC0E2BCA77C1DAB5BC62C1 /* EpisodeNotifications.swift */; };
 		386D67ED5316C34B79E7D846 /* IntroDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C2A0071BF03804F41D92C13 /* IntroDetector.swift */; };
+		38CF4E6EF1CC8E75E96D3285 /* SeriesTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66292BF10138DEA43FEC3E7 /* SeriesTracksView.swift */; };
 		3976452B024D2DD397799689 /* License-libunibreak.txt in Resources */ = {isa = PBXBuildFile; fileRef = 94F87B2395557693FA1B83AD /* License-libunibreak.txt */; };
 		39D2AF97327F0B1002D1FF0C /* SleepTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CFCE0EA9D31D92C9FEBCBC /* SleepTimer.swift */; };
 		39F82D1BBAD655F7A5B6CED0 /* PreparedEpisode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E890BBF9243765E0E59A8304 /* PreparedEpisode.swift */; };
@@ -164,6 +165,7 @@
 		74CCB18E86A29F8F8A453D92 /* JellyfinClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A916E9281C3B1AFBC17BC1EF /* JellyfinClient.swift */; };
 		794F6DF72C906A89315150B1 /* PlaybackCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F489574CDDE3C5009504FE6B /* PlaybackCoordinator.swift */; };
 		7A13A6B3A7B087FC29DCAB18 /* LibraryFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E839A621F30997FC01D616A /* LibraryFilters.swift */; };
+		7A4FEED5384D1EF824D7DCAA /* SeriesTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66292BF10138DEA43FEC3E7 /* SeriesTracksView.swift */; };
 		7B60A7A957B94E9B8B9BC1A8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 705897CD1AAF939955943FC6 /* Localizable.xcstrings */; };
 		7B6E3C2316ED3839F97993D9 /* License-LGPL-2.1.txt in Resources */ = {isa = PBXBuildFile; fileRef = EC9148709D4EC1A327BDC313 /* License-LGPL-2.1.txt */; };
 		7BABC13F7C7CDBEA8D7E90BC /* SignInApprovalSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345ACDA21F5FC62182DCE084 /* SignInApprovalSheet.swift */; };
@@ -189,6 +191,7 @@
 		888A92CC1393F829977ACF91 /* SeerrAdminViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B88783DC50BCFEA5F9F3D7F /* SeerrAdminViews.swift */; };
 		8A6CAAB5A688AC5F95837AD5 /* ScriptedUITest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 808099BD62857D95990D0BF6 /* ScriptedUITest.swift */; };
 		8AF8918F54A61588597F2D0A /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 29CBB2459264B53AB8D0EBCC /* AppShortcuts.xcstrings */; };
+		8B8F34C232E3584DCD909090 /* SeriesTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66292BF10138DEA43FEC3E7 /* SeriesTracksView.swift */; };
 		8BC222BE36B07AE581BEE361 /* License-FreeType.txt in Resources */ = {isa = PBXBuildFile; fileRef = B257626A6044D766406A7017 /* License-FreeType.txt */; };
 		8BE6E959996BC0F18E90CE7F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 05962768906AE4D3CC3E3EE1 /* PrivacyInfo.xcprivacy */; };
 		8C0A2CD4491B50E872DA5585 /* AllServers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B6166AE3106355E09940F0A /* AllServers.swift */; };
@@ -539,6 +542,7 @@
 		D33E6B1B4D5C70D6AE97DADA /* JellyMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyMark.swift; sourceTree = "<group>"; };
 		D4F33147D3709A8CEDF255CF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D595DDE3BD824D805CB393E6 /* Jelly.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Jelly.entitlements; sourceTree = "<group>"; };
+		D66292BF10138DEA43FEC3E7 /* SeriesTracksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeriesTracksView.swift; sourceTree = "<group>"; };
 		D9767E10A04430B656A018F4 /* ReviewPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompt.swift; sourceTree = "<group>"; };
 		DA1215F6E9596D12F1809CA5 /* JellyMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyMacApp.swift; sourceTree = "<group>"; };
 		DACC0E2BCA77C1DAB5BC62C1 /* EpisodeNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeNotifications.swift; sourceTree = "<group>"; };
@@ -827,6 +831,7 @@
 				7FA0E6D1A857C33BC2B1E32E /* SeasonViews.swift */,
 				B2129DF39FC85748B3447323 /* SeerrAdminModels.swift */,
 				8F6F8CC3A29AE99D28AA56C8 /* SeerrSuggestions.swift */,
+				D66292BF10138DEA43FEC3E7 /* SeriesTracksView.swift */,
 				087D8D8292398E791F68EE4C /* SharedUI.swift */,
 				77CFCE0EA9D31D92C9FEBCBC /* SleepTimer.swift */,
 				55EAAD2239D4DA614D8718B6 /* SubtitleOverlay.swift */,
@@ -1335,6 +1340,7 @@
 				F4C1DA1975C4BB109BDF9C00 /* SeerrAdminScreens.swift in Sources */,
 				F065B6B4A23831776F22622B /* SeerrSuggestions.swift in Sources */,
 				BEA46A09C2D7DC173CDACE65 /* SeriesRules.swift in Sources */,
+				38CF4E6EF1CC8E75E96D3285 /* SeriesTracksView.swift in Sources */,
 				1EEE3AEB05A3ED9306C09134 /* Servarr.swift in Sources */,
 				2C84D2A17628387BA730D118 /* ServerDiscovery.swift in Sources */,
 				2AFC2950FEE5B8F8F5E555F1 /* ServerMerge.swift in Sources */,
@@ -1426,6 +1432,7 @@
 				888A92CC1393F829977ACF91 /* SeerrAdminViews.swift in Sources */,
 				4E9376D84F4231FFF6F9F94A /* SeerrSuggestions.swift in Sources */,
 				0F39EBD7D5A9E642E16AE722 /* SeriesRules.swift in Sources */,
+				8B8F34C232E3584DCD909090 /* SeriesTracksView.swift in Sources */,
 				0AA9095AA2351714FEC666CE /* Servarr.swift in Sources */,
 				9B10D20243269832A714DE48 /* ServerDiscovery.swift in Sources */,
 				E408ADB3D1C84D985CA0A710 /* ServerMerge.swift in Sources */,
@@ -1544,6 +1551,7 @@
 				81596B3DD0503A8DEA938B65 /* SeerrAdminScreens.swift in Sources */,
 				16AF46633A553B04C088051F /* SeerrSuggestions.swift in Sources */,
 				FEBF491AD4843958295EEAB7 /* SeriesRules.swift in Sources */,
+				7A4FEED5384D1EF824D7DCAA /* SeriesTracksView.swift in Sources */,
 				25F1811AD13CB81011EC0287 /* Servarr.swift in Sources */,
 				8E07A7EF41E004D1138B4543 /* ServerDiscovery.swift in Sources */,
 				BFC6ED458ADCF18884B8589F /* ServerMerge.swift in Sources */,

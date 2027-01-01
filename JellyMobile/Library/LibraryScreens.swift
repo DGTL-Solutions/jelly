@@ -1674,6 +1674,22 @@ struct ItemDetailScreen: View {
         if let sources = current.mediaSources, sources.count > 1, let name = source?.name {
             Text(String(localized: "Version \(name)")).font(.caption).foregroundStyle(.secondary)
         }
+        if let series = current.ruledSeries, let account = item.origin ?? model.session?.key, details != nil, !current.isSeries || !seasons.isEmpty {
+            SeriesTracksMenu(series: series, account: account,
+                             source: SeriesTracks.source(of: current, version: source, episodes: episodes, next: nextUp),
+                             begun: (resumeItem?.progress ?? 0) > 0) { rule in
+                HStack(spacing: 6) {
+                    Image(systemName: "captions.bubble")
+                    Text(rule.isAutomatic ? String(localized: "Ton und Untertitel: Automatisch") : rule.parts.joined(separator: " · "))
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                }
+                .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
+        }
     }
 
     private func remainingLabel(_ item: BaseItem, _ remaining: String) -> some View {
