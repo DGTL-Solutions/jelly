@@ -7763,6 +7763,9 @@
         }
       }
     },
+    "Alle anzeigen" : {
+      "comment" : "Last card of the row “Meine Liste”: opens the whole list"
+    },
     "Auf %@ läuft gerade nichts." : {
       "localizations" : {
         "cs" : {
@@ -7856,6 +7859,9 @@
           }
         }
       }
+    },
+    "Aus meiner Liste entfernen" : {
+      "comment" : "Takes a film or series off the viewer's own list “Meine Liste”. Deletes nothing and cancels no request."
     },
     "AUSGABE" : {
       "localizations" : {
@@ -22324,6 +22330,12 @@
           }
         }
       }
+    },
+    "Der Titel ist nicht mehr in deiner Mediathek. Kommt er zurück, findest du ihn in deiner Liste wieder unter „Jetzt abspielbar“." : {
+
+    },
+    "Der Titel ist noch nicht in deiner Mediathek. Sobald er da ist, findest du ihn in deiner Liste unter „Jetzt abspielbar“." : {
+
     },
     "Der Titel liegt auf dem Jellyfin-Server, mit dem Jellyseerr verbunden ist – in deiner aktuellen Bibliothek wurde er nicht gefunden." : {
       "localizations" : {
@@ -39309,6 +39321,12 @@
         }
       }
     },
+    "Jellyseerr antwortet gerade nicht. Der Stand deiner Wünsche kann sich geändert haben." : {
+
+    },
+    "Jetzt abspielbar" : {
+      "comment" : "Heading on “Meine Liste”: titles that can be watched right now"
+    },
     "Maschinell übersetzt" : {
       "comment" : "Subtitle search result",
       "localizations" : {
@@ -39404,6 +39422,21 @@
         }
       }
     },
+    "Meine Liste" : {
+      "comment" : "The viewer's own list of titles to watch, like Netflix's “My List”"
+    },
+    "Merken" : {
+      "comment" : "Button: puts a film or series on the viewer's own list “Meine Liste” to watch later, like Netflix's “My List”. Neither a download nor a request."
+    },
+    "Mit dem Lesezeichen auf der Seite eines Films oder einer Serie kommt der Titel auf deine Liste." : {
+
+    },
+    "Mit „Alle Server anzeigen“ zeigen Filme, Serien, „Meine Liste“ und die Suche die Titel aller verbundenen Server gemeinsam. Was es mehrfach gibt, erscheint nur einmal." : {
+
+    },
+    "Nicht mehr in deiner Mediathek" : {
+
+    },
     "Nichts gefunden. Dein Jellyfin-Server sucht nur, wenn dort das Plugin „Open Subtitles“ installiert und mit einem Konto von opensubtitles.com verbunden ist." : {
       "localizations" : {
         "cs" : {
@@ -39497,6 +39530,9 @@
           }
         }
       }
+    },
+    "Noch nichts gemerkt" : {
+
     },
     "Passt genau zur Datei" : {
       "comment" : "Subtitle search result made for exactly this video file",
@@ -39970,6 +40006,9 @@
           }
         }
       }
+    },
+    "Teilweise verfügbar" : {
+      "comment" : "Heading on “Meine Liste”: series of which more was requested than is there"
     },
     "Untertitel hinzugefügt" : {
       "localizations" : {
@@ -72707,6 +72746,9 @@
         }
       }
     },
+    "Vorgemerkt" : {
+      "comment" : "Heading on “Meine Liste”: titles kept for later that nobody has requested yet"
+    },
     "Vorhandene Titel ausblenden" : {
       "localizations" : {
         "cs" : {
@@ -72988,6 +73030,12 @@
           }
         }
       }
+    },
+    "Wartet auf Freigabe" : {
+      "comment" : "A requested title that an admin still has to approve"
+    },
+    "Weitere Folgen kommen noch" : {
+
     },
     "WLAN" : {
       "comment" : "Network connection: Wi-Fi",
@@ -76206,6 +76254,12 @@
           }
         }
       }
+    },
+    "Wunsch abgelehnt" : {
+      "comment" : "An admin declined the request"
+    },
+    "Wunsch fehlgeschlagen" : {
+      "comment" : "Radarr or Sonarr refused the request"
     },
     "Wähle deinen Jellyfin-Server. Server in deinem Netzwerk werden automatisch gefunden." : {
       "localizations" : {
@@ -82085,100 +82139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показати всі сервери"
-          }
-        }
-      }
-    },
-    "Mit „Alle Server anzeigen“ zeigen Filme, Serien und die Suche die Titel aller verbundenen Server gemeinsam. Was es mehrfach gibt, erscheint nur einmal." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se zapnutou volbou „Zobrazit všechny servery“ ukazují Filmy, Seriály a hledání společně tituly ze všech připojených serverů. Co je k dispozici vícekrát, zobrazí se jen jednou."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Med “Vis alle servere” viser Film, Serier og søgningen titlerne fra alle forbundne servere samlet. Det, der findes flere gange, vises kun én gang."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With “Show All Servers”, Movies, Shows and Search list the titles of all connected servers together. Anything available more than once appears only once."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con «Mostrar todos los servidores», Películas, Series y la búsqueda reúnen los títulos de todos los servidores conectados. Lo que está repetido aparece una sola vez."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kun ”Näytä kaikki palvelimet” on käytössä, Elokuvat, Sarjat ja haku näyttävät kaikkien yhdistettyjen palvelinten sisällön yhdessä. Useaan kertaan löytyvä näkyy vain kerran."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec « Afficher tous les serveurs », Films, Séries et la recherche réunissent les titres de tous les serveurs connectés. Les titres présents plusieurs fois n’apparaissent qu’une seule fois."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Az „Összes szerver megjelenítése” beállítással a Filmek, a Sorozatok és a keresés az összes csatlakoztatott szerver címeit együtt mutatja. Ami többször is megvan, csak egyszer jelenik meg."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con “Mostra tutti i server”, Film, Serie e la ricerca riuniscono i titoli di tutti i server collegati. Ciò che è presente più volte compare una volta sola."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Med «Vis alle servere» viser Filmer, Serier og søket titlene fra alle tilkoblede servere samlet. Det som finnes flere ganger, vises bare én gang."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Met ‘Toon alle servers’ tonen Films, Series en de zoekfunctie de titels van alle verbonden servers samen. Wat er meerdere keren is, verschijnt maar één keer."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Z opcją „Pokaż wszystkie serwery” Filmy, Seriale i wyszukiwanie pokazują razem tytuły ze wszystkich połączonych serwerów. To, co się powtarza, pojawia się tylko raz."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com “Mostrar todos os servidores”, Filmes, Séries e a busca reúnem os títulos de todos os servidores conectados. O que existe mais de uma vez aparece só uma vez."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Med ”Visa alla servrar” visar Filmer, Serier och sökningen titlarna från alla anslutna servrar tillsammans. Det som finns flera gånger visas bara en gång."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Tüm Sunucuları Göster” açıkken Filmler, Diziler ve arama, bağlı tüm sunuculardaki içerikleri bir arada gösterir. Birden fazla sunucuda bulunanlar yalnızca bir kez görünür."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Якщо ввімкнено «Показати всі сервери», розділи «Фільми» й «Серіали» та пошук показують разом назви з усіх підключених серверів. Те, що є на кількох серверах, з’являється лише один раз."
           }
         }
       }

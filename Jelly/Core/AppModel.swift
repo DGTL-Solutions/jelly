@@ -86,6 +86,8 @@ final class AppModel: ObservableObject {
     private(set) lazy var link = SessionLink(model: self)
     private(set) lazy var syncPlay = SyncPlay(model: self)
     private(set) lazy var sharePlay = SharePlay(model: self)
+    /// "Meine Liste" of the active profile.
+    private(set) lazy var myList = MyList(model: self)
     #if DEBUG
     private var debugJoining = false
     #endif
@@ -258,6 +260,7 @@ final class AppModel: ObservableObject {
             self.session = session
         }
         loadSeerr()
+        myList.reset()
         contentChanged()
         if let password {
             Task { await connectSeerrAutomatically(username: result.user.name, password: password, user: result.user) }
@@ -321,6 +324,7 @@ final class AppModel: ObservableObject {
             choosingProfile = false
         }
         loadSeerr()
+        myList.reset()
         contentChanged()
         Task { await refreshAccount() }
     }
@@ -366,7 +370,8 @@ final class AppModel: ObservableObject {
         guard let session else { return }
         syncPlay.reset()
         link.disconnect()
-        KidsPIN.setRating(nil, for: session)
+        // Where the server ended the sign-in, the age limit waits for the profile to sign in again.
+        if expired { KidsPIN.signInEnded(session) } else { KidsPIN.setRating(nil, for: session) }
         let client = client
         store.accounts.removeAll { $0.key == session.key }
         store.activeKey = store.accounts.first?.key
@@ -381,7 +386,9 @@ final class AppModel: ObservableObject {
         // Who signs out takes the lists off this device. Where the server ended the sign-in they stay for a while, and nothing can be sent any more.
         if expired { SyncCenter.shared.signInEnded(session.key) }
         let unsent = expired ? [:] : SyncCenter.shared.forget(session.key)
+        myList.forget(session)
         loadSeerr()
+        myList.reset()
         contentChanged()
         guard !expired else { return }
         await client?.add(unsent, user: session.userID)
@@ -682,6 +689,7 @@ final class AppModel: ObservableObject {
         guard let (client, session) = account(item.origin) else { return }
         try? await client.setPlayed(user: session.userID, id: item.id, watched)
         if watched { noteWatched(item, in: session.key) }
+        myList.noteEdit()
         contentChanged()
     }
 
@@ -702,7 +710,7 @@ final class AppModel: ObservableObject {
             return
         }
         guard url.scheme == "jelly", let action = url.host(), let id = url.pathComponents.dropFirst().first,
-              let client, let session, let item = try? await client.item(user: session.userID, id: id) else { return }
+              let item = await linked(id) else { return }
         choosingProfile = false
         if action == "play" {
             // A series from "Neu in deiner Mediathek" starts with its next episode.
@@ -710,6 +718,14 @@ final class AppModel: ObservableObject {
         } else {
             pendingOpen = item
         }
+    }
+
+    /// A title named from outside (link, Spotlight, Handoff, notification). The server answers for one title without looking at the age limit of a
+    /// kids profile, so what is above it doesn't open.
+    func linked(_ id: String) async -> BaseItem? {
+        guard let client, let session, let item = try? await client.item(user: session.userID, id: id) else { return nil }
+        guard isKids else { return item }
+        return await client.singles([id], user: session.userID).first
     }
 
     #if DEBUG

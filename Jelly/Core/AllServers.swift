@@ -1,10 +1,10 @@
 import Foundation
 
-/// "Alle Server anzeigen": "Filme", "Serien" and the search over every connected server.
+/// "Alle Server anzeigen": "Filme", "Serien", "Meine Liste" and the search over every connected server.
 extension AppModel {
     static let allServersKey = "allServers"
     static var allServersExplanation: String {
-        String(localized: "Mit „Alle Server anzeigen“ zeigen Filme, Serien und die Suche die Titel aller verbundenen Server gemeinsam. Was es mehrfach gibt, erscheint nur einmal.")
+        String(localized: "Mit „Alle Server anzeigen“ zeigen Filme, Serien, „Meine Liste“ und die Suche die Titel aller verbundenen Server gemeinsam. Was es mehrfach gibt, erscheint nur einmal.")
     }
 
     /// More than one server, and not a kids profile: the way to other servers is behind the PIN there.

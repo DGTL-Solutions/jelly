@@ -19,6 +19,7 @@ struct JellyApp: App {
             RootView()
                 .environmentObject(model)
                 .environmentObject(model.purchases)
+                .environmentObject(model.myList)
                 .preferredColorScheme(.dark)
                 .task { Diagnostics.logDevice() }
         }

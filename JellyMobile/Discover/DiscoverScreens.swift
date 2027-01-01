@@ -657,6 +657,10 @@ private struct SeerrPosterCard: View {
     let zoom: Namespace.ID
     /// Among library titles, on a library stack: a plus marks what isn't on the server yet.
     var inLibrary = false
+    /// In "Meine Liste": where the title stands, as long as nothing is being loaded.
+    var note: String?
+    /// Takes the place of the title's page (a wish without Jellyseerr has none).
+    var action: (() -> Void)?
     /// From the card's menu: wishes for the title right there, or opens its page with the options.
     let wish: () -> Void
     let onOptions: () -> Void
@@ -665,7 +669,9 @@ private struct SeerrPosterCard: View {
 
     var body: some View {
         Group {
-            if inLibrary {
+            if let action {
+                Button(action: action) { label }
+            } else if inLibrary {
                 NavigationLink(value: MobileRoute.wish(title)) { label }
             } else {
                 NavigationLink(value: SeerrRoute(title: title, source: source)) { label }
@@ -674,12 +680,13 @@ private struct SeerrPosterCard: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .contextMenu {
-            if title.status == .none {
+            if title.status == .none, model.seerr != nil {
                 Button(action: wish) { Label("Wünschen", systemImage: "plus") }
                 if model.seerrPermissions?.canChooseOptions == true {
                     Button { model.choosingOptionsFor = title.id; onOptions() } label: { Label("Wünschen mit Optionen …", systemImage: "slider.horizontal.3") }
                 }
             }
+            if !model.isKids { BookmarkMenuButton(subject: .title(title)) }
         }
     }
 
@@ -727,6 +734,8 @@ private struct SeerrPosterCard: View {
                         Text(download.cardText)
                             .foregroundStyle(download.phase == .stalled ? .orange : .secondary)
                             .monospacedDigit()
+                    } else if let note {
+                        Text(note).foregroundStyle(.secondary)
                     } else if title.status == .processing {
                         Text("Wartet auf Download").foregroundStyle(.secondary)
                     } else {
@@ -748,12 +757,14 @@ private struct SeerrPosterCard: View {
 struct SeerrSuggestionCard: View {
     let title: SeerrClient.Title
     let width: CGFloat
+    var note: String?
+    var action: (() -> Void)?
     let onWish: () -> Void
     let onOptions: () -> Void
     @Namespace private var zoom
 
     var body: some View {
-        SeerrPosterCard(title: title, width: width, source: "suggestion-\(title.id)", zoom: zoom, inLibrary: true, wish: onWish, onOptions: onOptions)
+        SeerrPosterCard(title: title, width: width, source: "suggestion-\(title.id)", zoom: zoom, inLibrary: true, note: note, action: action, wish: onWish, onOptions: onOptions)
     }
 }
 
@@ -1026,59 +1037,62 @@ struct SeerrDetailScreen: View {
     @ViewBuilder private var actions: some View {
         // Whatever part is already on the server can be watched, also while more is wished for.
         let canWatch = status == .available || status == .partial || info?.jellyfinMediaId != nil
-        let canRequest = status == .none || (status == .partial && title.isSeries && hasMissingSeasons)
+        let canRequest = model.seerr != nil && (status == .none || (status == .partial && title.isSeries && hasMissingSeasons))
         let stateLabel = status != .available && (status != .partial || !title.isSeries) ? status.label : nil
-        let offers4K = !canRequest && status != .none && choices.can4K && SeerrStatus(info?.status4k) == .none
+        let offers4K = model.seerr != nil && !canRequest && status != .none && choices.can4K && SeerrStatus(info?.status4k) == .none
         let count = [canWatch, canRequest, offers4K, stateLabel != nil].filter { $0 }.count
         let layout = !regular && count > 1 ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
         let fill: CGFloat? = regular ? nil : .infinity
 
-        layout {
-            if canWatch {
-                Button { Task { await openInLibrary() } } label: {
-                    HStack(spacing: 8) {
-                        if opening { ProgressView().tint(.white) } else { Image(systemName: "play.fill") }
-                        Text("Ansehen")
+        HStack(alignment: .top, spacing: 12) {
+            layout {
+                if canWatch {
+                    Button { Task { await openInLibrary() } } label: {
+                        HStack(spacing: 8) {
+                            if opening { ProgressView().tint(.white) } else { Image(systemName: "play.fill") }
+                            Text("Ansehen")
+                        }
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: fill)
+                        .padding(.horizontal, regular ? 12 : 0)
                     }
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: fill)
-                    .padding(.horizontal, regular ? 12 : 0)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(opening)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(opening)
-            }
-            if canRequest {
-                let button = Button { choices.reset(); wish() } label: {
-                    HStack(spacing: 8) {
-                        if busy { ProgressView() } else { Image(systemName: "plus") }
-                        Text(busy ? "Wird gewünscht …" : status == .partial ? "Fehlende Staffeln wünschen" : "Wünschen")
+                if canRequest {
+                    let button = Button { choices.reset(); wish() } label: {
+                        HStack(spacing: 8) {
+                            if busy { ProgressView() } else { Image(systemName: "plus") }
+                            Text(busy ? "Wird gewünscht …" : status == .partial ? "Fehlende Staffeln wünschen" : "Wünschen")
+                        }
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: fill)
+                        .padding(.horizontal, regular ? 12 : 0)
                     }
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: fill)
-                    .padding(.horizontal, regular ? 12 : 0)
+                    .disabled(busy || (title.isSeries && details == nil))
+                    .contextMenu { if choices.isAvailable { wishMenu } }
+                    if canWatch { button.buttonStyle(.bordered) } else { button.buttonStyle(.borderedProminent) }
                 }
-                .disabled(busy || (title.isSeries && details == nil))
-                .contextMenu { if choices.isAvailable { wishMenu } }
-                if canWatch { button.buttonStyle(.bordered) } else { button.buttonStyle(.borderedProminent) }
-            }
-            if offers4K {
-                Button { Task { await choices.set4K(true); choosingOptions = true } } label: {
-                    Label("In 4K wünschen", systemImage: "plus").fontWeight(.semibold).frame(maxWidth: fill)
+                if offers4K {
+                    Button { Task { await choices.set4K(true); choosingOptions = true } } label: {
+                        Label("In 4K wünschen", systemImage: "plus").fontWeight(.semibold).frame(maxWidth: fill)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(busy)
                 }
-                .buttonStyle(.bordered)
-                .disabled(busy)
+                if let stateLabel {
+                    Label(stateLabel, systemImage: status.symbol)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(status.seerrTint)
+                        .padding(.horizontal, 20)
+                        .frame(maxWidth: fill, minHeight: 50)
+                        .background(status.seerrTint.opacity(0.16), in: Capsule())
+                        .transition(.opacity)
+                }
             }
-            if let stateLabel {
-                Label(stateLabel, systemImage: status.symbol)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(status.seerrTint)
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: fill, minHeight: 50)
-                    .background(status.seerrTint.opacity(0.16), in: Capsule())
-                    .transition(.opacity)
-            }
+            .controlSize(.large)
+            if MyList.canKeep(.title(title)) { BookmarkButton(subject: .title(title)).buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(.large) }
         }
-        .controlSize(.large)
         .animation(.easeOut(duration: 0.25), value: status)
         if status == .none, choices.isAvailable, notice == nil {
             Text("Für Qualität und Ordner „Wünschen“ gedrückt halten.")
@@ -1128,8 +1142,10 @@ struct SeerrDetailScreen: View {
             }
             requested += 1
             Diagnostics.log("jellyseerr request \(title.id) status=\(result)")
+            model.myList.wished(title, approved: result == 2, in4K: options.is4K)
             model.contentChanged()
         } catch {
+            model.myList.wishIsUnclear()
             choices.reset()
             withAnimation { notice = Notice(text: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription, kind: .problem) }
         }

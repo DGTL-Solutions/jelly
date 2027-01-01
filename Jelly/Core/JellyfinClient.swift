@@ -310,6 +310,49 @@ struct JellyfinClient: Sendable {
         try await get("Items/\(id)", legacy: "Users/\(user)/Items/\(id)", query: ["userId": user])
     }
 
+    // "Meine Liste"
+
+    /// Jellyfin's numbers are 32 hex digits. Anything else has to stay out of `Ids`: the server skips what it can't read, and
+    /// when nothing readable is left it answers with the whole library.
+    static func usableIDs(_ ids: [String]) -> [String] {
+        ids.map { $0.replacingOccurrences(of: "-", with: "").lowercased() }.filter { $0.count == 32 && $0.allSatisfy(\.isHexDigit) }
+    }
+
+    /// These titles as the server sends them, to keep on disk; read with `titles(_:asked:)`. At most 100 at a time: a little more than
+    /// twice as many don't fit in an address. Unlike `item(user:id:)` this keeps to the age limit of a kids profile.
+    func titlesData(user: String, ids: [String]) async throws -> Data? {
+        let ids = Self.usableIDs(ids)
+        guard !ids.isEmpty else { return nil }
+        return try await send("Items", query: listQuery(user, ["Recursive": "true", "Ids": ids.joined(separator: ","), "Limit": "\(ids.count)",
+                                                               "Fields": "PrimaryImageAspectRatio,ProviderIds,DateCreated"]))
+    }
+
+    /// One title in the same form; `nil` if the server doesn't have it. The age limit is up to `titles(_:asked:)`.
+    func singleData(user: String, id: String) async throws -> Data? {
+        do {
+            return Data(#"{"Items":["#.utf8) + (try await send("Items/\(id)", query: ["userId": user])) + Data("]}".utf8)
+        } catch JellyError.server {
+            return nil
+        }
+    }
+
+    /// The titles of such an answer, without anything that wasn't asked for and without what is above the age limit.
+    func titles(_ data: Data, asked ids: Set<String>) -> [BaseItem] {
+        guard let page = try? JSONDecoder.jellyfin.decode(ItemsResponse.self, from: data) else { return [] }
+        let items = kidsSafe(page.items.filter { ids.contains($0.id) })
+        return origin.map(items.from) ?? items
+    }
+
+    /// The films and series of these years that have a TMDB number, with little more than their numbers. Jellyfin has no way to
+    /// ask for one number: `AnyProviderIdEquals` is Emby's, Jellyfin ignores it and answers with everything.
+    func numberedTitles(user: String, years: [Int]) async throws -> [BaseItem] {
+        guard !years.isEmpty else { return [] }
+        let page: ItemsResponse = try await get("Items", query: listQuery(user, [
+            "Recursive": "true", "IncludeItemTypes": "Movie,Series", "HasTmdbId": "true", "Years": years.map(String.init).joined(separator: ","),
+            "Fields": "ProviderIds", "EnableUserData": "false", "EnableImages": "false", "EnableTotalRecordCount": "false"]))
+        return kidsSafe(page.items)
+    }
+
     func seasons(user: String, seriesID: String) async throws -> [BaseItem] {
         let page: ItemsResponse = try await get("Shows/\(seriesID)/Seasons", query: listQuery(user))
         return page.items
@@ -558,4 +601,6 @@ enum ResponseCache {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: file(url), options: .atomic)
     }
+
+    static func remove(_ url: URL) { try? FileManager.default.removeItem(at: file(url)) }
 }

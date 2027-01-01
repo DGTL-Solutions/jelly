@@ -25,6 +25,7 @@ struct JellyMobileApp: App {
             MobileRootView()
                 .environmentObject(model)
                 .environmentObject(model.purchases)
+                .environmentObject(model.myList)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
         }
