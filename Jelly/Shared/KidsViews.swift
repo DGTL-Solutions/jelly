@@ -106,6 +106,58 @@ extension View {
     func parentGate() -> some View { modifier(ParentGate()) }
 }
 
+/// The server ended the sign-in of a kids profile. The PIN leads to the other profiles; signing in to this one again needs none.
+struct KidsSignInEnded<SignIn: View>: View {
+    let profile: Session
+    @ViewBuilder let signIn: SignIn
+    @EnvironmentObject private var model: AppModel
+    @State private var signsIn = false
+
+    var body: some View {
+        Group {
+            if signsIn {
+                signIn
+                    #if os(tvOS)
+                    .onExitCommand { signsIn = false }
+                    #else
+                    .overlay(alignment: .topTrailing) {
+                        Button("Abbrechen") { signsIn = false }
+                            .buttonStyle(.bordered).buttonBorderShape(.capsule).padding()
+                    }
+                    #endif
+            } else {
+                // An iPhone held sideways is too low for the pad.
+                ViewThatFits(in: .vertical) {
+                    lock
+                    ScrollView { lock.frame(maxWidth: .infinity) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background.ignoresSafeArea())
+    }
+
+    private var lock: some View {
+        VStack(spacing: 0) {
+            PINPad(title: String(localized: "PIN der Eltern"),
+                   subtitle: String(localized: "Die Anmeldung von \(profile.name) ist abgelaufen. Mit dem PIN kommst du zu den anderen Profilen.",
+                                    comment: "On a kids profile whose sign-in the server ended; the name of the profile"),
+                   onComplete: { pin in
+                guard KidsPIN.matches(pin) else { return false }
+                model.leaveEndedKids()
+                return true
+            })
+            Button { signsIn = true } label: {
+                Text("\(profile.name) neu anmelden", comment: "Button: sign in again to this profile, e.g. Mia neu anmelden")
+            }
+            #if !os(tvOS)
+            .buttonStyle(.bordered).buttonBorderShape(.capsule)
+            #endif
+            .padding(.bottom, 30)
+        }
+    }
+}
+
 /// Setting up a kids profile: the age limit from the server's own rating list, then the parents' PIN (twice).
 struct KidsSetupView: View {
     let onClose: () -> Void

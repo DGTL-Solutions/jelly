@@ -37,16 +37,24 @@ enum KidsPIN {
     }
 
     private static let ended = "kids-ended"
-    private static var endedProfiles: [String] { SecureStore.data(for: ended).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [] }
+    private static var endedProfiles: [Session] { SecureStore.data(for: ended).flatMap { try? JSONDecoder().decode([Session].self, from: $0) } ?? [] }
 
     /// The server ended the sign-in of this profile, nobody signed out: its limit stays, and with it the PIN, for when it signs in here again.
     static func signInEnded(_ session: Session) {
         guard rating(for: session) != nil else { return }
-        SecureStore.setData(try? JSONEncoder().encode(Array(Set(endedProfiles + [session.key]))), for: ended)
+        let profile = Session(server: session.server, token: "", userID: session.userID, name: session.name,
+                              serverID: session.serverID, serverName: session.serverName, imageTag: session.imageTag)
+        SecureStore.setData(try? JSONEncoder().encode(endedProfiles.filter { $0.key != session.key } + [profile]), for: ended)
+    }
+
+    /// Who it was, without the sign-in. Nil once the limit is gone, and without a PIN nobody could get past.
+    static func ended(_ key: String) -> Session? {
+        guard isSet, let profile = endedProfiles.first(where: { $0.key == key }), rating(for: profile) != nil else { return nil }
+        return profile
     }
 
     private static func hasKidsProfile(except session: Session) -> Bool {
-        (SecureStore.load(fallbackDeviceID: "").accounts.map(\.key) + endedProfiles)
+        (SecureStore.load(fallbackDeviceID: "").accounts + endedProfiles).map(\.key)
             .contains { $0 != session.key && SecureStore.data(for: "kids-rating:\($0)") != nil }
     }
 

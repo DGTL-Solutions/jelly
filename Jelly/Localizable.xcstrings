@@ -2095,6 +2095,9 @@
         }
       }
     },
+    "%@ neu anmelden" : {
+      "comment" : "Button: sign in again to this profile, e.g. Mia neu anmelden"
+    },
     "%@ pro Jahr" : {
       "localizations" : {
         "cs" : {
@@ -23182,6 +23185,9 @@
           }
         }
       }
+    },
+    "Die Anmeldung von %@ ist abgelaufen. Mit dem PIN kommst du zu den anderen Profilen." : {
+      "comment" : "On a kids profile whose sign-in the server ended; the name of the profile"
     },
     "Die Datei konnte nicht abgefragt werden." : {
       "localizations" : {

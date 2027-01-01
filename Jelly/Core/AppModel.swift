@@ -43,6 +43,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var knownServers: [KnownServer]
     /// "Wer schaut gerade?" before the library, at launch with several profiles or after "Profil wechseln".
     @Published var choosingProfile: Bool
+    /// The server ended the sign-in of the kids profile in use here: nothing of the others shows until a parent entered the PIN or it signed in again.
+    @Published private(set) var endedKids: Session?
     /// Onboarding shown on top of an existing account to add another profile.
     @Published var addingAccount = false
     /// Server whose user picker should open directly, e.g. when adding a profile.
@@ -113,6 +115,7 @@ final class AppModel: ObservableObject {
         defaults.set(deviceID, forKey: "deviceID")
         accounts = store.accounts
         session = store.active
+        endedKids = store.endedKids
         choosingProfile = store.accounts.count > 1 && (defaults.object(forKey: "askProfileOnLaunch") as? Bool ?? true)
         knownServers = (defaults.data(forKey: "knownServers")).flatMap { try? JSONDecoder().decode([KnownServer].self, from: $0) } ?? []
         // Only the profiles from before 2.6 go on with the track memory everyone shared (`SeriesRule.shared`).
@@ -276,6 +279,7 @@ final class AppModel: ObservableObject {
         withAnimation(.easeInOut(duration: 0.4)) {
             addingAccount = false
             choosingProfile = false
+            endedKids = nil
             self.session = session
         }
         loadSeerr()
@@ -357,7 +361,8 @@ final class AppModel: ObservableObject {
     private func performAddProfile() {
         // The server list lives in user defaults, the profiles in the keychain: after a reinstall only the profiles
         // remain, so the active session stands in for its server.
-        preselectedServer = knownServers.first { $0.url == session?.server } ?? session.map {
+        let current = session ?? store.endedKids
+        preselectedServer = knownServers.first { $0.url == current?.server } ?? current.map {
             KnownServer(id: $0.serverID ?? $0.server.absoluteString, name: $0.serverName ?? $0.server.host() ?? $0.server.absoluteString,
                         url: $0.server, version: nil)
         }
@@ -365,7 +370,19 @@ final class AppModel: ObservableObject {
     }
 
     func cancelAddingProfile() {
-        withAnimation { addingAccount = false }
+        withAnimation {
+            addingAccount = false
+            // After the sign-in of a kids profile ended there is no profile to go back to, only the choice.
+            if session == nil { choosingProfile = true }
+        }
+    }
+
+    /// The PIN was entered on the page of a kids profile whose sign-in ended. Until a profile is chosen nothing is saved: after a restart the page is back.
+    func leaveEndedKids() {
+        withAnimation(.easeInOut(duration: 0.4)) {
+            endedKids = nil
+            choosingProfile = true
+        }
     }
 
     /// Validates the stored token and loads the user's preferences.
@@ -397,11 +414,19 @@ final class AppModel: ObservableObject {
         note(nil, of: session.key)
         let client = client
         store.accounts.removeAll { $0.key == session.key }
-        store.activeKey = store.accounts.first?.key
+        // A kids profile stays the one in use, so a child doesn't land on someone else's.
+        if store.endedKids == nil { store.activeKey = store.accounts.first?.key }
         persistAccounts()
         user = nil
         serverInfo = nil
+        if store.endedKids != nil {
+            playback = nil
+            parentAction = nil
+            addingAccount = false
+            showsPaywall = false
+        }
         withAnimation(.easeInOut(duration: 0.4)) {
+            endedKids = store.endedKids
             self.session = store.active
             choosingProfile = store.accounts.count > 1
         }

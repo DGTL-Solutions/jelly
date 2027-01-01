@@ -32,7 +32,13 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            if model.choosingProfile && !model.accounts.isEmpty && !model.addingAccount {
+            if let kids = model.endedKids {
+                KidsSignInEnded(profile: kids) {
+                    PasswordView(server: ServerTarget(url: kids.server, id: kids.serverKey, name: kids.serverName ?? "Jellyfin"),
+                                 user: UserDto(id: kids.userID, name: kids.name, primaryImageTag: kids.imageTag), path: .constant([]))
+                }
+                .transition(.opacity)
+            } else if model.choosingProfile && !model.accounts.isEmpty && !model.addingAccount {
                 ProfilePickerView().transition(.opacity)
             } else if model.showsOnboarding {
                 OnboardingView().transition(.opacity)
