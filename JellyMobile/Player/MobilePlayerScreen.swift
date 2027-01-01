@@ -418,7 +418,7 @@ struct PlaybackStage: View {
         }
         .onChange(of: system.externalRoute == nil, initial: true) { _, here in pip.isAllowed = here }
         .onChange(of: showsSkipIntro) { _, shown in
-            guard shown, skipIntros, !introSkipped, !player.wentBack, let intro = player.intro else { return }
+            guard shown, skipIntros, !introSkipped, let intro = player.intro, !player.askedAfter(intro) else { return }
             introSkipped = true
             player.seek(to: intro.upperBound)
             player.notice = String(localized: "Intro übersprungen")
@@ -560,8 +560,8 @@ struct PlaybackStage: View {
 
     /// Where the title stands, for a download of it on this device. A picture that never ran leaves it as it was.
     private func note(closing: Bool) {
-        guard let date = player.lastWatched, let profile = player.item.origin ?? model.session?.key else { return }
-        DownloadCenter.shared.notePlayback(itemID: player.item.id, profileKey: profile, seconds: player.position,
+        guard let date = player.lastWatched else { return }
+        DownloadCenter.shared.notePlayback(itemID: player.item.id, profileKey: player.account, seconds: player.position,
                                            ended: player.phase == .ended || creditsSkipped, date: date, known: player.known,
                                            offline: player.offline != nil, closing: closing)
     }
@@ -587,7 +587,7 @@ struct PlaybackStage: View {
     /// (not while streaming), and only its own file.
     private func deleteCurrentDownload() {
         guard player.offline != nil,
-              let record = DownloadCenter.shared.record(itemID: player.item.id, profileKey: player.item.origin ?? model.session?.key)
+              let record = DownloadCenter.shared.record(itemID: player.item.id, profileKey: player.account)
         else { return }
         // Without a connection the viewing waits longer than the file.
         note(closing: false)

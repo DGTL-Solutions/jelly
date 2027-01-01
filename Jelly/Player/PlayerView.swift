@@ -231,7 +231,7 @@ struct PlaybackScreen: View {
             if playing { scheduleHide() } else if player.phase == .playing { showControls(autoHide: false) }
         }
         .onChange(of: showsSkipIntro) { _, shown in
-            guard shown, skipIntros, !introSkipped, !player.wentBack, let intro = player.intro else { return }
+            guard shown, skipIntros, !introSkipped, let intro = player.intro, !player.askedAfter(intro) else { return }
             introSkipped = true
             player.seek(to: intro.upperBound)
             player.notice = String(localized: "Intro übersprungen")

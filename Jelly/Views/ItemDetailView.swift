@@ -431,6 +431,7 @@ struct ExtraCard: View {
             .focused($focused)
             .accessibilityLabel(Extras.spoken(extra, of: title))
             .contextMenu {
+                Button { model.playExtra(extra, of: title) } label: { Label(extra.progress > 0 ? "Fortsetzen" : "Abspielen", systemImage: "play.fill") }
                 if extra.progress > 0 {
                     Button { model.playExtra(extra, of: title, fromBeginning: true) } label: { Label("Von Anfang an", systemImage: "arrow.counterclockwise") }
                 }

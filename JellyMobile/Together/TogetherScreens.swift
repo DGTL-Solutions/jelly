@@ -90,7 +90,7 @@ struct TogetherStatusButton: View {
                 if model.playback == nil, let all = try? await client.controllableSessions(user: user) {
                     playing = all.filter { $0.nowPlayingItem != nil }
                 }
-                try? await Task.sleep(for: .seconds(8))
+                try? await Task.sleep(for: .seconds(playing.isEmpty ? 20 : 8))
             }
         }
         .sheet(item: $remote) { RemoteSheet(session: $0, origin: nil).macSheet(width: 440, height: 560) }

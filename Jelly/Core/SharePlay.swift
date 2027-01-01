@@ -117,10 +117,10 @@ final class SharePlay: ObservableObject, PlaybackCoordinator {
     }
 
     private func open(_ activity: WatchTogether) async {
-        guard let model, let client = model.client, let account = model.session else { return }
+        guard let model, let account = model.session else { return }
         if let player = PlaybackHub.shared.player, player.item.id == activity.itemID, model.playback != nil { return }
         guard activity.serverID == nil || account.serverID == nil || activity.serverID == account.serverID,
-              let item = try? await client.item(user: account.userID, id: activity.itemID) else {
+              let item = await model.linked(activity.itemID) else {
             notice = String(localized: "„\(activity.title)“ liegt auf einem Server, mit dem dieses Profil nicht verbunden ist.")
             return
         }

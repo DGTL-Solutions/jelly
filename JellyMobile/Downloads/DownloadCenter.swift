@@ -332,9 +332,15 @@ final class DownloadCenter: NSObject, ObservableObject {
                 settle(viewing, outcome.state, position: viewing.position(after: place.state, clock: clock))
             } catch JellyError.server(404) {
                 // The title is gone from the server, or this profile may no longer see it.
+                // A proxy says the same while the server starts: then the viewing waits.
+                guard (try? await client.currentUser()) != nil else { return told }
                 settle(viewing, nil)
             } catch JellyError.server(let code) {
                 Diagnostics.log("offline viewing \(viewing.itemID): server \(code)")
+            } catch JellyError.forbidden {
+                Diagnostics.log("offline viewing \(viewing.itemID): forbidden")
+            } catch is DecodingError {
+                Diagnostics.log("offline viewing \(viewing.itemID): unreadable")
             } catch {
                 return told
             }

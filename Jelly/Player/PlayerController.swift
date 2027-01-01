@@ -214,8 +214,12 @@ final class PlayerController: ObservableObject {
     /// Presses of "Was wurde gesagt?" that wait for one jump together.
     private var stepsBack = 0
     private var saidNothingToRead = false
+    private var askedAt: Double?
+    /// A track whose lines are read on once the film plays again.
+    private var unread: MediaStream?
+    private var sending: Task<Bool, Never>?
     /// The viewer asked what was said: an intro the jump lands in was asked for too and isn't skipped.
-    private(set) var wentBack = false
+    func askedAfter(_ intro: ClosedRange<Double>) -> Bool { askedAt.map { $0 > intro.lowerBound } ?? false }
     /// Subtitles changed while the engine rebuilt itself for another audio track; it then brings back the earlier ones.
     private var tracksChangedMeanwhile = false
     /// The profile's subtitle language, for a track to read along with.
@@ -748,7 +752,7 @@ final class PlayerController: ObservableObject {
                 // Apple's player refused the server's package, or it never arrived: the original file instead.
                 notice = nil
                 quality = 0
-                Task { try? await open(originalPlan, at: position) }
+                Task { try? await open(originalPlan, at: position, paused: !wish) }
             } else {
                 phase = .failed(String(localized: "Die Datei konnte nicht geöffnet werden."))
             }
@@ -1209,7 +1213,7 @@ final class PlayerController: ObservableObject {
         try? await Task.sleep(for: .seconds(Double(1 << reconnectAttempts)))
         guard !stopped else { return }
         do {
-            try await open(plan, at: position)
+            try await open(plan, at: position, paused: !wish)
         } catch {
             Diagnostics.log("reconnect #\(reconnectAttempts) failed: \(error)")
             await reconnect()
@@ -1257,7 +1261,7 @@ final class PlayerController: ObservableObject {
         Diagnostics.log(String(format: "adapt during playback at %.0fs: line %.1f Mbit → %@", position, line / 1_000_000, fitted.reason))
         // The next film starts with the line as it is now instead of an older, faster measurement.
         NetworkProbe.remember(throughput: line, for: client.server)
-        reload(fitted, at: currentTime, paused: false)
+        reload(fitted, at: currentTime, paused: !wish)
         return true
     }
 
@@ -1728,7 +1732,7 @@ final class PlayerController: ObservableObject {
             endReplay()
             return readLastLines()
         }
-        wentBack = true
+        askedAt = position
         // The stream is opening or a paused picture is being drawn: just one more step.
         guard !restoring, aether.playbackPhase != .loading else { return seek(to: position - 10) }
         let now = aether.clock.sourceTime
@@ -1790,12 +1794,16 @@ final class PlayerController: ObservableObject {
     /// its second connection to the server doesn't run for longer than it has to.
     private func read(_ track: MediaStream) {
         reading?.cancel()
+        unread = nil
         readTrack = track.index
         followSecond()
         reading = Task {
-            var landed: Date?, chosenAgain = false
+            var landed: Date?, chosenAgain = false, stood = 0
             while !Task.isCancelled, !stopped, let replay, let track = stream(readTrack), canRead(track) {
                 keepLines()
+                // During a pause no new lines arrive: the channel goes back, what is known stays.
+                stood = wish ? 0 : stood + 1
+                if stood > 50, replay.landed { unread = track; break }
                 // While the film is paused no clock says that the new picture is there.
                 if let aether { followReplay(aether.clock.sourceTime) }
                 if replay.landed, seeksUnderWay == 0, let aether, aether.playbackPhase != .loading, loadedSecond == track.index {
@@ -1861,6 +1869,7 @@ final class PlayerController: ObservableObject {
         // A stream that is just opening starts counting at zero, and the software decoder's clock is at the target before its picture.
         guard var next = replay, time > 0, !stopped, aether?.playbackPhase != .loading else { return }
         if !next.landed, seeksUnderWay > 0 || (route == .software && oldPicture != nil) { return }
+        if wish, let track = unread { read(track) }
         let over = next.follow(time) { Self.lines(replayCues) }
         // While a paused picture is drawn silently the clock runs ahead a little; that ends nothing.
         if over, !restoring { return endReplay() }
@@ -2020,7 +2029,7 @@ final class PlayerController: ObservableObject {
                 fonts.append((attachment.fileName ?? "font\(attachment.index)", data))
             }
         }
-        guard subtitleIndex == stream.index else { return }
+        guard !stopped, subtitleIndex == stream.index else { return }
         let video = source.video?.shownSize ?? CGSize(width: 1920, height: 1080)
         // The source time of the frame on screen, the axis ASS events are timed on.
         assOverlay.clock = { [weak self] in self?.aether?.clock.sourceTime ?? 0 }
@@ -2064,7 +2073,7 @@ final class PlayerController: ObservableObject {
             nextEpisode = neighbours?.next
         }
         let segments = offline == nil ? await client.mediaSegments(itemID: item.id) : []
-        if let introSegment = segments.first(where: { $0.type == "Intro" }) {
+        if let introSegment = segments.first(where: { $0.type == "Intro" && $0.endTicks > $0.startTicks }) {
             intro = Ticks.seconds(introSegment.startTicks)...Ticks.seconds(introSegment.endTicks)
         }
         if let outro = segments.first(where: { $0.type == "Outro" }) {
@@ -2274,9 +2283,11 @@ final class PlayerController: ObservableObject {
         let seen = failed ? nil : agreed
         agreed = nil
         guard Self.reportsProgress, reportsLive else { return }
-        let before = Self.closing, client = client, user = userID, last = progressReport(paused: true)
+        let before = Self.closing, sending = sending, client = client, user = userID, last = progressReport(paused: true)
         Self.closing = Task.detached { [weak self] in
             await before?.value
+            // A report still on its way must not arrive after the end.
+            _ = await sending?.value
             var last = last
             last.failed = failed
             // After a pause: unless somebody went on elsewhere. Without an answer the position sent at its beginning stays.
@@ -2352,7 +2363,9 @@ final class PlayerController: ObservableObject {
         onWatched?()
         guard Self.reportsProgress, reportsLive else { return }
         let sent = progressReport(paused: !plays)
-        if (try? await client.report(kind, sent)) != nil { told(sent) }
+        let task = Task { [client] in (try? await client.report(kind, sent)) != nil }
+        sending = task
+        if await task.value { told(sent) }
     }
 }
 

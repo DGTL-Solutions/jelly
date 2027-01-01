@@ -700,7 +700,7 @@ final class AppModel: ObservableObject {
     /// The SyncPlay group picked a title: open it at the group's second and wait for the others.
     func playForGroup(itemID: String, seconds: Double) async {
         guard purchases.access.canPlay else { showsPaywall = true; return }
-        guard let client, let session, let item = try? await client.item(user: session.userID, id: itemID) else { return }
+        guard let item = await linked(itemID) else { return }
         playback = PlaybackRequest(item: item, startSeconds: seconds, startsPaused: true)
     }
 
@@ -771,8 +771,8 @@ final class AppModel: ObservableObject {
 
     func setWatched(_ item: BaseItem, _ watched: Bool) async {
         guard let (client, session) = account(item.origin) else { return }
-        try? await client.setPlayed(user: session.userID, id: item.id, watched)
-        if watched { noteWatched(item, in: session.key) }
+        let done = (try? await client.setPlayed(user: session.userID, id: item.id, watched)) != nil
+        if watched, done { noteWatched(item, in: session.key) }
         myList.noteEdit()
         contentChanged()
     }
