@@ -85,7 +85,15 @@ final class PlayerController: ObservableObject {
     @Published private(set) var chapters: [Chapter] = []
     @Published private(set) var trickplay: TrickplayInfo?
     @Published private(set) var audioDelay: Double = 0
-    @Published private(set) var subtitleDelay: Double = 0
+    /// The second subtitles, above the first ones; they show only along with first ones.
+    @Published private(set) var secondIndex: Int?
+    /// "Was wurde gesagt?" is running, and the lines it shows.
+    @Published private(set) var replay: Replay?
+    @Published private var replayCues: [SubtitleCue] = []
+    /// The last lines, to read again while the film goes on for the others.
+    @Published private(set) var recall: [SubtitleCue]?
+    /// Subtitle delays by track, so a correction stays with its file when the two trade places.
+    @Published private var delays: [Int: Double] = [:]
     /// Short message shown over the video, e.g. when the pipeline changes.
     @Published var notice: String? {
         didSet { if notice == nil { showHint() } }
@@ -102,6 +110,9 @@ final class PlayerController: ObservableObject {
 
     /// How far the picture has to be turned to stand upright (clockwise: 0, 90, 180 or 270).
     @Published private(set) var pictureTurn = 0
+
+    /// Width to height of the picture as it is shown.
+    var pictureAspect: CGFloat? { source?.video?.shownSize.map { $0.width / $0.height } }
 
     /// Opens another episode in place of this one; set by the screen that shows the player.
     var openEpisode: ((BaseItem) -> Void)?
@@ -188,6 +199,22 @@ final class PlayerController: ObservableObject {
     /// where its clock stood before the new ones came.
     private var oldPicture: (drawn: Int, clock: Double)?
     private var subtitleCatchUp: Task<Void, Never>?
+    /// The track the engine's second subtitle channel was last given.
+    private var loadedSecond: Int?
+    /// A track borrowed from there to read what was said.
+    private var readTrack: Int?
+    private var reading: Task<Void, Never>?
+    private var recallTask: Task<Void, Never>?
+    private var loadingHint: Task<Void, Never>?
+    /// Presses of "Was wurde gesagt?" that wait for one jump together.
+    private var stepsBack = 0
+    private var saidNothingToRead = false
+    /// The viewer asked what was said: an intro the jump lands in was asked for too and isn't skipped.
+    private(set) var wentBack = false
+    /// Subtitles changed while the engine rebuilt itself for another audio track; it then brings back the earlier ones.
+    private var tracksChangedMeanwhile = false
+    /// The profile's subtitle language, for a track to read along with.
+    private var subtitleLanguage: String?
     /// The plan before any adaptation to the connection, to return to "Original".
     private var originalPlan: PlaybackPlan?
     /// Buffering right after a jump the viewer asked for is expected, not a stall.
@@ -346,12 +373,16 @@ final class PlayerController: ObservableObject {
             let choice = TrackSelection(rule, in: source, userLanguage: languages.audio)
             audioIndex = choice.audio
             var subtitleChoice = choice.subtitle
+            secondIndex = choice.second
+            subtitleLanguage = languages.subtitle
             if let missing = choice.hint, PlaybackHub.shared.toldMissing.insert("\(account)|\(ruledSeries ?? item.id)").inserted { hint = missing }
             #if DEBUG
             let env = ProcessInfo.processInfo.environment
             if let index = env["JELLY_SUBTITLE"].flatMap(Int.init) { subtitleChoice = index }
             if env["JELLY_SUBTITLE"] == "ass", let ass = source.subtitleStreams.first(where: \.isASS) { subtitleChoice = ass.index }
+            if let index = env["JELLY_SECOND"].flatMap(Int.init) { secondIndex = index }
             #endif
+            if let second = stream(secondIndex), !canRead(second) { secondIndex = nil }
             let audio = source.audioStreams.first { $0.index == audioIndex }
             let subtitle = source.subtitleStreams.first { $0.index == subtitleChoice }
 
@@ -379,7 +410,7 @@ final class PlayerController: ObservableObject {
             #endif
             Diagnostics.log("play \"\(item.name)\" \(source.container ?? "?") \(source.video?.codecName ?? "?")/"
                 + "\(source.video?.videoRangeType ?? "?") audio=\(audio?.codecName ?? "-")/\(audio?.profile ?? "") "
-                + "sub=\(subtitle?.codecName ?? "off") tracks=\(audioIndex ?? -1)/\(subtitleChoice) rule=\(rule?.log ?? "-") plan=\(plan.engine.rawValue) \"\(plan.reason)\"")
+                + "sub=\(subtitle?.codecName ?? "off") tracks=\(audioIndex ?? -1)/\(subtitleChoice)/\(secondIndex ?? -1) rule=\(rule?.log ?? "-") plan=\(plan.engine.rawValue) \"\(plan.reason)\"")
             duration = Ticks.seconds(source.runTimeTicks ?? item.runTimeTicks)
             position = start
             chapters = item.chapters ?? []
@@ -436,6 +467,8 @@ final class PlayerController: ObservableObject {
         lastBytes = nil
         externalTracks = [:]
         streamStarted = false
+        tracksChangedMeanwhile = false
+        loadedSecond = nil
 
         var options = LoadOptions()
         options.httpHeaders = ["Authorization": client.authorization]
@@ -463,6 +496,8 @@ final class PlayerController: ObservableObject {
         _ = try await aether.load(url: url, startPosition: seconds > 1 ? seconds : nil, options: options, audioSourceStreamIndex: audioStream)
         if let previous { await client.stopEncoding(playSessionID: previous) }
         if let index = subtitleIndex { showSubtitle(index) }
+        loadedSecond = nil
+        followSecond()
     }
 
     /// Big files from a server outside the home network: measure what the line really delivers (cached for 30 min)
@@ -512,6 +547,16 @@ final class PlayerController: ObservableObject {
         aether.clock.$currentTime
             .receive(on: DispatchQueue.main)
             .sink { [weak self] time in self?.tick(time) }
+            .store(in: &subscriptions)
+        // The picture on screen, not the target of a jump: from it on the lines of a replay show and end.
+        aether.clock.$sourceTime
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] time in self?.followReplay(time) }
+            .store(in: &subscriptions)
+        aether.$isLoadingSecondarySubtitles
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] loading in if !loading { self?.secondArrived() } }
             .store(in: &subscriptions)
         aether.$duration
             .receive(on: DispatchQueue.main)
@@ -609,6 +654,7 @@ final class PlayerController: ObservableObject {
         case .playing:
             // Every jump begins with the engine saying "playing" for an instant, also during a pause.
             guard wish || aether?.playbackPhase == .playing else { return }
+            bringTracksBack()
             opening = false
             playsWhenOpen = false
             engineTurned(true)
@@ -638,6 +684,7 @@ final class PlayerController: ObservableObject {
             }
             if statsTask == nil { startStats() }
         case .paused:
+            bringTracksBack()
             if phase == .preparing, streamStarted || aether?.hasFirstFrameReadyForDisplay == true { phase = .playing }
             let wasPlaying = isPlaying
             if !opening { engineTurned(false) }
@@ -908,7 +955,7 @@ final class PlayerController: ObservableObject {
         agreed = nil
         // A jump buffers anyway, so a better stream that is waiting costs nothing extra here.
         if pendingUpgrade != nil {
-            upgrade(at: target, moment: "jump")
+            upgrade(at: target, moment: "jump", paused: !(wish || resumes))
             return
         }
         if resumes, !groupPlays { wants(true) }
@@ -1017,6 +1064,11 @@ final class PlayerController: ObservableObject {
         introTask?.cancel()
         prepareTask?.cancel()
         subtitleCatchUp?.cancel()
+        reading?.cancel()
+        recallTask?.cancel()
+        loadingHint?.cancel()
+        replay = nil
+        recall = nil
         position = currentTime
         assOverlay.stop()
         aether?.stop()
@@ -1269,13 +1321,18 @@ final class PlayerController: ObservableObject {
     }
 
     func selectSubtitle(_ index: Int) {
-        remember(subtitle: index)
+        endReplay()
+        // The second track moves down: the two trade places, unless the first one is a picture.
+        let trades = index == secondIndex
+        if trades { secondIndex = canSwap ? subtitleIndex : nil }
+        remember(subtitle: index, second: trades ? secondIndex ?? -1 : nil)
         replacedSubtitle = nil
         subtitleIndex = index >= 0 ? index : nil
         Task { await report(.progress) }
         guard index >= 0, engine == .server, let base = originalPlan,
               source?.subtitleStreams.first(where: { $0.index == index })?.isImageSubtitle == true else {
             showSubtitle(index)
+            followSecond()
             return
         }
         // Picture subtitles exist only in the original file, not in the server's package.
@@ -1289,31 +1346,37 @@ final class PlayerController: ObservableObject {
     /// embedded tracks straight from the file, sidecar files (and every text track of a server stream) from Jellyfin.
     private func showSubtitle(_ index: Int) {
         guard let aether else { return }
+        noteTrackChange()
         aether.clearSubtitle()
         let stream = index >= 0 ? source?.subtitleStreams.first(where: { $0.index == index }) : nil
         if let stream, stream.isASS, assTrack == stream.index, assOverlay.isActive { return }
         assOverlay.stop()
         assTrack = nil
         defer { if pictureIsElsewhere { subtitlesFollowPicture() } }
-        guard let source, let stream, !(engine == .server && stream.isImageSubtitle) else { return }
+        guard let stream, !(engine == .server && stream.isImageSubtitle) else { return }
         if stream.isASS {
             assTrack = stream.index
             Task { await startASS(stream) }
-        } else if stream.isExternal == true || engine == .server {
-            let id = externalTracks[stream.index] ?? {
-                let track = aether.addExternalSubtitleTrack(ExternalSubtitleTrack(
-                    url: offline?.subtitles[stream.index] ?? client.subtitleURL(itemID: item.id, sourceID: source.id, stream: stream),
-                    name: stream.label,
-                    language: stream.languageCode, isForced: stream.isForced ?? false))
-                externalTracks[stream.index] = track.id
-                return track.id
-            }()
+        } else if let id = engineID(of: stream) {
             aether.selectSubtitleTrack(index: id)
-        } else if let id = engineTrack(for: stream, in: aether.subtitleTracks, among: source.subtitleStreams) {
-            aether.selectSubtitleTrack(index: id)
-        } else {
-            Diagnostics.log("subtitle \(stream.index) not found among \(aether.subtitleTracks.map(\.id))")
         }
+    }
+
+    /// The engine's number for a track on the current stream; separate files are registered on first use.
+    private func engineID(of stream: MediaStream) -> Int? {
+        guard let source, let aether else { return nil }
+        guard isSeparateFile(stream) else {
+            let id = engineTrack(for: stream, in: aether.subtitleTracks, among: source.subtitleStreams)
+            if id == nil { Diagnostics.log("subtitle \(stream.index) not found among \(aether.subtitleTracks.map(\.id))") }
+            return id
+        }
+        if let id = externalTracks[stream.index] { return id }
+        let track = aether.addExternalSubtitleTrack(ExternalSubtitleTrack(
+            url: offline?.subtitles[stream.index] ?? client.subtitleURL(itemID: item.id, sourceID: source.id, stream: stream),
+            name: stream.label,
+            language: stream.languageCode, isForced: stream.isForced ?? false))
+        externalTracks[stream.index] = track.id
+        return track.id
     }
 
     /// Picture subtitles exist only in the original file. The server's stream shows text of the same language and kind instead;
@@ -1346,11 +1409,24 @@ final class PlayerController: ObservableObject {
         subtitleCatchUp = Task {
             for seconds in [1.5, 3] {
                 try? await Task.sleep(for: .seconds(seconds))
-                guard !Task.isCancelled, !stopped, !pictureIsElsewhere, let aether, let track = aether.activeSubtitleTrackIndex,
-                      track < AetherEngine.externalSubtitleTrackIDBase else { return }
-                let time = aether.clock.sourceTime - subtitleDelay
-                guard !aether.subtitleCues.contains(where: { $0.startTime <= time && time < $0.endTime }) else { return }
-                aether.selectSubtitleTrack(index: track)
+                guard !Task.isCancelled, !stopped, !pictureIsElsewhere, let aether else { return }
+                @MainActor func isEmpty(_ cues: [SubtitleCue], _ delay: Double) -> Bool {
+                    let time = aether.clock.sourceTime - delay
+                    return !cues.contains { $0.startTime <= time && time < $0.endTime }
+                }
+                var chosen = false
+                if let track = aether.activeSubtitleTrackIndex, track < AetherEngine.externalSubtitleTrackIDBase,
+                   isEmpty(aether.subtitleCues, subtitleDelay) {
+                    aether.selectSubtitleTrack(index: track)
+                    chosen = true
+                }
+                if showsSecond, readTrack == nil, loadedSecond == secondIndex, let second = stream(secondIndex), !isSeparateFile(second),
+                   isEmpty(aether.secondarySubtitleCues, secondDelay) {
+                    loadedSecond = nil
+                    followSecond()
+                    chosen = true
+                }
+                guard chosen else { return }
                 // A running film has reached the next line by the second try.
                 if wish { return }
             }
@@ -1373,6 +1449,318 @@ final class PlayerController: ObservableObject {
         if playsOnReceiver, stream != nil, engine == .server {
             notice = String(localized: "Untertitel überträgt AirPlay nur bei der Originaldatei. Wähle unter Qualität „Original“.")
         }
+    }
+
+    // MARK: Second subtitles
+
+    private func stream(_ index: Int?) -> MediaStream? {
+        index.flatMap { index in source?.subtitleStreams.first { $0.index == index } }
+    }
+
+    /// A subtitle file of its own; on a server stream every text track is one, sent by Jellyfin.
+    private func isSeparateFile(_ stream: MediaStream) -> Bool { stream.isExternal == true || engine == .server }
+
+    /// Can be shown right now: of a download only what was saved, on a server stream only text.
+    private func canRead(_ stream: MediaStream) -> Bool {
+        if let offline { return !isSeparateFile(stream) || offline.subtitles[stream.index] != nil }
+        return engine == .direct || !stream.isImageSubtitle
+    }
+
+    /// Above only text: picture subtitles stay where the disc put them, and that is below.
+    var secondOptions: [TrackOption] {
+        guard let source else { return [] }
+        let fitting = Set(source.subtitleStreams.filter { !$0.isImageSubtitle && canRead($0) && $0.index != subtitleIndex }.map(\.index))
+        return [TrackOption(id: -1, title: String(localized: "Aus", comment: "Subtitles off"))]
+            + source.subtitleOptions().filter { fitting.contains($0.id) }
+    }
+
+    var hasPictureSubtitles: Bool { source?.subtitleStreams.contains(where: \.isImageSubtitle) == true }
+    var offersSecond: Bool { subtitleIndex != nil && secondOptions.count > 1 }
+    /// (On a server's stream a text may stand in for the first track that is already the second one.)
+    var showsSecond: Bool { subtitleIndex != nil && secondIndex != nil && secondIndex != subtitleIndex }
+    var canSwap: Bool { showsSecond && stream(subtitleIndex).map { !$0.isImageSubtitle && canRead($0) } == true }
+    /// Apple's player takes only the first subtitles along to AirPlay and Picture in Picture; the software decoder's window gets both.
+    var secondStaysHere: Bool { showsSecond && route != .software }
+
+    /// -1 turns the second subtitles off.
+    func selectSecond(_ index: Int) {
+        endReplay()
+        secondIndex = index >= 0 ? index : nil
+        remember(second: index)
+        followSecond()
+    }
+
+    func swapSubtitles() {
+        if canSwap, let secondIndex { selectSubtitle(secondIndex) }
+    }
+
+    /// What the overlay draws besides the first subtitles, or in their place.
+    var extraSubtitles: ExtraSubtitles {
+        if let replay { return replay.landed ? .instead(replayCues.filter { $0.startTime < replay.mark }) : .none }
+        // The card with the last lines takes the same place.
+        guard recall == nil, readTrack == nil, showsSecond, let index = secondIndex, index == loadedSecond else { return .none }
+        return .above(delay: delay(of: index), script: stream(index)?.isASS == true)
+    }
+
+    /// Gives the engine's second channel to whoever needs it: the track being read, else the second subtitles. The only
+    /// place that touches it.
+    private func followSecond() {
+        guard let aether, !stopped else { return }
+        let wanted = readTrack ?? (showsSecond ? secondIndex : nil)
+        guard wanted != loadedSecond else { return }
+        noteTrackChange()
+        loadingHint?.cancel()
+        // No longer needed but still on its way: it may arrive, so the server finishes preparing it for the next time.
+        if wanted == nil, aether.isLoadingSecondarySubtitles { return }
+        guard let stream = stream(wanted), canRead(stream), let id = engineID(of: stream) else {
+            loadedSecond = nil
+            return aether.clearSecondarySubtitle()
+        }
+        loadedSecond = stream.index
+        if isSeparateFile(stream) { loadingHint = slowLoadingHint() }
+        aether.selectSecondarySubtitleTrack(index: id)
+    }
+
+    /// A separate file arrived, or didn't.
+    private func secondArrived() {
+        loadingHint?.cancel()
+        guard let aether, !stopped, aether.playbackPhase != .loading, let stream = stream(loadedSecond) else { return }
+        if isSeparateFile(stream), aether.secondarySubtitleCues.isEmpty {
+            notice = String(localized: "Untertitel konnten nicht geladen werden")
+        }
+        followSecond()
+    }
+
+    private func noteTrackChange() {
+        if streamStarted, aether?.playbackPhase == .loading { tracksChangedMeanwhile = true }
+    }
+
+    /// The engine's rebuild for another audio track ends with the subtitles it began with; what was chosen since counts.
+    private func bringTracksBack() {
+        guard tracksChangedMeanwhile, aether?.playbackPhase != .loading else { return }
+        tracksChangedMeanwhile = false
+        showSubtitle(subtitleIndex ?? -1)
+        loadedSecond = nil
+        aether?.clearSecondarySubtitle()
+        followSecond()
+    }
+
+    // MARK: "Was wurde gesagt?"
+
+    /// The picture is where Jelly can't draw. (With the software decoder it is the engine that draws in the window.)
+    private var isBeyondOverlay: Bool { pictureIsElsewhere && route != .software }
+
+    /// Chosen is not enough: pictures don't come along on a server's stream, and separate files not to a receiver.
+    private func isVisible(_ stream: MediaStream) -> Bool { canRead(stream) && (!isBeyondOverlay || !isSeparateFile(stream)) }
+
+    /// The track on screen that shows all of what is said.
+    private var shownDialogue: MediaStream? {
+        if let first = stream(subtitleIndex), first.role.isDialogue, isVisible(first) { return first }
+        guard showsSecond, !isBeyondOverlay, secondIndex == loadedSecond, let second = stream(secondIndex), second.role.isDialogue else { return nil }
+        return second
+    }
+
+    /// Back to the start of the sentence about ten seconds ago, with subtitles until this point is reached again. In a group,
+    /// where a jump would move others, the last lines are shown here to read.
+    func whatWasSaid() {
+        guard phase == .playing, !stopped, let aether else { return }
+        if isInGroup {
+            endReplay()
+            return readLastLines()
+        }
+        wentBack = true
+        // The stream is opening or a paused picture is being drawn: just one more step.
+        guard !restoring, aether.playbackPhase != .loading else { return seek(to: position - 10) }
+        let now = aether.clock.sourceTime
+        if replay != nil || shownDialogue == nil {
+            if isBeyondOverlay {
+                sayOnce(String(localized: "Über AirPlay und als Bild-in-Bild springt Jelly nur zurück, ohne Untertitel einzublenden."))
+            } else if let track = trackToRead() {
+                if replay == nil {
+                    replayCues = []
+                    replay = Replay(mark: now)
+                }
+                Diagnostics.log("replay at \(Int(now))s track=\(track.index) \(track.codecName)")
+                read(track)
+            } else {
+                sayOnce(String(localized: "Für diesen Titel gibt es keine passenden Untertitel. Jelly springt nur zurück."))
+            }
+        }
+        jumpBack(from: now)
+    }
+
+    private func sayOnce(_ text: String) {
+        guard !saidNothingToRead else { return }
+        saidNothingToRead = true
+        notice = text
+    }
+
+    /// `here`: only text this device can read without asking the server for anything new. In a group everybody streams from it.
+    private func trackToRead(here: Bool = false) -> MediaStream? {
+        guard let source else { return nil }
+        let viewer = [subtitleLanguage, Locale.preferredLanguages.first].compactMap(MediaStream.languageCode(of:))
+        let streams = source.subtitleStreams.filter { canRead($0) && (!here || !$0.isImageSubtitle && !isSeparateFile($0)) }
+        // A styled script on screen keeps its lines to itself; the engine reads the same track as plain text.
+        if here, let shown = shownDialogue, streams.contains(shown) { return shown }
+        return MediaStream.toReadAlong(streams, spoken: source.audioStreams.first { $0.index == audioIndex }?.languageCode, preferred: viewer)
+    }
+
+    /// Fast presses add up to one jump.
+    private func jumpBack(from now: Double) {
+        let film = seeksUnderWay > 0 ? position : currentTime
+        stepsBack += 1
+        guard stepsBack == 1 else { return }
+        Task {
+            // A track inside the film has its lines within a moment; a separate file isn't waited for.
+            for _ in 0..<15 where readTrack != nil && replayCues.isEmpty && aether?.isLoadingSecondarySubtitles == false {
+                try? await Task.sleep(for: .milliseconds(20))
+                keepLines()
+            }
+            let steps = stepsBack
+            stepsBack = 0
+            guard phase == .playing, !stopped, !isInGroup else { return }
+            let lines = Self.lines(replay == nil ? shownCues : replayCues)
+            // While paused the picture should carry the line, so it lands just inside it.
+            let target = (0..<steps).reduce(now) { from, _ in SpokenLine.jumpBack(from: from, in: lines, lead: wish ? 0.4 : -0.1) }
+            seek(to: film - (now - target))
+        }
+    }
+
+    /// Borrows the engine's second channel until the lines up to the mark are known, and keeps copies of them. Given back early,
+    /// its second connection to the server doesn't run for longer than it has to.
+    private func read(_ track: MediaStream) {
+        reading?.cancel()
+        readTrack = track.index
+        followSecond()
+        reading = Task {
+            var landed: Date?, chosenAgain = false
+            while !Task.isCancelled, !stopped, let replay, let track = stream(readTrack), canRead(track) {
+                keepLines()
+                // While the film is paused no clock says that the new picture is there.
+                if let aether { followReplay(aether.clock.sourceTime) }
+                if replay.landed, seeksUnderWay == 0, let aether, aether.playbackPhase != .loading, loadedSecond == track.index {
+                    let now = aether.clock.sourceTime, since = landed ?? Date()
+                    landed = since
+                    if isSeparateFile(track) {
+                        if !aether.isLoadingSecondarySubtitles { break }
+                    } else if !chosenAgain, Date().timeIntervalSince(since) > 1 {
+                        // As in `catchUpSubtitle`: a line that began before the key frame only comes this way.
+                        chosenAgain = true
+                        if !replayCues.contains(where: { $0.startTime <= now && now < $0.endTime }) {
+                            loadedSecond = nil
+                            followSecond()
+                        }
+                    } else if Date().timeIntervalSince(since) > 2.5, !track.isImageSubtitle, !inPictureInPicture,
+                              replayCues.contains(where: { $0.startTime >= replay.mark }) {
+                        // (Pictures come one by one, and the Picture in Picture window draws from the channel itself.)
+                        break
+                    }
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard !Task.isCancelled, !stopped else { return }
+            Diagnostics.log("replay knows \(replayCues.count) lines at \(Int(aether?.clock.sourceTime ?? 0))s")
+            readTrack = nil
+            followSecond()
+        }
+    }
+
+    /// The same line comes again with a new number after every jump; what it said last counts, pictures learn their end late.
+    private func keepLines() {
+        guard replay != nil, let readTrack, readTrack == loadedSecond, let aether else { return }
+        let fresh = plainCues(aether.secondarySubtitleCues, of: readTrack)
+        guard !fresh.isEmpty else { return }
+        func isSame(_ a: SubtitleCue, _ b: SubtitleCue) -> Bool { abs(a.startTime - b.startTime) < 0.05 && a.text == b.text }
+        let kept = replayCues.filter { old in !fresh.contains { isSame($0, old) } }
+        let all = (kept + fresh).sorted { ($0.startTime, $0.id) < ($1.startTime, $1.id) }
+        if all.map(\.id) != replayCues.map(\.id) || all.map(\.endTime) != replayCues.map(\.endTime) { replayCues = all }
+    }
+
+    /// Copies with the track's delay added; of a styled script only what is said.
+    private func plainCues(_ cues: [SubtitleCue], of index: Int) -> [SubtitleCue] {
+        let delay = delay(of: index), script = stream(index)?.isASS == true
+        return (script ? cues.filter(\.isSpoken) : cues).map {
+            SubtitleCue(id: $0.id, startTime: $0.startTime + delay, endTime: $0.endTime + delay, body: $0.body, placement: script ? nil : $0.placement)
+        }
+    }
+
+    /// The lines of the subtitles on screen, as far as the engine knows them.
+    private var shownCues: [SubtitleCue] {
+        guard let aether, let shown = shownDialogue else { return [] }
+        // libass keeps the lines of a styled script to itself; the second subtitles know where the sentences begin too.
+        let knows = shown.index == subtitleIndex && !shown.isASS ? shown : showsSecond && secondIndex == loadedSecond ? stream(secondIndex) : nil
+        guard let knows, knows.role.isDialogue else { return [] }
+        return plainCues(knows.index == subtitleIndex ? aether.subtitleCues : aether.secondarySubtitleCues, of: knows.index)
+    }
+
+    private static func lines(_ cues: [SubtitleCue]) -> [SpokenLine] {
+        cues.map { SpokenLine(id: $0.id, start: $0.startTime, end: $0.endTime, text: $0.text) }
+    }
+
+    private func followReplay(_ time: Double) {
+        // A stream that is just opening starts counting at zero, and the software decoder's clock is at the target before its picture.
+        guard var next = replay, time > 0, !stopped, aether?.playbackPhase != .loading else { return }
+        if !next.landed, seeksUnderWay > 0 || (route == .software && oldPicture != nil) { return }
+        let over = next.follow(time) { Self.lines(replayCues) }
+        // While a paused picture is drawn silently the clock runs ahead a little; that ends nothing.
+        if over, !restoring { return endReplay() }
+        if next != replay { replay = next }
+    }
+
+    private func endReplay() {
+        guard let replay else { return }
+        Diagnostics.log("replay over at \(Int(aether?.clock.sourceTime ?? 0))s of \(Int(replay.mark))s")
+        self.replay = nil
+        replayCues = []
+        reading?.cancel()
+        readTrack = nil
+        followSecond()
+    }
+
+    /// The last lines to read here, while the film goes on for everybody. Nothing is fetched from the server for it.
+    private func readLastLines() {
+        guard let aether, !restoring, aether.playbackPhase != .loading else { return }
+        recallTask?.cancel()
+        let now = aether.clock.sourceTime
+        let shown = shownDialogue.flatMap { $0.isImageSubtitle || $0.isASS && $0.index == subtitleIndex ? nil : $0 }
+        readTrack = nil
+        if shown == nil {
+            guard let track = trackToRead(here: true) else {
+                followSecond()
+                notice = String(localized: "Für diesen Titel gibt es keine Untertitel zum Nachlesen.")
+                return
+            }
+            readTrack = track.index
+            followSecond()
+        }
+        recallTask = Task {
+            @MainActor func known() -> [SubtitleCue] {
+                guard let readTrack else { return shownCues }
+                return readTrack == loadedSecond ? plainCues(aether.secondarySubtitleCues, of: readTrack) : []
+            }
+            for _ in 0..<5 where shown == nil && known().isEmpty {
+                try? await Task.sleep(for: .milliseconds(100))
+                if Task.isCancelled { return }
+            }
+            guard !stopped else { return }
+            let cues = known(), lines = SpokenLine.recent(before: now, in: Self.lines(cues))
+            // Given back at once: its second connection must not slow this device down, or the group waits for it.
+            readTrack = nil
+            followSecond()
+            recall = lines.isEmpty ? nil : lines.compactMap { line in cues.first { $0.id == line.id } }
+            guard !lines.isEmpty else {
+                notice = String(localized: "In den letzten Sekunden wurde nichts gesagt.")
+                return
+            }
+            notice = nil
+            try? await Task.sleep(for: .seconds(SpokenLine.readingTime(lines)))
+            if !Task.isCancelled { recall = nil }
+        }
+    }
+
+    func endRecall() {
+        recallTask?.cancel()
+        recall = nil
     }
 
     // MARK: Subtitles from the internet
@@ -1410,6 +1798,12 @@ final class PlayerController: ObservableObject {
             audioIndex = fresh.index(of: audioIndex, in: before) ?? audioIndex
             subtitleIndex = fresh.index(of: subtitleIndex, in: before)
             replacedSubtitle = fresh.index(of: replacedSubtitle, in: before)
+            secondIndex = fresh.index(of: secondIndex, in: before)
+            loadedSecond = fresh.index(of: loadedSecond, in: before)
+            readTrack = fresh.index(of: readTrack, in: before)
+            delays = delays.reduce(into: [:]) { moved, entry in
+                if let index = fresh.index(of: entry.key, in: before) { moved[index] = entry.value }
+            }
             assTrack = fresh.index(of: assTrack, in: before)
             externalTracks = externalTracks.reduce(into: [:]) { moved, track in
                 if let index = fresh.index(of: track.key, in: before) { moved[index] = track.value }
@@ -1425,8 +1819,16 @@ final class PlayerController: ObservableObject {
         aether?.setAudioDelay(audioDelay)
     }
 
-    func setSubtitleDelay(_ seconds: Double) {
-        subtitleDelay = (seconds * 10).rounded() / 10
+    var subtitleDelay: Double { delay(of: subtitleIndex) }
+    var secondDelay: Double { delay(of: secondIndex) }
+    private func delay(of index: Int?) -> Double { index.flatMap { delays[$0] } ?? 0 }
+
+    func setSubtitleDelay(_ seconds: Double) { setDelay(seconds, of: subtitleIndex) }
+    func setSecondDelay(_ seconds: Double) { setDelay(seconds, of: secondIndex) }
+
+    private func setDelay(_ seconds: Double, of index: Int?) {
+        guard let index else { return }
+        delays[index] = (seconds * 10).rounded() / 10
         assOverlay.delay = subtitleDelay
     }
 

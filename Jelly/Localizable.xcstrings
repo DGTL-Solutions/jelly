@@ -13636,6 +13636,9 @@
     "Ausschnitt" : {
       "comment" : "Kind of bonus material: clip from the film"
     },
+    "Auswählen" : {
+      "comment" : "Opens the list of tracks for the second subtitles"
+    },
     "Automatisch" : {
       "comment" : "Sound and subtitles of a series: nothing picked, Jelly decides"
     },
@@ -25456,6 +25459,9 @@
     "Die angefangene Folge behält bei „Automatisch“ ihre letzte Einstellung." : {
       "comment" : "Second sentence of that heading: for the episode already begun, picking Automatic changes nothing"
     },
+    "Die ersten Untertitel stehen unten, die zweiten oben." : {
+
+    },
     "Die meisten Titel muss der Server herunterrechnen." : {
       "localizations" : {
         "cs" : {
@@ -30456,6 +30462,9 @@
         }
       }
     },
+    "Erste und zweite Untertitel tauschen" : {
+
+    },
     "Erzwungen" : {
       "comment" : "Forced subtitles",
       "localizations" : {
@@ -34707,6 +34716,12 @@
           }
         }
       }
+    },
+    "Für diesen Titel gibt es keine Untertitel zum Nachlesen." : {
+
+    },
+    "Für diesen Titel gibt es keine passenden Untertitel. Jelly springt nur zurück." : {
+
     },
     "Für diesen Titel ist keine abspielbare Datei verfügbar." : {
       "localizations" : {
@@ -40858,6 +40873,9 @@
           }
         }
       }
+    },
+    "In den letzten Sekunden wurde nichts gesagt." : {
+
     },
     "In der Warteschlange" : {
       "localizations" : {
@@ -66054,6 +66072,9 @@
         }
       }
     },
+    "Springt etwa zehn Sekunden zurück und zeigt bis hierher Untertitel." : {
+
+    },
     "Spur" : {
       "comment" : "Column header: subtitle/audio tracks",
       "localizations" : {
@@ -68507,6 +68528,9 @@
           }
         }
       }
+    },
+    "Tauschen" : {
+      "comment" : "Swaps the lower and the upper subtitles"
     },
     "Teilweise da" : {
       "comment" : "Jellyseerr status: some seasons are in the library",
@@ -71373,6 +71397,9 @@
           }
         }
       }
+    },
+    "Untertitel, die als Bild gespeichert sind, gibt es nur unten." : {
+
     },
     "Untertitel-Hintergrund" : {
       "localizations" : {
@@ -75723,6 +75750,9 @@
         }
       }
     },
+    "Was wurde gesagt?" : {
+      "comment" : "Button in the player: jumps back about ten seconds and shows subtitles until the old position. Like asking \"What did they say?\""
+    },
     "Weg" : {
       "comment" : "Connection analysis: network route to the server\nDiagnostics label: playback pipeline",
       "localizations" : {
@@ -78946,6 +78976,9 @@
         }
       }
     },
+    "Zeigt die letzten Sätze auf diesem Gerät. Für die anderen läuft der Film weiter." : {
+      "comment" : "The others: the people watching together"
+    },
     "Ziel %lld Mbit/s · Ergebnis %@" : {
       "comment" : "Target bitrate · resulting video range (HDR10/HLG/SDR)",
       "localizations" : {
@@ -79328,6 +79361,9 @@
           }
         }
       }
+    },
+    "Zuletzt gesagt" : {
+      "comment" : "Heading above the last subtitle lines, shown to read again"
     },
     "Zuletzt gesucht" : {
       "comment" : "Heading above recent search terms",
@@ -80083,6 +80119,9 @@
           }
         }
       }
+    },
+    "Zweite Untertitel" : {
+      "comment" : "A second subtitle track, shown at the top at the same time as the first"
     },
     "Zweite Untertitel: %@" : {
       "comment" : "Second subtitles shown at the same time, e.g. Zweite Untertitel: Englisch"
@@ -81720,6 +81759,12 @@
           }
         }
       }
+    },
+    "Über AirPlay und als Bild-in-Bild erscheinen nur die ersten Untertitel." : {
+
+    },
+    "Über AirPlay und als Bild-in-Bild springt Jelly nur zurück, ohne Untertitel einzublenden." : {
+
     },
     "Über Jellyseerr · %@" : {
       "localizations" : {
