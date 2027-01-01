@@ -115,6 +115,18 @@ struct OfflineMedia: Equatable, Sendable {
     var nextEpisode: BaseItem?
     /// The original file keeps every track at Jellyfin's index; a converted copy holds only the track it was saved with.
     var keepsStreamIndexes = true
+    /// Where this device knows the title to stand, and the viewing behind it if the server hasn't heard of it.
+    var state = WatchState()
+    var viewing: OfflineViewing?
+    /// What the server said when both last agreed.
+    var agreed: WatchState?
+
+    /// Where to go on: the server's state, unless a later viewing from here is still waiting or nothing happened there since.
+    func latest(_ server: WatchState?, clock: TimeInterval = 0) -> WatchState {
+        guard let server else { return state }
+        if let viewing { return viewing.isLater(than: server, clock: clock) ? state : server }
+        return agreed?.isSame(as: server) == true ? state : server
+    }
 }
 
 extension JellyfinClient {
@@ -136,9 +148,9 @@ extension JellyfinClient {
     }
 
     /// Raw answers kept with a download, decoded again when it plays offline.
-    func itemData(user: String, id: String) async throws -> Data {
-        do { return try await send("Items/\(id)", query: ["userId": user]) }
-        catch JellyError.server(404) { return try await send("Users/\(user)/Items/\(id)") }
+    func itemData(user: String, id: String, timeout: TimeInterval = 20) async throws -> Data {
+        do { return try await send("Items/\(id)", query: ["userId": user], timeout: timeout) }
+        catch JellyError.server(404) { return try await send("Users/\(user)/Items/\(id)", timeout: timeout) }
     }
 
     func playbackInfoData(user: String, itemID: String, mediaSourceID: String?) async throws -> Data {
@@ -149,13 +161,51 @@ extension JellyfinClient {
         if let mediaSourceID { body["MediaSourceId"] = mediaSourceID }
         return try await send("Items/\(itemID)/PlaybackInfo", method: "POST", query: ["userId": user], body: body)
     }
+}
 
-    /// Position and watched state measured while offline, sent once the server is reachable again.
-    func saveUserData(user: String, itemID: String, seconds: Double, played: Bool) async throws {
-        let body: [String: Any] = ["PlaybackPositionTicks": Ticks.from(seconds: seconds), "Played": played]
-        do { _ = try await send("UserItems/\(itemID)/UserData", method: "POST", query: ["userId": user], body: body) }
-        catch JellyError.server(404) {
-            if played { try await setPlayed(user: user, id: itemID, true) }
-        }
+/// A film or episode saved on this device, with everything needed to show and play it without the server.
+struct DownloadRecord: Codable, Identifiable, Equatable {
+    enum State: String, Codable { case preparing, downloading, finished, failed }
+
+    /// Also the folder name.
+    let id: String
+    /// The profile it was saved for (`Session.key`); every profile sees only its own downloads.
+    let profileKey: String
+    let itemID: String
+    var name: String
+    var type: String?
+    var seriesID: String?
+    var seriesName: String?
+    var season: Int?
+    var episode: Int?
+    var runtime: Double
+    var quality: DownloadQuality
+    var state: State
+    var expectedBytes: Int64
+    var receivedBytes: Int64 = 0
+    var fileName: String?
+    var sourceID: String
+    /// The audio track a converted copy carries.
+    var audioIndex: Int?
+    var subtitleFiles: [Int: String] = [:]
+    var fontFiles: [String] = []
+    var hasImage = false
+    var intro: [Double]?
+    var creditsStart: Double?
+    /// Where it was left off and whether it was watched, also when that happened without a connection.
+    var position: Double = 0
+    var played = false
+    var needsSync = false
+    /// The server's state when this device last asked; nil for a download from before Jelly 2.6. Optional, like every field
+    /// added later: one missing key would make the whole list unreadable.
+    var server: WatchState?
+    var added = Date()
+    var error: String?
+
+    var progress: Double {
+        guard state != .finished else { return 1 }
+        guard expectedBytes > 0 else { return 0 }
+        return min(0.99, Double(receivedBytes) / Double(expectedBytes))
     }
 }
+

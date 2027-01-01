@@ -1463,6 +1463,7 @@ struct ItemDetailScreen: View {
         // Handoff: the same page opens on the iPad or Mac nearby; it also makes the title findable in Spotlight.
         .userActivity(ItemActivity.type, isActive: details != nil && item.origin == nil) { ItemActivity.fill($0, item: current, serverID: model.session?.serverID) }
         .task(id: selectedSeason) { await loadEpisodes() }
+        .onChange(of: sourceID) { old, _ in if old != nil { Task { await load() } } }
     }
 
     // MARK: Header
@@ -1833,10 +1834,11 @@ struct ItemDetailScreen: View {
         guard let (client, session) = model.account(item.origin) else { return }
         do {
             let full = try await client.item(user: session.userID, id: stub.id)
-            details = full
             if sourceID == nil || full.mediaSources?.contains(where: { $0.id == sourceID }) != true {
                 sourceID = full.mediaSources?.first?.id
             }
+            // The second version of a film may have a position of its own.
+            details = await client.standing(full, version: sourceID, user: session.userID)
             error = nil
             if full.isSeries {
                 async let seasonsRequest = client.seasons(user: session.userID, seriesID: full.id)

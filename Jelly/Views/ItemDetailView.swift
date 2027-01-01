@@ -88,6 +88,7 @@ struct ItemDetailView: View {
         .navigationDestination(item: $openedWish) { SeerrDetailView(title: $0).toolbar(.hidden, for: .tabBar) }
         .themeMusic(for: item)
         .task(id: selectedSeason) { await loadEpisodes() }
+        .onChange(of: sourceID) { old, _ in if old != nil { Task { await load() } } }
     }
 
     // MARK: Header
@@ -256,8 +257,9 @@ struct ItemDetailView: View {
         guard let (client, session) = model.account(item.origin) else { return }
         do {
             let full = try await client.item(user: session.userID, id: item.id)
-            details = full
             if sourceID == nil { sourceID = full.mediaSources?.first?.id }
+            // The second version of a film may have a position of its own.
+            details = await client.standing(full, version: sourceID, user: session.userID)
             error = nil
             if full.isSeries {
                 async let seasonsRequest = client.seasons(user: session.userID, seriesID: full.id)

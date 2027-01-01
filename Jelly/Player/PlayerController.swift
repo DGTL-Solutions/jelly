@@ -195,6 +195,18 @@ final class PlayerController: ObservableObject {
     private var reconnectAttempts = 0
     private var reconnecting = false
     private var stopped = false
+    /// When the picture last ran, or the viewer moved it; nil while it never started. A player that stood paused for hours
+    /// and is closed then wasn't watched at that moment.
+    private(set) var lastWatched: Date?
+    /// What the server knows about a download's title as far as this player can tell: its answer at the start, then what it
+    /// took from here.
+    private(set) var known: WatchState?
+    /// A download is only reported live if the server answered at the start; otherwise `DownloadCenter` compares afterwards.
+    private var reportsLive = true
+    /// What the server said right after the pause began. Anything else later means that somebody went on elsewhere.
+    private var agreed: WatchState?
+    /// Set by the screen of a download: notes where it stands on the device itself, with or without a server.
+    var onWatched: (() -> Void)?
     /// Watching together (SyncPlay, SharePlay): asked before play, pause and jumps. Looked up each time: a group may form or end
     /// while the film runs.
     private var coordinator: PlaybackCoordinator? { offline == nil ? PlaybackHub.shared.coordinator : nil }
@@ -289,6 +301,12 @@ final class PlayerController: ObservableObject {
             Self.prepared = nil
             if let offline {
                 source = offline.source
+                // At home the server answers at once and may know a later position. On the road nothing waits for it: the
+                // download plays from what this device knows.
+                let server = try? await client.watchPlace(user: userID, id: item.id, version: source.id, timeout: 1).state
+                known = server
+                reportsLive = server != nil
+                item.take(offline.latest(server, clock: ServerClock.offset(at: client.server)))
             } else {
                 let info: JellyfinClient.PlaybackInfoResponse
                 if let prepared, prepared.fits(.init(account: account, itemID: item.id, sourceID: mediaSourceID), shown: item) {
@@ -304,6 +322,8 @@ final class PlayerController: ObservableObject {
                 else { throw JellyError.unsupported }
                 source = found
                 playSession = info.playSessionId
+                // The second version of a film may have a position of its own.
+                item = await client.standing(item, version: source.id, user: userID)
             }
             self.source = source
 
@@ -597,18 +617,13 @@ final class PlayerController: ObservableObject {
                 showHint()
             }
             tellGroupReady()
-            if !didReportStart {
-                didReportStart = true
-                Task {
-                    // Else the last title's end arrives late and the server takes this one for ended.
-                    await Self.closing?.value
-                    await report(.start)
-                }
-                startReporting()
-                startStats()
-            } else {
+            agreed = nil
+            if didReportStart {
                 Task { await report(.progress) }
+            } else if wish {
+                beginReporting()
             }
+            if statsTask == nil { startStats() }
         case .paused:
             if phase == .preparing, streamStarted || aether?.hasFirstFrameReadyForDisplay == true { phase = .playing }
             let wasPlaying = isPlaying
@@ -617,7 +632,7 @@ final class PlayerController: ObservableObject {
             isBuffering = false
             stalling = false
             if phase == .playing { tellGroupReady() }
-            if wasPlaying, !wish { Task { await report(.progress) } }
+            if wasPlaying, !wish { Task { await reportPause() } }
             if playsWhenOpen, wish { play() } else { renewPausedPicture() }
         case .seeking:
             isBuffering = true
@@ -683,7 +698,10 @@ final class PlayerController: ObservableObject {
            chapters.contains(where: { $0.start > 1 && $0.start > position && $0.start <= current }) {
             upgrade(at: current, moment: "chapter")
         }
-        if abs(current - position) >= 0.5 { position = current }
+        if abs(current - position) >= 0.5 {
+            position = current
+            if isPlaying { lastWatched = Date() }
+        }
         checkPicture()
         if !nextPrepared, nextEpisode != nil, duration > 0,
            current > (creditsStart ?? duration) - 45 || duration - current < 120 {
@@ -856,6 +874,7 @@ final class PlayerController: ObservableObject {
         let target = max(0, duration > 0 ? min(seconds, duration - 2) : seconds)
         position = target
         lastSeek = Date()
+        agreed = nil
         await aether?.seek(to: target)
         catchUpSubtitle()
     }
@@ -872,6 +891,8 @@ final class PlayerController: ObservableObject {
         if groupSeeks { return }
         position = target
         lastSeek = Date()
+        lastWatched = lastSeek
+        agreed = nil
         // A jump buffers anyway, so a better stream that is waiting costs nothing extra here.
         if pendingUpgrade != nil {
             upgrade(at: target, moment: "jump")
@@ -885,7 +906,10 @@ final class PlayerController: ObservableObject {
             oldPicture = (aether?.softwareHostFramesEnqueued ?? 0, softwareClock)
             catchUpSubtitle()
             // A remote shows the new position right away, also while paused.
-            if !stopped, !isPlaying { await report(.progress) }
+            if !stopped, !isPlaying {
+                // Moved by hand after this player had fallen silent: it is in use again.
+                if statsTask != nil, !didReportStart { beginReporting() } else { await reportPause() }
+            }
             guard !stopped, seeksUnderWay == 0 else { return }
             guard wish else { return await showPausedPicture() }
             if !restoring { play() }
@@ -973,9 +997,9 @@ final class PlayerController: ObservableObject {
         guard !stopped else { return }
         stopped = true
         openEpisode = nil
+        onWatched = nil
         joinedGroup?.playerClosed(self)
         if PlaybackHub.shared.player === self { PlaybackHub.shared.player = nil }
-        reportTask?.cancel()
         statsTask?.cancel()
         introTask?.cancel()
         prepareTask?.cancel()
@@ -983,21 +1007,22 @@ final class PlayerController: ObservableObject {
         position = currentTime
         assOverlay.stop()
         aether?.stop()
-        let report = progressReport(paused: true)
-        let client = client
-        let reportStop = didReportStart && Self.reportsProgress
-        let packagingSession = engine == .server ? playSessionID : nil
-        Self.closing = Task.detached {
-            if reportStop { try? await client.report(.stopped, report) }
-            await client.stopEncoding(playSessionID: packagingSession)
+        endReporting()
+        if engine == .server, let session = playSessionID {
+            let client = client, before = Self.closing
+            Self.closing = Task.detached {
+                await before?.value
+                await client.stopEncoding(playSessionID: session)
+            }
         }
         subscriptions.removeAll()
     }
 
     // MARK: Interruptions
 
-    /// The TV button or the Apple TV going to sleep: pause and tell the server exactly where the film stands, so
-    /// "Weiterschauen" is right even if tvOS ends the app later.
+    /// The TV button or the Apple TV going to sleep: pause and end the session on the server exactly where the film stands.
+    /// "Weiterschauen" is right then even if tvOS ends the app later, and the server doesn't end the silent session itself
+    /// after a while, which would bring this position back over a newer one from another device.
     func enterBackground() {
         guard phase == .playing, !stopped, !playsOnReceiver else { return }
         if !restoring { position = currentTime }
@@ -1005,7 +1030,16 @@ final class PlayerController: ObservableObject {
         aether?.pause()
         wasInBackground = true
         Diagnostics.log("background at \(Int(position))s")
-        Task { await report(.progress, paused: true) }
+        onWatched?()
+        endReporting()
+        #if !os(macOS)
+        // The last message still gets out before the app is put to sleep.
+        let app = UIApplication.shared, sent = Self.closing
+        var assertion = UIBackgroundTaskIdentifier.invalid
+        let end = { if assertion != .invalid { app.endBackgroundTask(assertion); assertion = .invalid } }
+        assertion = app.beginBackgroundTask(withName: "Jelly.position", expirationHandler: end)
+        Task { await sent?.value; end() }
+        #endif
     }
 
     /// Back from the home screen: tvOS released the picture meanwhile, so the stream reopens at the same second, paused.
@@ -1637,6 +1671,62 @@ final class PlayerController: ObservableObject {
 
     // MARK: Reporting
 
+    /// Playing begins, or goes on after this player had fallen silent.
+    private func beginReporting() {
+        didReportStart = true
+        // Else the last title's end arrives late and the server takes this one for ended.
+        let before = Self.closing
+        Self.closing = Task {
+            await before?.value
+            await report(.start)
+        }
+        startReporting()
+    }
+
+    /// Ends the session on the server with the position of this moment. `failed`: the server keeps the one it has.
+    private func endReporting(failed: Bool = false) {
+        reportTask?.cancel()
+        guard didReportStart else { return }
+        didReportStart = false
+        let seen = failed ? nil : agreed
+        agreed = nil
+        guard Self.reportsProgress, reportsLive else { return }
+        let before = Self.closing, client = client, user = userID, last = progressReport(paused: true)
+        Self.closing = Task.detached { [weak self] in
+            await before?.value
+            var last = last
+            last.failed = failed
+            // After a pause: unless somebody went on elsewhere. Without an answer the position sent at its beginning stays.
+            if let seen { last.failed = await client.stands(last, user: user).map(seen.movedOn) ?? true }
+            if (try? await client.report(.stopped, last)) != nil, !last.failed { await self?.told(last) }
+        }
+    }
+
+    /// The film stands from here on: what the server says now is what later answers are compared with.
+    private func reportPause() async {
+        await report(.progress)
+        guard didReportStart, reportsLive, Self.reportsProgress else { return }
+        let state = await client.stands(progressReport(paused: true), user: userID)
+        if !plays { agreed = state }
+    }
+
+    /// Every ten seconds. A player that stands paused looks first: if the title went on elsewhere, it ends its session and says
+    /// nothing until it plays again, or the other device's position would be lost.
+    private func reportRegularly() async {
+        guard !plays, didReportStart, reportsLive, Self.reportsProgress else { return await report(.progress) }
+        guard let now = await client.stands(progressReport(paused: true), user: userID), !plays, didReportStart else { return }
+        if let agreed, agreed.movedOn(to: now) {
+            Diagnostics.log("went on elsewhere: \(Int(now.position))s, here \(Int(position))s")
+            return endReporting(failed: true)
+        }
+        agreed = agreed ?? now
+        await report(.progress)
+    }
+
+    private func told(_ report: JellyfinClient.ProgressReport) {
+        if offline != nil { known = (known ?? WatchState()).reported(report.seconds, of: duration, at: Date()) }
+    }
+
     private func startReporting() {
         reportTask?.cancel()
         reportTask = Task { [weak self] in
@@ -1644,7 +1734,7 @@ final class PlayerController: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(10))
                 guard !Task.isCancelled else { return }
-                await self?.report(.progress)
+                await self?.reportRegularly()
                 tick += 1
                 if tick % 3 == 0 { self?.logPerformance() }
             }
@@ -1673,9 +1763,19 @@ final class PlayerController: ObservableObject {
         #endif
     }
 
-    private func report(_ kind: JellyfinClient.ReportKind, paused: Bool? = nil) async {
-        guard Self.reportsProgress else { return }
-        try? await client.report(kind, progressReport(paused: paused ?? !plays))
+    private func report(_ kind: JellyfinClient.ReportKind) async {
+        guard didReportStart else { return }
+        onWatched?()
+        guard Self.reportsProgress, reportsLive else { return }
+        let sent = progressReport(paused: !plays)
+        if (try? await client.report(kind, sent)) != nil { told(sent) }
+    }
+}
+
+extension JellyfinClient {
+    /// Where the title of a report stands on the server.
+    func stands(_ report: ProgressReport, user: String) async -> WatchState? {
+        try? await watchPlace(user: user, id: report.itemID, version: report.sourceID, timeout: 5).state
     }
 }
 

@@ -332,9 +332,12 @@ struct JellyfinClient: Sendable {
                            method: favorite ? "POST" : "DELETE", query: ["userId": user])
     }
 
-    func setPlayed(user: String, id: String, _ played: Bool) async throws {
+    /// `date`: when it was watched, if not just now.
+    func setPlayed(user: String, id: String, _ played: Bool, at date: Date? = nil) async throws {
+        var query = ["userId": user]
+        if let date { query["datePlayed"] = JellyDate.string(date) }
         _ = try await send("UserPlayedItems/\(id)", legacy: "Users/\(user)/PlayedItems/\(id)",
-                           method: played ? "POST" : "DELETE", query: ["userId": user])
+                           method: played ? "POST" : "DELETE", query: query)
     }
 
     // MARK: Images
@@ -494,6 +497,8 @@ struct JellyfinClient: Sendable {
         var audioIndex: Int?
         var subtitleIndex: Int?
         var playMethod = "DirectPlay"
+        /// Only ends the session; the server keeps the position it has.
+        var failed = false
     }
 
     enum ReportKind: String { case start = "", progress = "/Progress", stopped = "/Stopped" }
@@ -506,6 +511,7 @@ struct JellyfinClient: Sendable {
         if let id = report.playSessionID { body["PlaySessionId"] = id }
         if let index = report.audioIndex { body["AudioStreamIndex"] = index }
         body["SubtitleStreamIndex"] = report.subtitleIndex ?? -1
+        if report.failed { body["Failed"] = true }
         _ = try await send("Sessions/Playing\(kind.rawValue)", method: "POST", body: body)
     }
 }
@@ -528,9 +534,12 @@ enum ServerClock {
         offsets.withLock { $0[server.absoluteString] = date.timeIntervalSince(received) + 0.5 }
     }
 
+    /// How far the server's clock is ahead of this device's.
+    static func offset(at server: URL) -> TimeInterval { offsets.withLock { $0[server.absoluteString] } ?? 0 }
+
     /// This device's own time as long as the server hasn't answered.
     static func now(at server: URL, _ here: Date = Date()) -> Date {
-        here.addingTimeInterval(offsets.withLock { $0[server.absoluteString] } ?? 0)
+        here.addingTimeInterval(offset(at: server))
     }
 }
 

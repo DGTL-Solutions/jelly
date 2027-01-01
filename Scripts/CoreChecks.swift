@@ -368,6 +368,7 @@ struct CoreChecks {
         try checkSync()
         try await checkContinue()
         try checkTracks()
+        try checkOffline()
         print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series.")
     }
 }
@@ -486,6 +487,141 @@ extension CoreChecks {
         ServerClock.note("yesterday", from: clockServer, at: here)
         precondition(abs(ServerClock.now(at: clockServer, here).timeIntervalSince(here) - 3600) < 1)
         precondition(ServerClock.now(at: URL(string: "http://other")!, here) == here)
+    }
+
+    static func checkOffline() throws {
+        // Downloads saved by 2.5.1 stay readable, and what waited there becomes a viewing without a date.
+        let list25 = Data(#"[{"id":"A","profileKey":"s/u","itemID":"1","name":"Film","runtime":7200,"quality":"better","state":"finished","expectedBytes":10,"receivedBytes":10,"sourceID":"1","subtitleFiles":{},"fontFiles":[],"hasImage":true,"position":3000,"played":false,"needsSync":true,"added":700000000}]"#.utf8)
+        let saved25 = try JSONDecoder().decode([DownloadRecord].self, from: list25)
+        precondition(saved25[0].server == nil && saved25[0].needsSync && saved25[0].position == 3000)
+        let back = try JSONDecoder().decode([DownloadRecord].self, from: JSONEncoder().encode(saved25))
+        precondition(back == saved25)
+        precondition(OfflineViewing(waiting: saved25[0]).position == 3000 && OfflineViewing(waiting: saved25[0]).date == nil && !OfflineViewing(waiting: saved25[0]).finished)
+        var moved = saved25[0]
+        moved.take(WatchState(position: 5000, played: false, date: nil))
+        precondition(moved.position == 5000 && moved.server?.position == 5000)
+        // Every way a server writes a date.
+        for text in ["2026-12-28T10:00:00.0000000Z", "2026-12-28T10:00:00Z", "2026-12-28T11:00:00.000+01:00", "2026-12-28T10:00:00.000"] {
+            precondition(JellyDate.parse(text) == Date(timeIntervalSince1970: 1_798_452_000), text)
+        }
+        let answer = try JSONDecoder.jellyfin.decode(UserItemData.self, from: Data(#"{"PlaybackPositionTicks":30000000000,"Played":true,"LastPlayedDate":"2026-12-28T10:00:00.0000000Z"}"#.utf8))
+        precondition(WatchState(answer) == WatchState(position: 3000, played: true, date: Date(timeIntervalSince1970: 1_798_452_000)) && WatchState(nil) == WatchState())
+
+        // Watched offline: the later viewing wins, never the further one.
+        let day = Date(timeIntervalSince1970: 1_800_000_000), hour = 3600.0
+        func at(_ hours: Double) -> Date { day + hours * hour }
+        let today = at(100)
+        /// Two hours long, downloaded at hour 0 while the server stood at 20 minutes, last watched an hour before.
+        let base = WatchState(position: 1200, played: false, date: at(-1))
+        func viewing(_ seconds: Double, _ hours: Double, ended: Bool = false, known: WatchState? = base, runtime: Double = 7200) -> OfflineViewing {
+            var v = OfflineViewing(profileKey: "p", itemID: "i", runtime: runtime, known: known, added: at(0))
+            v.note(seconds, ended: ended, at: at(hours)); return v
+        }
+        func state(_ seconds: Double, _ hours: Double?, played: Bool = false) -> WatchState { WatchState(position: seconds, played: played, date: hours.map(at)) }
+        func outcome(_ v: OfflineViewing, _ s: WatchState, clock: Double = 0) -> OfflineViewing.Outcome { v.outcome(server: s, clock: clock, now: today) }
+
+        // nobody else watched: ours, even with a clock that is years off
+        precondition(outcome(viewing(3000, 5), base) == .init(position: 3000, date: at(5), state: state(3000, 5)))
+        precondition(outcome(viewing(3000, -50_000), base) == .init(position: 3000, state: state(3000, -1)))
+        precondition(outcome(viewing(3000, -50_000), state(5000, 9)).tellsNothing)
+        // both watched: the later one, never the further one
+        precondition(outcome(viewing(3000, 5), state(5000, 9)) == .init(state: state(5000, 9)))
+        precondition(outcome(viewing(1900, 9), state(5000, 5)).position == 1900)
+        // starting over offline, later than the television
+        precondition(outcome(viewing(600, 9), state(5000, 5)) == .init(position: 600, date: at(9), state: state(600, 9)))
+        // opened for a moment there: ours stays, though the television is later
+        precondition(outcome(viewing(3000, 5), state(1230, 9)).position == 3000)
+        // opened for a moment here: theirs stays, though this is later
+        precondition(outcome(viewing(1230, 9), state(5000, 5)) == .init(state: state(5000, 5)))
+        // own session closed by the server itself, with a later date and the last reported position
+        var echo = viewing(3000, 5); echo.note(3000, ended: false, at: at(5), known: base.reported(2900, of: 7200, at: at(4.9)))
+        precondition(outcome(echo, state(2900, 5.2)).position == 3000)
+        // finished
+        precondition(outcome(viewing(7190, 5, ended: true), base) == .init(position: 0, watched: true, date: at(5), state: state(0, 5, played: true)))
+        precondition(outcome(viewing(6600, 5), base).watched)
+        // finished here, later watched from the start there: their position, but seen
+        precondition(outcome(viewing(7190, 5, ended: true), state(900, 9)) == .init(watched: true, state: state(900, 9, played: true)))
+        // finished and started again
+        var again = viewing(7190, 5, ended: true); again.note(900, ended: false, at: at(6))
+        precondition(outcome(again, base) == .init(position: 900, watched: true, date: at(6), state: state(900, 6, played: true)))
+        // watched before, watched again offline: the flag is left alone
+        let seen = state(0, -1, played: true)
+        precondition(outcome(viewing(900, 5, known: seen), seen) == .init(position: 900, date: at(5), state: state(900, 5, played: true)))
+        // seen again to the end on both sides
+        precondition(outcome(viewing(7190, 5, ended: true, known: seen), state(0, 9, played: true)).tellsNothing)
+        precondition(outcome(viewing(7190, 9, ended: true, known: seen), state(0, 5, played: true)) == .init(position: 0, watched: true, date: at(9), state: state(0, 9, played: true)))
+        // an accidental look at a title seen before never resets a viewing elsewhere
+        precondition(outcome(viewing(40, 9, known: seen), state(3000, 5, played: true)) == .init(state: state(3000, 5, played: true)))
+        // ticked off by hand on the server, which keeps the old date: that stays, an unfinished position isn't sent
+        precondition(outcome(viewing(3000, 5), state(0, -1, played: true)) == .init(state: state(0, -1, played: true)))
+        precondition(outcome(viewing(7190, 5, ended: true), state(0, -1, played: true)) == .init(position: 0, watched: true, date: at(5), state: state(0, 5, played: true)))
+        // started over there by mistake and closed again, later than here: not begun, ours stays; but not for a mere look here
+        precondition(outcome(viewing(3000, 5), state(0, 9)).position == 3000)
+        precondition(outcome(viewing(1230, 5), state(0, 9)) == .init(state: state(0, 9)))
+        // marked as unwatched there: a mark is no viewing
+        precondition(outcome(viewing(3000, 5), state(0, nil)).position == 3000)
+        // the first five percent
+        precondition(outcome(viewing(100, 5, known: WatchState()), WatchState()).tellsNothing)
+        precondition(outcome(viewing(100, 5), base).position == 0)
+        // … which this device keeps: with nothing new on the server the title goes on there
+        precondition(viewing(100, 5, known: WatchState()).position(after: WatchState(), now: today) == 100)
+        precondition(viewing(100, 5).position(after: state(5000, 9), now: today) == 5000)
+        var media = OfflineMedia(file: URL(fileURLWithPath: "/f"), source: MediaSource(id: "i"), state: WatchState(position: 100), agreed: state(0, 5))
+        precondition(media.latest(state(0, 5.0001)).position == 100 && media.latest(state(5000, 9)).position == 5000 && media.latest(nil).position == 100)
+        media.viewing = viewing(100, 5)
+        precondition(media.latest(base).position == 100)
+        media.viewing = viewing(1230, 5)
+        precondition(media.latest(state(5000, 9)).position == 5000)
+        // watched to the end with the server in reach; before 12 it dates the beginning: nothing to tell a second time
+        var live = viewing(7190, 5, ended: true); live.note(7190, ended: true, at: at(5), known: base.reported(6000, of: 7200, at: at(4.999)))
+        precondition(outcome(live, state(0, 3, played: true)).tellsNothing && !outcome(viewing(7190, 5, ended: true), state(0, 3, played: true)).tellsNothing)
+        // paused: another position or a tick from elsewhere is noticed, a few seconds are not
+        precondition(base.movedOn(to: state(5000, 1)) && base.movedOn(to: state(1200, 1, played: true)) && !base.movedOn(to: state(1230, 1)))
+        // two files of a film: 12 dates the film along with the file, earlier servers date only the film
+        precondition(WatchState.usesVersion(state(300, 5), film: state(0, 5)) && !WatchState.usesVersion(state(0, nil), film: state(300, 5)))
+        precondition(!WatchState.usesVersion(state(300, 5), film: state(600, 6)) && WatchState.usesVersion(state(300, 6), film: state(600, 5)))
+        precondition(!WatchState.usesVersion(state(0, 6), film: state(600, 6)) && !WatchState.usesVersion(WatchState(), film: WatchState()))
+        // nothing new to tell
+        precondition(outcome(viewing(1200, 5), base).tellsNothing)
+        // clocks: this device runs 3 hours ahead, the television watched one hour later
+        precondition(outcome(viewing(3000, 5 + 3), state(5000, 6)).position == 3000)
+        precondition(outcome(viewing(3000, 5 + 3), state(5000, 6), clock: -3 * hour).tellsNothing)
+        precondition(outcome(viewing(3000, 500), base).date == today)
+        precondition(outcome(viewing(3000, 5), state(5000, 100 + 24)).position == 3000)
+        // from before 2.6: no date, no known state
+        var old = OfflineViewing(profileKey: "p", itemID: "i", runtime: 7200, position: 3000, added: at(0))
+        precondition(outcome(old, base) == .init(position: 3000, state: state(3000, -1)))
+        precondition(outcome(old, state(5000, 3)) == .init(state: state(5000, 3)))
+        old.finished = true; old.position = 0
+        precondition(outcome(old, base).watched && outcome(old, state(5000, 3)).tellsNothing)
+        // download from before 2.6, watched with 2.6
+        precondition(outcome(viewing(3000, 5, known: nil), state(5000, 9)).tellsNothing && outcome(viewing(3000, 9, known: nil), state(5000, 5)).position == 3000)
+        // two devices offline at once: the order in which they come back doesn't matter
+        func both(_ first: OfflineViewing, _ second: OfflineViewing) -> WatchState {
+            let one = outcome(first, base).state; return outcome(second, one).state
+        }
+        for (a, b) in [(viewing(3000, 5), viewing(2000, 7)), (viewing(7190, 5, ended: true), viewing(2000, 7)), (viewing(7190, 7, ended: true), viewing(2000, 5)),
+                       (viewing(1210, 7), viewing(4000, 5)), (viewing(600, 7), viewing(4000, 5)), (viewing(7190, 7, ended: true), viewing(7190, 5, ended: true))] {
+            let x = both(a, b), y = both(b, a)
+            precondition(x.position == y.position && x.played == y.played, "\(x) \(y)")
+        }
+        // telling it twice changes nothing
+        let once = outcome(viewing(3000, 5), base).state
+        precondition(outcome(viewing(3000, 5), once).tellsNothing)
+        let ended = outcome(viewing(7190, 5, ended: true), base).state
+        precondition(outcome(viewing(7190, 5, ended: true), ended).tellsNothing)
+        // storage
+        var list = OfflineViewings()
+        let other = OfflineViewing(profileKey: "q", itemID: "i", runtime: 7200, position: 100, added: at(0))
+        for one in [viewing(3000, 5), other, viewing(4000, 6)] { list.keep(one) }
+        let copy = try JSONDecoder().decode(OfflineViewings.self, from: JSONEncoder().encode(list))
+        precondition(copy == list && copy.of("p").map(\.position) == [4000] && copy["x", "p"] == nil)
+        list.settle(viewing(4000, 6))
+        precondition(list.of("p").isEmpty && list.of("q").count == 1)
+        // the player that is still open says it again when it closes; only watching on is something new
+        precondition(list.isSettled("i", "p", at: at(6)) && !list.isSettled("i", "p", at: at(6.1)) && !list.isSettled("i", "q", at: at(1)))
+        let relaunched = try JSONDecoder().decode(OfflineViewings.self, from: JSONEncoder().encode(list))
+        precondition(!relaunched.isSettled("i", "p", at: at(6)) && relaunched.of("q").count == 1)
     }
 
     /// "Aus Weiterschauen entfernen" and "Serie pausieren": gone from the rows until it is watched again, whichever device plays it.

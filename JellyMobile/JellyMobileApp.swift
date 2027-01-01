@@ -213,12 +213,14 @@ struct MainTabs: View {
     }
 
     private func syncDownloads() async {
+        var told = false
         for origin in model.shownOrigins {
-            guard let (client, session) = model.account(origin),
-                  origin == nil || !DownloadCenter.shared.records(profileKey: origin).isEmpty else { continue }
-            await DownloadCenter.shared.sync(client: client, session: session)
+            guard let (client, session) = model.account(origin), origin == nil || DownloadCenter.shared.concerns(session.key) else { continue }
+            told = await DownloadCenter.shared.sync(client: client, session: session) || told
             await DownloadCenter.shared.keepNextEpisodes(client: client, session: session, audioLanguage: model.languages(of: origin).audio)
         }
+        // "Weiterschauen" and "Nächste Folgen" were loaded before the server heard of it.
+        if told { model.contentChanged() }
     }
 
     #if DEBUG

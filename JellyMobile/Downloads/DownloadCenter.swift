@@ -3,49 +3,6 @@ import Foundation
 import UIKit
 #endif
 
-/// A film or episode saved on this device, with everything needed to show and play it without the server.
-struct DownloadRecord: Codable, Identifiable, Equatable {
-    enum State: String, Codable { case preparing, downloading, finished, failed }
-
-    /// Also the folder name.
-    let id: String
-    /// The profile it was saved for (`Session.key`); every profile sees only its own downloads.
-    let profileKey: String
-    let itemID: String
-    var name: String
-    var type: String?
-    var seriesID: String?
-    var seriesName: String?
-    var season: Int?
-    var episode: Int?
-    var runtime: Double
-    var quality: DownloadQuality
-    var state: State
-    var expectedBytes: Int64
-    var receivedBytes: Int64 = 0
-    var fileName: String?
-    var sourceID: String
-    /// The audio track a converted copy carries.
-    var audioIndex: Int?
-    var subtitleFiles: [Int: String] = [:]
-    var fontFiles: [String] = []
-    var hasImage = false
-    var intro: [Double]?
-    var creditsStart: Double?
-    /// Where it was left off and whether it was watched, also when that happened without a connection.
-    var position: Double = 0
-    var played = false
-    var needsSync = false
-    var added = Date()
-    var error: String?
-
-    var progress: Double {
-        guard state != .finished else { return 1 }
-        guard expectedBytes > 0 else { return 0 }
-        return min(0.99, Double(receivedBytes) / Double(expectedBytes))
-    }
-}
-
 /// Downloads on iPhone and iPad. A background `URLSession` carries on while Jelly is closed; the files live in
 /// Application Support (not purged by the system, not backed up to iCloud).
 @MainActor
@@ -67,6 +24,10 @@ final class DownloadCenter: NSObject, ObservableObject {
     }()
 
     private static let index = directory.appendingPathComponent("index.json")
+    /// Watched from a download and not settled with the server yet. A file of its own: a viewing outlives its download.
+    private static let viewingsFile = directory.appendingPathComponent("viewings.json")
+    private var viewings = OfflineViewings()
+    private var syncing: Task<Bool, Never>?
     static let sessionIdentifier = "de.jelly.downloads"
     private var urlSession: URLSession!
     private var lastProgressUpdate: [String: Date] = [:]
@@ -74,6 +35,8 @@ final class DownloadCenter: NSObject, ObservableObject {
     override private init() {
         super.init()
         records = (try? Data(contentsOf: Self.index)).flatMap { try? JSONDecoder().decode([DownloadRecord].self, from: $0) } ?? []
+        viewings = (try? Data(contentsOf: Self.viewingsFile)).flatMap { try? JSONDecoder().decode(OfflineViewings.self, from: $0) } ?? OfflineViewings()
+        adoptViewings()
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         configuration.sessionSendsLaunchEvents = true
         configuration.isDiscretionary = false
@@ -136,6 +99,9 @@ final class DownloadCenter: NSObject, ObservableObject {
                                  keepsStreamIndexes: record.quality == .original)
         if let intro = record.intro, intro.count == 2, intro[0] < intro[1] { media.intro = intro[0]...intro[1] }
         media.creditsStart = record.creditsStart
+        media.state = WatchState(position: record.position, played: record.played, date: record.server?.date)
+        media.agreed = record.server
+        media.viewing = viewings[record.itemID, record.profileKey]
         if let seriesID = record.seriesID {
             let order = { (r: DownloadRecord) in (r.season ?? 0) * 10_000 + (r.episode ?? 0) }
             let next = records(profileKey: profileKey)
@@ -228,8 +194,12 @@ final class DownloadCenter: NSObject, ObservableObject {
                                     episode: full.indexNumber, runtime: max(full.runtimeSeconds, Ticks.seconds(source.runTimeTicks)),
                                     quality: option.quality, state: .preparing, expectedBytes: option.bytes, sourceID: source.id,
                                     audioIndex: option.quality == .original ? nil : audioIndex)
-        record.position = full.resumeSeconds
-        record.played = full.isWatched
+        record.take(WatchState(await client.standing(full, version: source.id, user: user).userData))
+        // Deleted and loaded again before the server heard of the last viewing.
+        if let viewing = viewings[full.id, session.key] {
+            record.take(viewing)
+            record.needsSync = true
+        }
         records.append(record)
         persist()
 
@@ -309,29 +279,123 @@ final class DownloadCenter: NSObject, ObservableObject {
         persist()
     }
 
-    /// The position and watched state after playing; offline they wait for the next connection.
-    func notePlayback(itemID: String, profileKey: String?, position: Double, ended: Bool, offline: Bool) {
-        guard var record = record(itemID: itemID, profileKey: profileKey) else { return }
-        let played = ended || (record.runtime > 0 && position / record.runtime > 0.9)
-        record.position = played ? 0 : position
-        record.played = record.played || played
+    /// Where a title stands, while it plays from a download and when the player closes. Streaming a title that is also
+    /// saved only moves the download along; the server hears of it from the player. `date`: when the picture last ran.
+    func notePlayback(itemID: String, profileKey: String, seconds: Double, ended: Bool, date: Date, known: WatchState?,
+                      offline: Bool, closing: Bool) {
+        // A player that stood open while both sides agreed: nothing was watched since.
+        guard !viewings.isSettled(itemID, profileKey, at: date) else { return }
+        let saved = record(itemID: itemID, profileKey: profileKey)
+        // Without a record: watched to the end and deleted right away ("Löschen & Weiter").
+        guard var viewing = viewings[itemID, profileKey] ?? saved.map({ OfflineViewing($0) }) else { return }
+        viewing.note(seconds, ended: ended, at: date, known: known)
+        if offline {
+            viewings.keep(viewing)
+            persistViewings()
+        }
+        // The list on screen changes once, when the player closes.
+        guard closing, var record = saved else { return }
+        record.take(viewing)
         if offline { record.needsSync = true }
         update(record)
     }
 
-    /// Sends positions measured offline to the server once it answers again.
-    func sync(client: JellyfinClient, session: Session) async {
-        for record in records(profileKey: session.key) where record.needsSync {
+    /// Whether this profile has downloads or viewings the server should hear of.
+    func concerns(_ profileKey: String) -> Bool { !records(profileKey: profileKey).isEmpty || !viewings.of(profileKey).isEmpty }
+
+    /// Compares what was watched here with the server, tells it what is later here, and brings the downloads to its
+    /// state. True if the server was told something. One after the other: launch and return to the app ask at once.
+    @discardableResult
+    func sync(client: JellyfinClient, session: Session) async -> Bool {
+        let earlier = syncing
+        let task = Task {
+            _ = await earlier?.value
+            return await compare(client: client, session: session)
+        }
+        syncing = task
+        return await task.value
+    }
+
+    private func compare(client: JellyfinClient, session: Session) async -> Bool {
+        let waiting = viewings.of(session.key)
+        var told = false
+        for viewing in waiting {
             do {
-                try await client.saveUserData(user: session.userID, itemID: record.itemID, seconds: record.position, played: record.played)
-                if var current = self.record(itemID: record.itemID, profileKey: session.key) {
-                    current.needsSync = false
-                    update(current)
+                let place = try await client.watchPlace(user: session.userID, id: viewing.itemID, version: viewing.sourceID)
+                let clock = ServerClock.offset(at: client.server)
+                let outcome = viewing.outcome(server: place.state, clock: clock)
+                if !outcome.tellsNothing {
+                    try await client.tell(outcome, user: session.userID, itemID: viewing.itemID, place: place.id)
+                    told = true
+                    Diagnostics.log("offline viewing \(viewing.itemID): told \(Int(outcome.position ?? -1))s watched=\(outcome.watched)")
                 }
+                settle(viewing, outcome.state, position: viewing.position(after: place.state, clock: clock))
+            } catch JellyError.server(404) {
+                // The title is gone from the server, or this profile may no longer see it.
+                settle(viewing, nil)
+            } catch JellyError.server(let code) {
+                Diagnostics.log("offline viewing \(viewing.itemID): server \(code)")
             } catch {
-                return
+                return told
             }
         }
+        // The rest may have been watched elsewhere meanwhile. What is on screen right now stays as it is.
+        let open = PlaybackHub.shared.player?.item.id
+        let rest = records(profileKey: session.key).filter {
+            $0.state == .finished && $0.itemID != open && viewings[$0.itemID, $0.profileKey] == nil
+        }
+        for start in stride(from: 0, to: rest.count, by: 100) {
+            let part = rest[start..<min(start + 100, rest.count)]
+            // In a list the server only speaks of the film, not of its second version.
+            guard var states = try? await client.watchStates(user: session.userID, ids: part.filter { $0.sourceID == $0.itemID }.map(\.itemID)) else { return told }
+            for record in part where record.sourceID != record.itemID {
+                states[record.itemID] = try? await client.watchPlace(user: session.userID, id: record.itemID, version: record.sourceID).state
+            }
+            for record in part {
+                // Nothing new there: then the place on this device counts, also in the first minutes the server doesn't keep.
+                guard let state = states[record.itemID], viewings[record.itemID, record.profileKey] == nil,
+                      var current = records.first(where: { $0.id == record.id }), current.server?.isSame(as: state) != true else { continue }
+                current.take(state)
+                update(current)
+            }
+        }
+        return told
+    }
+
+    /// Both agree now. Watched on while the answer was under way: then that is for the next time.
+    private func settle(_ viewing: OfflineViewing, _ state: WatchState?, position: Double = 0) {
+        guard viewings[viewing.itemID, viewing.profileKey] == viewing else { return }
+        viewings.settle(viewing)
+        persistViewings()
+        guard var record = record(itemID: viewing.itemID, profileKey: viewing.profileKey) else { return }
+        if let state {
+            record.take(state)
+            record.position = position
+        }
+        record.needsSync = false
+        update(record)
+    }
+
+    /// After a launch: what Jelly before 2.6 left waiting becomes a viewing without a date, and every download shows its
+    /// latest viewing, also when Jelly was ended in the middle of it.
+    private func adoptViewings() {
+        var adopted = false
+        for index in records.indices {
+            let record = records[index]
+            guard let viewing = viewings[record.itemID, record.profileKey] ?? (record.needsSync ? OfflineViewing(waiting: record) : nil) else { continue }
+            viewings.keep(viewing)
+            records[index].take(viewing)
+            records[index].needsSync = true
+            adopted = true
+        }
+        // Only then: a list that couldn't be read must not be overwritten by an empty one.
+        guard adopted else { return }
+        persistViewings()
+        persist()
+    }
+
+    private func persistViewings() {
+        try? JSONEncoder().encode(viewings).write(to: Self.viewingsFile, options: .atomic)
     }
 
     static let autoNextKey = "autoDownloadNext"
@@ -362,7 +426,8 @@ final class DownloadCenter: NSObject, ObservableObject {
                 }
             }
             let before = Set(episodes[..<index].map(\.id))
-            for record in saved where record.state == .finished && record.played && !record.needsSync && before.contains(record.itemID) {
+            let open = PlaybackHub.shared.player?.item.id
+            for record in saved where record.state == .finished && record.played && !record.needsSync && record.itemID != open && before.contains(record.itemID) {
                 remove(record)
             }
         }

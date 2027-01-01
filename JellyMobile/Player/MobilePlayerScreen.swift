@@ -241,6 +241,8 @@ struct PlaybackStage: View {
     /// Automatic skipping happens once; seeking back into the intro afterwards is deliberate.
     @State private var introSkipped = false
     @State private var countdown = 10
+    /// "Abspann überspringen" counts as watched, also where the credits begin early.
+    @State private var creditsSkipped = false
     /// How far the picture follows a downward swipe that closes the player.
     @State private var dismissDrag: CGFloat = 0
     @State private var backgroundTask: Task<Void, Never>?
@@ -309,7 +311,7 @@ struct PlaybackStage: View {
                 PlayerFailureView(message: message, retry: {
                     // Once more, with the software decoder for everything.
                     replace(PlaybackRequest(item: player.item, mediaSourceID: request.mediaSourceID, forceSoftware: true,
-                                            offline: request.offline))
+                                            offline: request.offline == nil ? nil : model.offlineCopy(player.item)))
                 }, close: { dismiss() })
                 .transition(.opacity)
             }
@@ -338,6 +340,8 @@ struct PlaybackStage: View {
             system.bind(player: player, client: model.client(for: player.item))
             if let engine = player.aether { pip.bind(engine) }
             pip.onStopInBackground = { [weak player] in player?.enterBackground() }
+            // Every few seconds: without a server nobody else would know, should Jelly be ended in the middle.
+            if player.offline != nil { player.onWatched = { note(closing: false) } }
             await player.start(fromBeginning: request.fromBeginning, mediaSourceID: request.mediaSourceID,
                                preference: request.forceSoftware ? .software : enginePreference,
                                languages: model.languages(of: request.item.origin),
@@ -350,8 +354,7 @@ struct PlaybackStage: View {
             system.tearDown()
             ReviewPrompt.notePlayback(fraction: player.duration > 0 ? player.position / player.duration : 0,
                                       ended: player.phase == .ended)
-            DownloadCenter.shared.notePlayback(itemID: player.item.id, profileKey: player.item.origin ?? model.session?.key, position: player.position,
-                                               ended: player.phase == .ended, offline: player.offline != nil)
+            note(closing: true)
             player.stop()
             model.contentChanged()
         }
@@ -509,6 +512,14 @@ struct PlaybackStage: View {
 
     private func playNext() { player.playNextEpisode() }
 
+    /// Where the title stands, for a download of it on this device. A picture that never ran leaves it as it was.
+    private func note(closing: Bool) {
+        guard let date = player.lastWatched, let profile = player.item.origin ?? model.session?.key else { return }
+        DownloadCenter.shared.notePlayback(itemID: player.item.id, profileKey: profile, seconds: player.position,
+                                           ended: player.phase == .ended || creditsSkipped, date: date, known: player.known,
+                                           offline: player.offline != nil, closing: closing)
+    }
+
     private func open(_ episode: BaseItem) {
         // The new episode's own download is untouched; capture it before removing the one just watched.
         let offline = model.offlineCopy(episode)
@@ -532,6 +543,8 @@ struct PlaybackStage: View {
         guard player.offline != nil,
               let record = DownloadCenter.shared.record(itemID: player.item.id, profileKey: player.item.origin ?? model.session?.key)
         else { return }
+        // Without a connection the viewing waits longer than the file.
+        note(closing: false)
         DownloadCenter.shared.remove(record)
     }
 
@@ -542,6 +555,7 @@ struct PlaybackStage: View {
         case .skipCredits:
             PlayerSkipButton(title: String(localized: "Abspann überspringen"), systemImage: "forward.fill", lifted: showsControls) {
                 let item = player.item
+                creditsSkipped = true
                 Task { await model.setWatched(item, true) }
                 dismiss()
             }

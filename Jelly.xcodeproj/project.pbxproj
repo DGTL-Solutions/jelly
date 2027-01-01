@@ -24,6 +24,7 @@
 		09FF9478E26C050C3AAC6FE6 /* DownloadActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936ADA353ECF4E79958F88C7 /* DownloadActivity.swift */; };
 		0A09A2BBB2020BC006871A1E /* SyncPlayViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 595FBF8317ACF40E13B05216 /* SyncPlayViews.swift */; };
 		0AA9095AA2351714FEC666CE /* Servarr.swift in Sources */ = {isa = PBXBuildFile; fileRef = F509DAF741EAD6BC2C206D4E /* Servarr.swift */; };
+		0E7BAE9A0572DB59A93652F7 /* OfflineViewings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA0BADB19ABB9ABBF4B722B /* OfflineViewings.swift */; };
 		0F3821BBAB8BF6CC8C2C03CD /* EpisodeWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = E429CA8686A6F4F576950CF4 /* EpisodeWatcher.swift */; };
 		0F39EBD7D5A9E642E16AE722 /* SeriesRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88C2E693885045E528A7036B /* SeriesRules.swift */; };
 		0F8E5CD0D917AA032F23846F /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B966622C44FE45B8F3B7A627 /* Downloads.swift */; };
@@ -54,6 +55,7 @@
 		25F1811AD13CB81011EC0287 /* Servarr.swift in Sources */ = {isa = PBXBuildFile; fileRef = F509DAF741EAD6BC2C206D4E /* Servarr.swift */; };
 		279A7BC7E51840F599D9A58E /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B966622C44FE45B8F3B7A627 /* Downloads.swift */; };
 		27C2ADC48C202F6F42C971E1 /* RemoteTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE78F0CACF654A29518C2DE6 /* RemoteTimeline.swift */; };
+		2A3FF711AE44E8C62438922D /* OfflineViewings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA0BADB19ABB9ABBF4B722B /* OfflineViewings.swift */; };
 		2A7B21CE7F0EF49C0F633F32 /* Artwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = C96C3A92A4D42FD38CE47AF6 /* Artwork.swift */; };
 		2A87DADC068EC6B87258CEA6 /* OnboardingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DED9178C2D1CC383208FFDD /* OnboardingFlow.swift */; };
 		2AFC2950FEE5B8F8F5E555F1 /* ServerMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86D77A598815183E0FDBA153 /* ServerMerge.swift */; };
@@ -237,6 +239,7 @@
 		B246A85F7AA3D45632393A7B /* License-libunibreak.txt in Resources */ = {isa = PBXBuildFile; fileRef = 94F87B2395557693FA1B83AD /* License-libunibreak.txt */; };
 		B38C3D2A704F1EF0DB3235CA /* RemoteSubtitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30545D53DCB0B0E1433826E1 /* RemoteSubtitles.swift */; };
 		B393658D6FA47A2E18655219 /* SeerrAdmin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E83719419E4431E593B73B /* SeerrAdmin.swift */; };
+		B3B7272686EAFFC0AE81A6AA /* OfflineViewings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA0BADB19ABB9ABBF4B722B /* OfflineViewings.swift */; };
 		B4B7DFFCA5369EA3E68FAD45 /* HiddenTitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50006D37F77033590574D54 /* HiddenTitles.swift */; };
 		B5696371FB4F774499825FB7 /* KidsPIN.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C591F8E9FE0B93A64E044E5 /* KidsPIN.swift */; };
 		B572DCFFE575BF951B23A602 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2C8B16BBF610F5334BD640 /* Models.swift */; };
@@ -436,6 +439,7 @@
 		3B88783DC50BCFEA5F9F3D7F /* SeerrAdminViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeerrAdminViews.swift; sourceTree = "<group>"; };
 		3C2A0071BF03804F41D92C13 /* IntroDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroDetector.swift; sourceTree = "<group>"; };
 		3C5C9582D71639711F6C0053 /* SecureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureStore.swift; sourceTree = "<group>"; };
+		3DA0BADB19ABB9ABBF4B722B /* OfflineViewings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineViewings.swift; sourceTree = "<group>"; };
 		3F6D327CE5691AA80F76E121 /* PlaybackSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSupport.swift; sourceTree = "<group>"; };
 		425F808A453B51C24FD063EB /* MacCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCompat.swift; sourceTree = "<group>"; };
 		5493A12CF046A02426D462CB /* Jelly.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Jelly.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -645,6 +649,7 @@
 				8C591F8E9FE0B93A64E044E5 /* KidsPIN.swift */,
 				3B2C8B16BBF610F5334BD640 /* Models.swift */,
 				86ADF9351ED5418707746916 /* NetworkProbe.swift */,
+				3DA0BADB19ABB9ABBF4B722B /* OfflineViewings.swift */,
 				F489574CDDE3C5009504FE6B /* PlaybackCoordinator.swift */,
 				3F6D327CE5691AA80F76E121 /* PlaybackSupport.swift */,
 				E890BBF9243765E0E59A8304 /* PreparedEpisode.swift */,
@@ -1289,6 +1294,7 @@
 				187F4E554AA36F062D7A2BF6 /* MobilePlayerSystem.swift in Sources */,
 				D5D4D4BB2D189D69AF8F2190 /* Models.swift in Sources */,
 				60A94A7CE4141944BB3700E7 /* NetworkProbe.swift in Sources */,
+				B3B7272686EAFFC0AE81A6AA /* OfflineViewings.swift in Sources */,
 				85C11843F7129867C80597AA /* OnboardingFlow.swift in Sources */,
 				D22F0ECB0DFEA1C0BF4ED13C /* PaywallBenefits.swift in Sources */,
 				3E369E24A26A7B787E346796 /* PlaybackCoordinator.swift in Sources */,
@@ -1373,6 +1379,7 @@
 				194266DE028B05FCE402682C /* LibraryViews.swift in Sources */,
 				B572DCFFE575BF951B23A602 /* Models.swift in Sources */,
 				8F921C84662D0521715ED1D4 /* NetworkProbe.swift in Sources */,
+				0E7BAE9A0572DB59A93652F7 /* OfflineViewings.swift in Sources */,
 				02071587F600733EDD6FACA2 /* OnboardingView.swift in Sources */,
 				CBB74252BA3A43878F76D225 /* PaywallBenefits.swift in Sources */,
 				224FEA91EBB9C372EB3FBB4A /* PaywallView.swift in Sources */,
@@ -1490,6 +1497,7 @@
 				B92BDAE284173B8068148EF4 /* MobilePlayerScreen.swift in Sources */,
 				907536CDD091354100539A0C /* Models.swift in Sources */,
 				C5317E05B9840267C8FB8A04 /* NetworkProbe.swift in Sources */,
+				2A3FF711AE44E8C62438922D /* OfflineViewings.swift in Sources */,
 				2A87DADC068EC6B87258CEA6 /* OnboardingFlow.swift in Sources */,
 				41C87FAB2227F4CB2A392573 /* PaywallBenefits.swift in Sources */,
 				794F6DF72C906A89315150B1 /* PlaybackCoordinator.swift in Sources */,
