@@ -45,6 +45,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var knownServers: [KnownServer]
     /// "Wer schaut gerade?" before the library, at launch with several profiles or after "Profil wechseln".
     @Published var choosingProfile: Bool
+    /// The server ended the sign-in of the kids profile in use here: nothing of the others shows until a parent entered the PIN or it signed in again.
+    @Published private(set) var endedKids: Session?
     /// Onboarding shown on top of an existing account to add another profile.
     @Published var addingAccount = false
     /// Server whose user picker should open directly, e.g. when adding a profile.
@@ -102,6 +104,8 @@ final class AppModel: ObservableObject {
     private(set) lazy var link = SessionLink(model: self)
     private(set) lazy var syncPlay = SyncPlay(model: self)
     private(set) lazy var sharePlay = SharePlay(model: self)
+    /// "Meine Liste" of the active profile.
+    private(set) lazy var myList = MyList(model: self)
     #if DEBUG
     private var debugJoining = false
     #endif
@@ -113,6 +117,7 @@ final class AppModel: ObservableObject {
         defaults.set(deviceID, forKey: "deviceID")
         accounts = store.accounts
         session = store.active
+        endedKids = store.endedKids
         choosingProfile = store.accounts.count > 1 && (defaults.object(forKey: "askProfileOnLaunch") as? Bool ?? true)
         knownServers = (defaults.data(forKey: "knownServers")).flatMap { try? JSONDecoder().decode([KnownServer].self, from: $0) } ?? []
         // Only the profiles from before 2.6 go on with the track memory everyone shared (`SeriesRule.shared`).
@@ -276,9 +281,11 @@ final class AppModel: ObservableObject {
         withAnimation(.easeInOut(duration: 0.4)) {
             addingAccount = false
             choosingProfile = false
+            endedKids = nil
             self.session = session
         }
         loadSeerr()
+        myList.reset()
         contentChanged()
         if let password {
             Task { await connectSeerrAutomatically(username: result.user.name, password: password, user: result.user) }
@@ -343,6 +350,7 @@ final class AppModel: ObservableObject {
             choosingProfile = false
         }
         loadSeerr()
+        myList.reset()
         contentChanged()
         Task { await refreshAccount() }
     }
@@ -355,7 +363,8 @@ final class AppModel: ObservableObject {
     private func performAddProfile() {
         // The server list lives in user defaults, the profiles in the keychain: after a reinstall only the profiles
         // remain, so the active session stands in for its server.
-        preselectedServer = knownServers.first { $0.url == session?.server } ?? session.map {
+        let current = session ?? store.endedKids
+        preselectedServer = knownServers.first { $0.url == current?.server } ?? current.map {
             KnownServer(id: $0.serverID ?? $0.server.absoluteString, name: $0.serverName ?? $0.server.host() ?? $0.server.absoluteString,
                         url: $0.server, version: nil)
         }
@@ -363,7 +372,19 @@ final class AppModel: ObservableObject {
     }
 
     func cancelAddingProfile() {
-        withAnimation { addingAccount = false }
+        withAnimation {
+            addingAccount = false
+            // After the sign-in of a kids profile ended there is no profile to go back to, only the choice.
+            if session == nil { choosingProfile = true }
+        }
+    }
+
+    /// The PIN was entered on the page of a kids profile whose sign-in ended. Until a profile is chosen nothing is saved: after a restart the page is back.
+    func leaveEndedKids() {
+        withAnimation(.easeInOut(duration: 0.4)) {
+            endedKids = nil
+            choosingProfile = true
+        }
     }
 
     /// Validates the stored token and loads the user's preferences.
@@ -390,15 +411,24 @@ final class AppModel: ObservableObject {
         syncPlay.reset()
         link.disconnect()
         PlayerController.forgetPrepared()
-        KidsPIN.setRating(nil, for: session)
+        // Where the server ended the sign-in, the age limit waits for the profile to sign in again.
+        if expired { KidsPIN.signInEnded(session) } else { KidsPIN.setRating(nil, for: session) }
         note(nil, of: session.key)
         let client = client
         store.accounts.removeAll { $0.key == session.key }
-        store.activeKey = store.accounts.first?.key
+        // A kids profile stays the one in use, so a child doesn't land on someone else's.
+        if store.endedKids == nil { store.activeKey = store.accounts.first?.key }
         persistAccounts()
         user = nil
         serverInfo = nil
+        if store.endedKids != nil {
+            playback = nil
+            parentAction = nil
+            addingAccount = false
+            showsPaywall = false
+        }
         withAnimation(.easeInOut(duration: 0.4)) {
+            endedKids = store.endedKids
             self.session = store.active
             choosingProfile = store.accounts.count > 1
         }
@@ -406,7 +436,9 @@ final class AppModel: ObservableObject {
         // Who signs out takes the lists off this device. Where the server ended the sign-in they stay for a while, and nothing can be sent any more.
         if expired { SyncCenter.shared.signInEnded(session.key) }
         let unsent = expired ? [:] : SyncCenter.shared.forget(session.key)
+        myList.forget(session)
         loadSeerr()
+        myList.reset()
         contentChanged()
         guard !expired else { return }
         await client?.add(unsent, user: session.userID)
@@ -740,6 +772,7 @@ final class AppModel: ObservableObject {
         guard let (client, session) = account(item.origin) else { return }
         try? await client.setPlayed(user: session.userID, id: item.id, watched)
         if watched { noteWatched(item, in: session.key) }
+        myList.noteEdit()
         contentChanged()
     }
 
@@ -760,7 +793,7 @@ final class AppModel: ObservableObject {
             return
         }
         guard url.scheme == "jelly", let action = url.host(), let id = url.pathComponents.dropFirst().first,
-              let client, let session, let item = try? await client.item(user: session.userID, id: id) else { return }
+              let item = await linked(id) else { return }
         choosingProfile = false
         if action == "play" {
             // A series from "Neu in deiner Mediathek" starts with its next episode.
@@ -768,6 +801,14 @@ final class AppModel: ObservableObject {
         } else {
             pendingOpen = item
         }
+    }
+
+    /// A title named from outside (link, Spotlight, Handoff, notification). The server answers for one title without looking at the age limit of a
+    /// kids profile, so what is above it doesn't open.
+    func linked(_ id: String) async -> BaseItem? {
+        guard let client, let session, let item = try? await client.item(user: session.userID, id: id) else { return nil }
+        guard isKids else { return item }
+        return await client.singles([id], user: session.userID).first
     }
 
     #if DEBUG

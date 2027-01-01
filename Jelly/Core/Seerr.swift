@@ -185,9 +185,13 @@ struct SeerrClient: Sendable {
             /// Same as the `id` of the matching `Title`.
             var key: String { "\(mediaType)-\(tmdbId)" }
         }
+        struct Season: Decodable { var seasonNumber: Int; var status: Int? }
         var id: Int
         var status: Int
         var media: Media?
+        /// What exactly was asked for: the seasons of a series, and whether in 4K.
+        var seasons: [Season]?
+        var is4k: Bool?
     }
 
     // MARK: Transport
@@ -427,8 +431,8 @@ struct SeerrClient: Sendable {
     private struct Requests: Decodable { var results: [Request] }
 
     /// The signed-in user's latest requests, newest first.
-    func myRequests(userID: Int) async throws -> [Request] {
-        let response: Requests = try await get("request", query: "take=20&skip=0&sort=added&filter=all&requestedBy=\(userID)")
+    func myRequests(userID: Int, take: Int = 20) async throws -> [Request] {
+        let response: Requests = try await get("request", query: "take=\(take)&skip=0&sort=added&filter=all&requestedBy=\(userID)")
         return response.results
     }
 

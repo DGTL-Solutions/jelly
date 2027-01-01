@@ -53,3 +53,30 @@ struct RemoteTimeline: Equatable {
         trustsReportsFrom = now.addingTimeInterval(5)
     }
 }
+
+/// Names for the devices to choose from. Every iPhone calls itself "iPhone": only where a name comes up twice, the profile
+/// on the device is added, and a number where that is the same as well.
+enum DeviceNames {
+    struct Device {
+        let id: String, name: String
+        var profile: String?
+        /// Stays the same while the device is known to the server, so its number does too.
+        var order: String
+    }
+
+    static func distinct(_ devices: [Device]) -> [String: String] {
+        var names: [String: String] = [:]
+        for (name, same) in Dictionary(grouping: devices, by: \.name) {
+            let differ = Set(same.map(\.profile)).count > 1
+            let labels = Dictionary(grouping: same) { device in
+                differ ? device.profile.map { "\(name) (\($0))" } ?? name : name
+            }
+            for (label, equal) in labels {
+                for (index, device) in equal.sorted(by: { ($0.order, $0.id) < ($1.order, $1.id) }).enumerated() {
+                    names[device.id] = equal.count > 1 ? "\(label) \(index + 1)" : label
+                }
+            }
+        }
+        return names
+    }
+}

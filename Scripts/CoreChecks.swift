@@ -248,6 +248,12 @@ struct CoreChecks {
         precondition(Access.lifetime.canPlay && Access.lifetime.isActive && !Access.lifetime.isSubscription)
         precondition(Access.trial(daysLeft: 3).isSubscription && Access.subscribed.isSubscription && !Access.expired.isSubscription && !Access.expired.isActive)
         // The remote's clock runs on between two reports, holds a jump until the device confirms it and ignores old reports.
+        // Devices of the same name: the profile where it differs, otherwise a number, whatever order the server lists them in.
+        func device(_ id: String, _ name: String, _ profile: String?) -> DeviceNames.Device { .init(id: id, name: name, profile: profile, order: id) }
+        precondition(DeviceNames.distinct([device("2", "Apple TV", "Mia"), device("1", "Apple TV", "Mia"), device("3", "iPhone", "Tom")])
+            == ["1": "Apple TV 1", "2": "Apple TV 2", "3": "iPhone"])
+        precondition(DeviceNames.distinct([device("1", "iPad", "Mia"), device("2", "iPad", "Tom"), device("4", "iPad", "Tom"), device("3", "iPad", nil)])
+            == ["1": "iPad (Mia)", "2": "iPad (Tom) 1", "4": "iPad (Tom) 2", "3": "iPad"])
         var timeline = RemoteTimeline()
         func at(_ seconds: Double) -> Double { timeline.position(at: now.addingTimeInterval(seconds), duration: 1000) }
         precondition(at(0) == 0)
@@ -368,9 +374,10 @@ struct CoreChecks {
         try checkSync()
         try await checkContinue()
         try checkTracks()
+        try checkList()
         try checkOffline()
         try checkExtras(client)
-        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series, the latest viewing, extras.")
+        print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series, the latest viewing, extras, the viewer's own list.")
     }
 }
 
@@ -882,5 +889,117 @@ extension CoreChecks {
         precondition(alone.map(\.id) == ["m0", "m1"])
         let none = await ContinueRows.filled(3, size: 2, from: nil, shows: { _ in true }) { _ in throw JellyError.server(500) }
         precondition(none.isEmpty)
+    }
+
+    static func checkList() throws {
+        func title(_ id: String, _ name: String, _ year: Int?, _ ids: [String: String] = [:], type: String = "Movie", origin: String? = nil) -> BaseItem {
+            var item = BaseItem(id: id, name: name, type: type)
+            (item.productionYear, item.providerIds, item.origin) = (year, ids, origin)
+            return item
+        }
+        let wished = try JSONDecoder().decode(SeerrClient.Title.self, from: Data(#"{"id":603,"mediaType":"movie","title":"Matrix","releaseDate":"1999-03-31","posterPath":"/p.jpg","mediaInfo":{"status":5,"jellyfinMediaId":"abc"}}"#.utf8))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // "Meine Liste": one key from the library and from Jellyseerr; home videos go by their own number, episodes can't be kept.
+        func id(_ number: Int) -> String { String(format: "%032x", number) }
+        precondition(BookmarkKey.make(title(id(1), "Matrix", 1999, ["Tmdb": "603"])) == "movie-603" && BookmarkKey.make(wished) == "movie-603")
+        precondition(BookmarkKey.make(title(id(2), "Serie", 2011, ["Tmdb": "603"], type: "Series")) == "tv-603")
+        precondition(BookmarkKey.make(title(id(3), "Urlaub", 2020, type: "Video")) == "item-" + id(3))
+        precondition(BookmarkKey.make(title(id(3), "Ohne Nummer", 2020, ["Tmdb": "0"])) == "item-" + id(3))
+        for type in ["Episode", "Season", "BoxSet", "Playlist", "Trailer"] { precondition(BookmarkKey.make(title(id(4), "X", nil, type: type)) == nil, type) }
+        // What Jellyseerr names has to fit in kind and number; a library without TMDB numbers is taken at its word.
+        precondition(BookmarkKey.fits("movie-603", title(id(1), "Matrix", 1999, ["Tmdb": "603"])) && BookmarkKey.fits("tv-5", title(id(1), "S", nil, ["Tvdb": "9"], type: "Series")))
+        precondition(!BookmarkKey.fits("movie-603", title(id(1), "Dune", 2021, ["Tmdb": "5"])) && !BookmarkKey.fits("movie-603", title(id(1), "S", nil, ["Tmdb": "603"], type: "Series")))
+        // Unreadable numbers never reach the server: with nothing else in `Ids` it would answer with the whole library.
+        precondition(JellyfinClient.usableIDs(["mock", "", id(1), "5FC439B7-2F0B-8813-3CBC-5C5957456657"]) == [id(1), "5fc439b72f0b88133cbc5c5957456657"])
+        // An entry as it lies on the server. Fields of later versions are ignored.
+        let kept = Bookmark(added: 1_800_000_000, name: "Matrix", year: 1999, item: id(1))
+        let copy = try JSONDecoder().decode(Bookmark.self, from: JSONEncoder().encode(kept))
+        precondition(copy == kept)
+        let later = try JSONDecoder().decode(Bookmark.self, from: Data(#"{"added":1800000000,"name":"Matrix","later":true}"#.utf8))
+        precondition(later.item == nil)
+        // Years to look through: one of leeway; what was new or undated when it was kept may come later.
+        precondition(kept.years(now: now) == 1998...2000)
+        precondition(Bookmark(added: 1_800_000_000, name: "", year: 2027).years(now: now.addingTimeInterval(1096 * 86_400)) == 2026...2031)
+        precondition(Bookmark(added: 1_800_000_000, name: "").years(now: now) == 2026...2028)
+
+        // Jellyseerr's answers. 1: asked again after it was declined. 2: declined. 3: failed. 4: an older Jellyseerr, where a request stays
+        // approved for good. 5: only in 4K. 6: season 2 is missing. 7: all asked for is there. 8: fetched once, deleted since. 10: complete, a 4K version on
+        // its way. 11: a season in the middle of airing. 9: being loaded.
+        let asked = try JSONDecoder().decode([SeerrClient.Request].self, from: Data(#"""
+        [{"id":12,"status":1,"media":{"tmdbId":1,"mediaType":"movie","status":2}},
+         {"id":11,"status":3,"media":{"tmdbId":1,"mediaType":"movie","status":2}},
+         {"id":10,"status":3,"media":{"tmdbId":2,"mediaType":"movie","status":1}},
+         {"id":9,"status":4,"media":{"tmdbId":3,"mediaType":"movie","status":1}},
+         {"id":8,"status":2,"media":{"tmdbId":4,"mediaType":"movie","status":5,"jellyfinMediaId":"mock"}},
+         {"id":7,"status":2,"is4k":true,"media":{"tmdbId":5,"mediaType":"movie","status":1,"status4k":3}},
+         {"id":6,"status":2,"seasons":[{"seasonNumber":2,"status":2}],"media":{"tmdbId":6,"mediaType":"tv","status":4,"seasons":[{"seasonNumber":1,"status":5},{"seasonNumber":2,"status":3}]}},
+         {"id":5,"status":2,"seasons":[{"seasonNumber":1,"status":2}],"media":{"tmdbId":7,"mediaType":"tv","status":4,"seasons":[{"seasonNumber":1,"status":5},{"seasonNumber":2,"status":1}]}},
+         {"id":4,"status":5,"media":{"tmdbId":8,"mediaType":"movie","status":7}},
+         {"id":3,"status":2,"is4k":true,"seasons":[{"seasonNumber":1,"status":2}],"media":{"tmdbId":10,"mediaType":"tv","status":5,"status4k":3,"seasons":[{"seasonNumber":1,"status":5,"status4k":3}]}},
+         {"id":2,"status":2,"seasons":[{"seasonNumber":1,"status":2}],"media":{"tmdbId":11,"mediaType":"tv","status":4,"seasons":[{"seasonNumber":1,"status":4}]}},
+         {"id":1,"status":2,"media":{"tmdbId":9,"mediaType":"movie","status":3,"downloadStatus":[{"size":10,"sizeLeft":5,"status":"downloading"}]}},
+         {"id":0,"status":2}]
+        """#.utf8))
+        let wishes = WishState.all(asked)
+        func state(_ key: String, _ item: BaseItem? = nil, was: Bool = false) -> String {
+            let (state, note) = BookmarkState.of(item, wish: wishes[key], wasThere: was)
+            return "\(state) \(note ?? "-")"
+        }
+        let film = title(id(1), "Film", 2020, ["Tmdb": "1"]), series = title(id(6), "Serie", 2020, ["Tmdb": "6"], type: "Series")
+        precondition(state("movie-1") == "requested Wartet auf Freigabe" && state("movie-1", film) == "playable -")
+        precondition(state("movie-2") == "noted Wunsch abgelehnt" && state("movie-3") == "noted Wunsch fehlgeschlagen")
+        precondition(state("movie-4") == "requested Noch nicht in deiner Mediathek" && state("movie-4", was: true) == "noted Nicht mehr in deiner Mediathek")
+        precondition(state("movie-5") == "requested Wartet auf Download")
+        precondition(state("tv-6", series) == "partial Fehlt noch: S2" && state("tv-6") == "requested Wartet auf Download", state("tv-6", series))
+        precondition(state("tv-7", series) == "playable -" && state("tv-10", series) == "playable -" && state("tv-11", series) == "partial Weitere Folgen kommen noch")
+        precondition(state("movie-8") == "noted -" && state("movie-8", was: true) == "noted Nicht mehr in deiner Mediathek")
+        precondition(state("movie-9") == "requested Lädt · 50 %" && state("movie-77") == "noted -", state("movie-9"))
+
+        // The page: groups in order, the newest first in each; a title kept twice shows once; what nobody can read stays away.
+        func account(_ profile: String, _ origin: String?, _ entries: [String: Bookmark], _ items: [BaseItem], asked: [String]? = nil) -> ListCard.Account {
+            ListCard.Account(profile: profile, origin: origin, bookmarks: Bookmarks(entries), items: Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) }),
+                             asked: Set(asked ?? items.map(\.id)), wishes: origin == nil ? wishes : [:])
+        }
+        let mine = account("me", nil, [
+            "movie-1": Bookmark(added: 100, name: "Film", item: id(1)), "item-" + id(1): Bookmark(added: 50, name: "Film", item: id(1)),
+            "tv-6": Bookmark(added: 200, name: "Serie", item: id(6)), "movie-9": Bookmark(added: 300, name: "Unterwegs", year: 2027, poster: "/p.jpg"),
+            "movie-77": Bookmark(added: 500, name: "Später"), "movie-88": Bookmark(added: 400, name: "Weg", item: id(88)), "???": Bookmark(added: 600, name: "?")
+        ], [film, series], asked: [id(1), id(6), id(88)])
+        let cards = ListCard.all([mine], onlyLibrary: false)
+        precondition(cards.map(\.title) == ["Film", "Serie", "Unterwegs", "Später", "Weg"], "\(cards.map(\.title))")
+        precondition(cards.map(\.state) == [.playable, .partial, .requested, .noted, .noted] && cards[0].sources.count == 2 && cards[4].isGone && !cards[3].isGone)
+        precondition(Set(cards.map(\.id)).count == cards.count)
+        // A kids profile only sees what came through its library.
+        precondition(ListCard.all([mine], onlyLibrary: true).map(\.title) == ["Film", "Serie"])
+        // Kept on two servers: once, and both bookmarks behind it. A wish whose film lies on the other server is that film.
+        let here = account("me", nil, ["movie-1": Bookmark(added: 100, name: "Film", item: id(1)), "movie-55": Bookmark(added: 20, name: "Wunsch")], [film])
+        let there = account("f", "f", ["movie-1": Bookmark(added: 900, name: "Film", item: id(11)), "movie-55": Bookmark(added: 10, name: "Nur dort", item: id(15)),
+                                       "movie-56": Bookmark(added: 5, name: "Fremder Wunsch")],
+                            [title(id(11), "The Film", 2020, ["Tmdb": "1"], origin: "f"), title(id(15), "Nur dort", 2019, ["Tmdb": "55"], origin: "f")])
+        let both = ListCard.all([here, there], onlyLibrary: false)
+        precondition(both.map(\.title) == ["Film", "Nur dort"], "\(both.map(\.title))")
+        precondition(both.allSatisfy { $0.state == .playable && $0.sources.map(\.profile) == ["me", "f"] })
+        // Just arrived from another device: shown by its name until the server has answered, but not to a child.
+        let unknown = account("me", nil, ["tv-60": Bookmark(added: 1, name: "Serie", year: 2020, item: id(60))], [], asked: [])
+        precondition(ListCard.all([unknown], onlyLibrary: false).map(\.state) == [.playable] && ListCard.all([unknown], onlyLibrary: true).isEmpty)
+        // A wish that arrived is known by its number in the library from then on, on its page too.
+        let arrived = Bookmarks(["movie-9": Bookmark(added: 1, name: "Neu")], found: ["movie-9": id(9), "movie-10": id(10)])
+        precondition(arrived.allIDs == [id(9)] && arrived.keys(id: id(9), key: nil) == ["movie-9"] && arrived.found.count == 1)
+        // What was watched comes last: within its group on the page, behind everything in the row.
+        var seen = film
+        seen.userData = UserItemData(played: true)
+        let page = ListCard.all([account("me", nil, ["movie-1": Bookmark(added: 9, name: "Film", item: id(1)), "movie-77": Bookmark(added: 1, name: "Später")], [seen])], onlyLibrary: false)
+        precondition(page.map(\.title) == ["Film", "Später"] && ListCard.row(page).map(\.title) == ["Später", "Film"])
+        // On screen nothing comes, goes or moves while the page is open: a wish that arrives turns into the film in its place, and what was taken off stays.
+        let film9 = title(id(9), "Neu", 2027, ["Tmdb": "9"])
+        func list(_ entries: [String: Bookmark], _ items: [BaseItem] = [], found: [String: String] = [:]) -> [ListCard] {
+            ListCard.all([ListCard.Account(profile: "me", origin: nil, bookmarks: Bookmarks(entries, found: found), items: Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) }),
+                                           asked: Set(items.map(\.id)), wishes: wishes)], onlyLibrary: false)
+        }
+        let before = list(["movie-9": Bookmark(added: 5, name: "Neu"), "movie-77": Bookmark(added: 9, name: "Später")])
+        let after = list(["movie-9": Bookmark(added: 5, name: "Neu"), "movie-78": Bookmark(added: 99, name: "Dazu")], [film9], found: ["movie-9": id(9)])
+        let shown = ListCard.updated(before, with: after)
+        precondition(shown.map(\.id) == before.map(\.id) && shown.map(\.group) == [.requested, .noted] && shown[0].content == .library(film9))
+        precondition(after.map(\.group) == [.playable, .noted] && after.map(\.title) == ["Neu", "Dazu"])
     }
 }

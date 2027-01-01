@@ -147,6 +147,42 @@ struct LibraryCircleIcon: ViewModifier {
     }
 }
 
+/// A centred line of buttons that goes on in the next one where it is full.
+private struct LibraryWrap: Layout {
+    var spacing: CGFloat
+
+    private func lines(_ subviews: Subviews, _ width: CGFloat) -> [(range: Range<Int>, size: CGSize)] {
+        var lines: [(range: Range<Int>, size: CGSize)] = []
+        for (index, view) in subviews.enumerated() {
+            let size = view.sizeThatFits(.unspecified)
+            if let last = lines.last, last.size.width + spacing + size.width <= width {
+                lines[lines.count - 1] = (last.range.lowerBound..<index + 1, CGSize(width: last.size.width + spacing + size.width, height: max(last.size.height, size.height)))
+            } else {
+                lines.append((index..<index + 1, size))
+            }
+        }
+        return lines
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let lines = lines(subviews, proposal.width ?? .infinity)
+        return CGSize(width: lines.map(\.size.width).max() ?? 0, height: lines.map(\.size.height).reduce(0, +) + spacing * CGFloat(max(0, lines.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for line in lines(subviews, bounds.width) {
+            var x = bounds.midX - line.size.width / 2
+            for index in line.range {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += line.size.height + spacing
+        }
+    }
+}
+
 /// A titled, horizontally scrolling row; the title opens the whole list when there is one.
 private struct LibraryShelf<Items: RandomAccessCollection, Card: View>: View where Items.Element: Identifiable {
     let title: String
@@ -483,6 +519,7 @@ private struct HomeLatestRow: Identifiable {
 
 struct HomeScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var myList: MyList
     @Environment(\.openMobileItem) private var openItem
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var featured: [BaseItem] = []
@@ -497,6 +534,9 @@ struct HomeScreen: View {
     @State private var error: String?
     @State private var layout = LibraryLayout()
     @State private var scrolledDown = false
+    /// "Meine Liste" as it was when this page was entered (see `showsMyList`).
+    @State private var listed: [ListCard] = []
+    @State private var explained: ListCard?
     #if DEBUG
     @State private var debugPerson: Person?
     @State private var debugSearch = false
@@ -508,7 +548,7 @@ struct HomeScreen: View {
                 MobileErrorView(message: error) { Task { await load() } }
             } else if !loaded {
                 MobileLoadingView(text: String(localized: "Deine Mediathek wird geladen …"))
-            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty {
+            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty && listed.isEmpty {
                 ContentUnavailableView("Noch keine Inhalte", systemImage: "film.stack",
                                        description: Text("Sobald dein Server Filme oder Serien enthält, erscheinen sie hier."))
             } else {
@@ -521,6 +561,8 @@ struct HomeScreen: View {
         .navigationTitle("Start")
         .toolbar(.hidden, for: .navigationBar)
         .task(id: model.refreshID) { await load() }
+        .showsMyList($listed)
+        .explains($explained)
         // A tile that was just hidden offers to come back for a few seconds, longer for someone who has to listen to it.
         .task(id: model.justHidden) {
             guard model.justHidden != nil else { return }
@@ -567,7 +609,11 @@ struct HomeScreen: View {
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
-            .refreshable { await load() }
+            .refreshable {
+                await load()
+                await myList.refresh()
+                withAnimation { listed = myList.cards }
+            }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 140 } action: { _, value in
                 withAnimation(.easeOut(duration: 0.2)) { scrolledDown = value }
             }
@@ -600,6 +646,12 @@ struct HomeScreen: View {
                 WideCard(item: item, width: layout.wideCardWidth, row: .nextUp) { model.play(item) }
             }
             .id("nextup")
+        }
+        if !listed.isEmpty {
+            LibraryShelf(title: MyList.title, items: ListCard.row(listed), layout: layout, action: { openItem(.myList) }) { card in
+                MobileListCard(card: card, width: layout.posterWidth, explained: $explained)
+            }
+            .id("mylist")
         }
         ForEach(latest) { row in
             LibraryShelf(title: String(localized: "Neu in \(row.library.name)", comment: "Shelf: recently added to <library name>"),
@@ -1338,6 +1390,7 @@ struct SearchScreen: View {
 struct ItemDetailScreen: View {
     let item: BaseItem
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var myList: MyList
     @Environment(\.openMobileItem) private var openItem
     @State private var details: BaseItem?
     @State private var seasons: [BaseItem] = []
@@ -1370,6 +1423,12 @@ struct ItemDetailScreen: View {
         return item.related(id: seriesID, name: item.seriesName ?? item.name, type: "Series")
     }
     private var current: BaseItem { details ?? stub }
+    /// For "Meine Liste": the loaded title, with the copies on other servers that only its card knew.
+    private var kept: MyListSubject {
+        var title = current
+        title.copies = item.copies
+        return .item(title)
+    }
     private var source: MediaSource? {
         current.mediaSources?.first { $0.id == sourceID } ?? current.mediaSources?.first
     }
@@ -1595,12 +1654,27 @@ struct ItemDetailScreen: View {
         } else {
             VStack(spacing: 12) {
                 HStack(spacing: 12) { playButtons }
-                HStack(spacing: 12) {
+                // Up to six buttons, and they grow with the text size: with the time left on one line, on their own, or on two lines.
+                ViewThatFits(in: .horizontal) {
                     if let resumeItem, let remaining = resumeItem.remainingText {
-                        remainingLabel(resumeItem, remaining)
-                        Spacer(minLength: 0)
+                        HStack(spacing: 12) {
+                            remainingLabel(resumeItem, remaining).fixedSize()
+                            Spacer(minLength: 0)
+                            iconButtons
+                        }
+                        VStack(spacing: 12) {
+                            HStack(spacing: 8) { iconButtons }
+                            remainingLabel(resumeItem, remaining)
+                        }
+                        VStack(spacing: 12) {
+                            LibraryWrap(spacing: 8) { iconButtons }
+                            remainingLabel(resumeItem, remaining)
+                        }
+                    } else {
+                        HStack(spacing: 12) { iconButtons }
+                        HStack(spacing: 8) { iconButtons }
+                        LibraryWrap(spacing: 8) { iconButtons }
                     }
-                    iconButtons
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -1610,6 +1684,22 @@ struct ItemDetailScreen: View {
         }
         if let sources = current.mediaSources, sources.count > 1, let name = source?.name {
             Text(String(localized: "Version \(name)")).font(.caption).foregroundStyle(.secondary)
+        }
+        if let series = current.ruledSeries, let account = item.origin ?? model.session?.key, details != nil, !current.isSeries || !seasons.isEmpty {
+            SeriesTracksMenu(series: series, account: account,
+                             source: SeriesTracks.source(of: current, version: source, episodes: episodes, next: nextUp),
+                             begun: (resumeItem?.progress ?? 0) > 0) { rule in
+                HStack(spacing: 6) {
+                    Image(systemName: "captions.bubble")
+                    Text(rule.isAutomatic ? String(localized: "Ton und Untertitel: Automatisch") : rule.parts.joined(separator: " · "))
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                }
+                .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
         }
     }
 
@@ -1655,6 +1745,7 @@ struct ItemDetailScreen: View {
         }
         .buttonStyle(LibraryCircleButtonStyle(active: current.isFavorite))
         .accessibilityLabel(current.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten")
+        if MyList.canKeep(kept) { BookmarkButton(subject: kept).buttonStyle(LibraryCircleButtonStyle(active: myList.contains(kept))) }
         if current.isPlayable, details != nil {
             DownloadStatusButton(item: current, style: LibraryCircleButtonStyle())
         } else if current.isSeries, !seasonDownloads.isEmpty {

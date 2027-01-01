@@ -32,6 +32,15 @@ TITLES = [
     (406956, "movie", "Caminandes: Llamigos", "2016-09-30", "/753kJbZ5iS7DUomTKX9qF5Cs5NY.jpg", None, None),
     (900001, "tv", "Caminandes: The Series", "2013-01-31", "/66VPke0YSiyfe97aobbcZ55ts56.jpg", None, None),
 ]
+DECLINED = set()
+if os.environ.get("LIST"):
+    # For "Meine Liste": a series of which season 1 is there and season 2 was asked for, and a film whose request was declined.
+    TITLES += [(900002, "tv", "Patagonia", "2024-05-01", "/753kJbZ5iS7DUomTKX9qF5Cs5NY.jpg", 4, None),
+               (900003, "movie", "Steppenwind", "2025-10-03", "/g5dSJtpoXYCSVx70srSAc3wqNFc.jpg", None, None)]
+    DECLINED.add(900003)
+# REQUESTS=130 adds that many older requests, so the account's list has several pages.
+OLDER = int(os.environ.get("REQUESTS") or 0)
+DOWN_UNTIL = [0.0]
 BACKDROPS = {}
 VOTES = {45745: 7.5, 133701: 6.8, 9761: 6.0, 358332: 7.3, 593048: 7.6, 10378: 6.5, 253777: 7.2, 253774: 7.4, 406956: 7.6}
 OVERVIEWS = {
@@ -143,7 +152,7 @@ def media(entry):
         return None
     info = {"id": tmdb, "tmdbId": tmdb, "mediaType": kind, "status": status, "downloadStatus": downloads(dl), "downloadStatus4k": []}
     if kind == "tv":
-        info["seasons"] = [{"seasonNumber": 1, "status": 4}] if status == 4 else []
+        info["seasons"] = [{"seasonNumber": 1, "status": 5}, {"seasonNumber": 2, "status": 3}] if status == 4 else []
     if status == 5:
         info["jellyfinMediaId"] = "mock"
     return info
@@ -167,7 +176,24 @@ def details(entry):
 
 
 def request(entry, number):
-    return {"id": number, "status": 2 if entry[5] in (3, 4, 5) else 1, "media": media(entry)}
+    """Statuses as Jellyseerr has them: 1 waits for approval, 2 approved, 3 declined, 5 complete. A declined title is back at 1."""
+    status = 3 if entry[0] in DECLINED else {5: 5, 3: 2, 4: 2}.get(entry[5], 1)
+    info = media(entry) or {"id": entry[0], "tmdbId": entry[0], "mediaType": entry[1], "status": 1, "downloadStatus": [], "downloadStatus4k": []}
+    return {"id": number, "status": status, "is4k": False, "type": entry[1], "media": info,
+            "seasons": [{"seasonNumber": 2, "status": status}] if entry[1] == "tv" else []}
+
+
+def requests():
+    wished = [e for e in TITLES if e[5] is not None or e[0] in DECLINED]
+    older = [(800000 + n, "movie", f"Older {n}", "2020-01-01", None, 5, None) for n in range(OLDER)]
+    return [request(e, 9000 - n) for n, e in enumerate(older[:20] + wished + older[20:])]
+
+
+def page(entries, query):
+    """`take` and `skip` as in Jellyseerr, which gives 10 when nothing is asked for."""
+    wanted = dict(re.findall(r"(take|skip)=(\d+)", query))
+    take, skip = int(wanted.get("take", 10)), int(wanted.get("skip", 0))
+    return {"pageInfo": {"pageSize": take, "results": len(entries)}, "results": entries[skip:skip + take]}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -206,6 +232,7 @@ class Handler(BaseHTTPRequestHandler):
             for index, entry in enumerate(TITLES):
                 if entry[0] == wished.get("mediaId") and entry[1] == wished.get("mediaType") and entry[5] is None:
                     TITLES[index] = entry[:5] + (3, None)
+                    DECLINED.discard(entry[0])
             return self.reply({"id": 99, "status": 2})
         path = self.path.removeprefix("/api/v1/")
         if path == "settings/main" and PERMISSIONS & 2:
@@ -233,6 +260,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path, _, query = self.path.partition("?")
+        # Steering a running test: /mock/arrive/<number>, /mock/decline/<number>, /mock/down/<seconds>.
+        match = re.fullmatch(r"/mock/(arrive|decline|down)/(\d+)", path)
+        if match:
+            number = int(match[2])
+            if match[1] == "down":
+                DOWN_UNTIL[0] = time.time() + number
+            else:
+                DECLINED.discard(number)
+                if match[1] == "decline": DECLINED.add(number)
+                for index, entry in enumerate(TITLES):
+                    if entry[0] == number: TITLES[index] = entry[:5] + (5 if match[1] == "arrive" else None, None)
+            return self.reply({"ok": True})
+        if time.time() < DOWN_UNTIL[0]:
+            return self.reply({"message": "down"}, 503)
         path = path.removeprefix("/api/v1/")
         # An expired session, as Jellyseerr answers it: 403, not 401.
         signed_in = re.search(r"connect\.sid=mock(\d+)", self.headers.get("Cookie") or "")
@@ -262,11 +303,13 @@ class Handler(BaseHTTPRequestHandler):
             wanted = kinds.get(path)
             return self.reply({"results": [title(e) for e in TITLES if wanted in (None, e[1])]})
         if path == "request":
-            if "filter=processing" in query:
-                entries = [e for e in TITLES if e[5] in (3, 4)]
-            else:
-                entries = [e for e in TITLES if e[5] is not None]
-            return self.reply({"results": [request(e, n) for n, e in enumerate(entries, 1)]})
+            entries = requests()
+            if "filter=processing" in query: entries = [r for r in entries if r["status"] == 2]
+            return self.reply(page(entries, query))
+        if path == "media":
+            wanted = {"pending": 2, "processing": 3, "partial": 4, "available": 5}
+            code = next((value for name, value in wanted.items() if f"filter={name}" in query), None)
+            return self.reply(page([media(e) for e in TITLES if e[5] is not None and code in (None, e[5])], query))
         match = re.fullmatch(r"(movie|tv)/(\d+)/(recommendations|similar)", path)
         if match:
             # Suggestions for any title of the library: every title of that kind, in whatever state it is.

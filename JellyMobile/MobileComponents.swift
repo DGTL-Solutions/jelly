@@ -8,16 +8,20 @@ enum MobileRoute: Hashable {
     case person(Person)
     /// A title that isn't in the library yet, on its Jellyseerr page.
     case wish(SeerrClient.Title)
+    case myList
 }
 
 struct OpenMobileItemAction {
     let open: (BaseItem) -> Void
+    /// Pages that aren't a title of the library.
+    var openRoute: (MobileRoute) -> Void = { _ in }
     func callAsFunction(_ item: BaseItem) { open(item) }
+    func callAsFunction(_ route: MobileRoute) { openRoute(route) }
 }
 
 extension EnvironmentValues {
     /// Opens a film, series, episode, season or library on the current tab's stack.
-    @Entry var openMobileItem = OpenMobileItemAction { _ in }
+    @Entry var openMobileItem = OpenMobileItemAction(open: { _ in })
 }
 
 /// The navigation stack of each tab: detail pages, libraries and people, pushed the same way everywhere.
@@ -36,10 +40,11 @@ struct MobileBrowseStack<Root: View>: View {
                     case .library(let library): LibraryScreen(library: library)
                     case .person(let person): PersonScreen(person: person)
                     case .wish(let title): SeerrDetailScreen(title: title)
+                    case .myList: MyListScreen()
                     }
                 }
         }
-        .environment(\.openMobileItem, OpenMobileItemAction { item in path.append(Self.route(for: item)) })
+        .environment(\.openMobileItem, OpenMobileItemAction(open: { item in path.append(Self.route(for: item)) }, openRoute: { path.append($0) }))
         .onChange(of: model.pendingOpen, initial: true) { _, item in
             guard opensPendingItem, let item else { return }
             model.pendingOpen = nil
@@ -94,6 +99,8 @@ struct WatchProgressBar: View {
 struct PosterCard: View {
     let item: BaseItem
     var width: CGFloat = 120
+    /// In "Meine Liste": where the title stands, in place of the year.
+    var note: String?
     @Environment(\.openMobileItem) private var openItem
 
     var body: some View {
@@ -113,13 +120,17 @@ struct PosterCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text(item.isEpisode ? item.seriesName ?? item.name : item.name)
                     .font(.footnote.weight(.semibold)).lineLimit(1)
-                if let series = item.filmSeries {
+                if let note {
+                    Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                } else if let series = item.filmSeries {
                     Text("\(series.memberIDs.count) Titel").font(.caption).foregroundStyle(.secondary)
                 } else if let year = item.productionYear {
                     Text(String(year)).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .frame(width: width, alignment: .leading)
+            // A wide picture is only cut off for the eye: without this, its sides also take the taps meant for the cards next to it.
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .contextMenu { MobileItemActions(item: item) }
@@ -157,6 +168,7 @@ struct WideCard: View {
                 }
             }
             .frame(width: width, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityHint(justHidden == nil ? Text(verbatim: "") : Text("Holt den Titel zurück.", comment: "VoiceOver hint on a tile that was just hidden"))
@@ -252,6 +264,7 @@ struct MobileItemActions: View {
             Button { Task { await model.setFavorite(item, !item.isFavorite) } } label: {
                 Label(item.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten", systemImage: item.isFavorite ? "heart.slash" : "heart")
             }
+            BookmarkMenuButton(subject: .item(item))
         }
     }
 }

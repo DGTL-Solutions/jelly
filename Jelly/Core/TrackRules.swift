@@ -241,6 +241,39 @@ extension TrackSelection {
 
 // MARK: - In words
 
+extension TrackRole {
+    /// Nil for the normal track.
+    var title: String? {
+        switch self {
+        case .full, .off: nil
+        case .forced: String(localized: "Erzwungen", comment: "Forced subtitles")
+        case .signs: String(localized: "Schilder und Lieder", comment: "Subtitles that only cover signs on screen and songs")
+        case .sdh: String(localized: "Für Hörgeschädigte", comment: "Subtitle search result with sound descriptions")
+        case .commentary: String(localized: "Kommentar", comment: "Audio or subtitle track with the makers' commentary")
+        case .described: String(localized: "Audiodeskription", comment: "Audio track that describes the picture for blind viewers")
+        }
+    }
+}
+
+extension TrackChoice {
+    /// "Deutsch", "Deutsch (Erzwungen)", "Aus".
+    var name: String {
+        if role == .off { return String(localized: "Aus", comment: "Subtitles off") }
+        let name = MediaStream.languageName(of: language) ?? title?.nonEmpty ?? String(localized: "Ohne Sprachangabe", comment: "Audio or subtitle track whose language the file doesn't name")
+        return role.title.map { "\(name) (\($0))" } ?? name
+    }
+}
+
+extension SeriesRule {
+    /// "Ton: Japanisch", "Untertitel: Deutsch": only what was picked, so nothing for "Automatisch".
+    var parts: [String] {
+        [audio.map { String(localized: "Ton: \($0.name)", comment: "Sound picked for a series, e.g. Ton: Japanisch") },
+         subtitle.map { String(localized: "Untertitel: \($0.name)", comment: "Subtitles picked for a series, e.g. Untertitel: Deutsch") },
+         secondSubtitle.map { String(localized: "Zweite Untertitel: \($0.name)", comment: "Second subtitles shown at the same time, e.g. Zweite Untertitel: Englisch") },
+         speed.map { "\($0.formatted())×" }].compactMap { $0 }
+    }
+}
+
 extension TrackSelection {
     /// For the viewer, once the picture runs: what was picked for the series and isn't here. The language stands by itself, in
     /// the middle of a sentence many languages would have to inflect it.

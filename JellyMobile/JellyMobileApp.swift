@@ -25,6 +25,7 @@ struct JellyMobileApp: App {
             MobileRootView()
                 .environmentObject(model)
                 .environmentObject(model.purchases)
+                .environmentObject(model.myList)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
         }
@@ -39,7 +40,13 @@ struct MobileRootView: View {
 
     var body: some View {
         ZStack {
-            if model.choosingProfile && !model.accounts.isEmpty && !model.addingAccount {
+            if let kids = model.endedKids {
+                KidsSignInEnded(profile: kids) {
+                    PasswordScreen(server: OnboardingServer(url: kids.server, id: kids.serverKey, name: kids.serverName ?? kids.server.host() ?? "Jellyfin"),
+                                   user: UserDto(id: kids.userID, name: kids.name, primaryImageTag: kids.imageTag))
+                }
+                .transition(.opacity)
+            } else if model.choosingProfile && !model.accounts.isEmpty && !model.addingAccount {
                 ProfilePickerScreen().transition(.opacity)
             } else if model.showsOnboarding {
                 OnboardingFlow().transition(.opacity)

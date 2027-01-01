@@ -4,17 +4,23 @@ import SwiftUI
 
 struct OpenItemAction {
     let handler: (BaseItem) -> Void
+    /// Pages that aren't a title of the library.
+    var open: (Route) -> Void = { _ in }
     func callAsFunction(_ item: BaseItem) { handler(item) }
+    func callAsFunction(_ route: Route) { open(route) }
 }
 
 extension EnvironmentValues {
-    @Entry var openItem = OpenItemAction { _ in }
+    @Entry var openItem = OpenItemAction(handler: { _ in })
 }
 
 enum Route: Hashable {
     case item(BaseItem)
     case library(BaseItem)
     case person(Person)
+    /// A title of "Meine Liste" that isn't in the library yet, on its Jellyseerr page.
+    case wish(SeerrClient.Title)
+    case myList
 }
 
 /// Navigation stack used by every tab. Handles item, library and person routes uniformly.
@@ -30,10 +36,12 @@ struct BrowseStack<Root: View>: View {
                     case .item(let item): ItemDetailView(item: item)
                     case .library(let library): LibraryGridView(library: library)
                     case .person(let person): PersonView(person: person)
+                    case .wish(let title): SeerrDetailView(title: title).toolbar(.hidden, for: .tabBar)
+                    case .myList: MyListView()
                     }
                 }
         }
-        .environment(\.openItem, OpenItemAction { item in
+        .environment(\.openItem, OpenItemAction(handler: { item in
             if item.isFolder && item.type != "Season" {
                 path.append(.library(item))
             } else if item.type == "Season", let seriesID = item.seriesId {
@@ -41,7 +49,7 @@ struct BrowseStack<Root: View>: View {
             } else {
                 path.append(.item(item))
             }
-        })
+        }, open: { path.append($0) }))
     }
 }
 
@@ -75,6 +83,8 @@ struct MediaCard: View {
     var width: CGFloat = 260
     /// In "Weiterschauen" and "Nächste Folgen": the menu can take the title out.
     var row: ContinueRow?
+    /// In "Meine Liste": where the title stands, in place of the line under its name.
+    var note: String?
     /// Overrides the default action (opening the detail page).
     var action: (() -> Void)?
     @Environment(\.openItem) private var openItem
@@ -127,6 +137,7 @@ struct MediaCard: View {
     private var title: String { item.isEpisode ? item.seriesName ?? item.name : item.name }
 
     private var subtitle: String? {
+        if let note { return note }
         if item.isEpisode {
             return [item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ")
         }
@@ -180,7 +191,42 @@ struct ItemActions: View {
             Button { Task { await model.setFavorite(item, !item.isFavorite) } } label: {
                 Label(item.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten", systemImage: item.isFavorite ? "heart.slash" : "heart")
             }
+            BookmarkMenuButton(subject: .item(item))
         }
+    }
+}
+
+/// The last card of a row: one step for all of it.
+struct EndCard: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let width: CGFloat
+    let action: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: action) {
+                ZStack {
+                    Theme.placeholder
+                    Image(systemName: symbol).font(.system(size: 72)).foregroundStyle(Theme.accent)
+                }
+                .frame(width: width, height: width * 1.5)
+            }
+            .buttonStyle(.card)
+            .focused($focused)
+            .accessibilityLabel(cardLabel(title, subtitle))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1)
+                Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.top, focused ? 26 : 14)
+            .opacity(focused ? 1 : 0.85)
+            .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
+        }
+        .frame(width: width, alignment: .leading)
     }
 }
 
