@@ -51,6 +51,8 @@ struct LibraryFilterPanel: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -61,8 +63,11 @@ struct LibraryFilterPanel: View {
             }
         }
         .tint(Theme.accent)
-        .frame(minWidth: 360, minHeight: 480)
+        // For the popover on iPad. Only a wish: a minimum would push the title bar out of the lower sheet on iPhone.
+        .frame(idealWidth: 380, idealHeight: 580)
         .presentationDetents([.medium, .large])
+        // The half-high sheet is glass by default: too restless to read over colourful posters.
+        .presentationBackground(Theme.background)
     }
 }
 #endif
