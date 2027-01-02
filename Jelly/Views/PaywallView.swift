@@ -73,7 +73,7 @@ struct PaywallView: View {
         }
         .padding(60)
         // The page can't scroll: larger text would push the price out of the buttons and the title off the screen.
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             ZStack {

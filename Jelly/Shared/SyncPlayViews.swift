@@ -18,7 +18,7 @@ struct SyncPlayGroupsView: View {
                         Text("Was jemand in der Gruppe startet, pausiert oder vorspult, passiert bei allen. Wähle einfach einen Film oder eine Folge und drücke Abspielen.")
                     }
                     Section {
-                        Button(role: .destructive) { Task { await syncPlay.leave(); await syncPlay.refresh() } } label: {
+                        Button(role: .leaving) { Task { await syncPlay.leave(); await syncPlay.refresh() } } label: {
                             Label("Gruppe verlassen", systemImage: "rectangle.portrait.and.arrow.right")
                         }
                     }

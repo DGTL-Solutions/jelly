@@ -68,7 +68,7 @@ struct SeerrSettingsPage: View {
                 if model.seerrPermissions != nil, !isAdmin {
                     SettingsProblem(String(localized: "Profile, Ordner und Indexer stellt ein Admin von Jellyseerr ein."), icon: "info.circle")
                 }
-                Button(role: .destructive) { Task { await model.disconnectSeerr() } } label: {
+                Button(role: .leaving) { Task { await model.disconnectSeerr() } } label: {
                     SettingsRowLabel(String(localized: "Jellyseerr trennen"), icon: "xmark.circle", destructive: true)
                 }
             } else {

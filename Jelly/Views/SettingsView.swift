@@ -136,7 +136,7 @@ private struct AccountSettingsPage: View {
             if model.accounts.count > 1 {
                 SettingsToggle(String(localized: "Beim Start nach Profil fragen"), isOn: $askProfileOnLaunch)
             }
-            Button(role: .destructive) { Task { await model.signOut() } } label: {
+            Button(role: .leaving) { Task { await model.signOut() } } label: {
                 SettingsRowLabel(model.session.map { String(localized: "\($0.name) abmelden") } ?? String(localized: "Profil abmelden"),
                                  icon: "rectangle.portrait.and.arrow.right", destructive: true)
             }

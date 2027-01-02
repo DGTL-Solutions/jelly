@@ -221,3 +221,14 @@ extension View {
         #endif
     }
 }
+
+extension ButtonRole? {
+    /// Signing out, leaving a group. On the Apple TV a red row turns pale pink on white in focus and can't be read.
+    static var leaving: ButtonRole? {
+        #if os(tvOS)
+        nil
+        #else
+        .destructive
+        #endif
+    }
+}
