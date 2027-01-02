@@ -28,14 +28,14 @@ struct PaywallView: View {
             VStack(spacing: 16) {
                 if offersPurchase {
                     Button { Task { await purchases.subscribe() } } label: {
-                        Label(subscribeTitle, systemImage: purchases.trialAvailable ? "gift" : "star").frame(width: 720)
+                        Label(subscribeTitle, systemImage: purchases.trialAvailable ? "gift" : "star").minimumScaleFactor(0.7).frame(width: 720)
                     }
                     .focused($focused, equals: .subscribe)
                 }
                 // Subscribers and trial users may switch to the one-time purchase too.
                 if purchases.offersLifetime, purchases.access != .lifetime, purchases.access != .unlocked {
                     Button { Task { await purchases.buyLifetime() } } label: {
-                        Label(purchases.lifetimeTitle, systemImage: "infinity").frame(width: 720)
+                        Label(purchases.lifetimeTitle, systemImage: "infinity").minimumScaleFactor(0.7).frame(width: 720)
                     }
                     .focused($focused, equals: .lifetime)
                 }
@@ -72,6 +72,8 @@ struct PaywallView: View {
             .font(.caption)
         }
         .padding(60)
+        // The page can't scroll: larger text would push the price out of the buttons and the title off the screen.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             ZStack {
