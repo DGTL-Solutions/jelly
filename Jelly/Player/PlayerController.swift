@@ -965,7 +965,13 @@ final class PlayerController: ObservableObject {
         lastSeek = Date()
         agreed = nil
         await aether?.seek(to: target)
+        oldPicture = (aether?.softwareHostFramesEnqueued ?? 0, softwareClock)
         catchUpSubtitle()
+        // A jump while the film runs is a short pause too until everyone is ready; only a real one needs the picture drawn.
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !wish, position == target { await showPausedPicture() }
+        }
     }
 
     /// The engine's clock at this instant, for comparing with the group.
@@ -1047,7 +1053,7 @@ final class PlayerController: ObservableObject {
     /// picture and stops there. Further jumps meanwhile move `position`, and it goes on from there.
     private func showPausedPicture() async {
         guard let aether, !restoring, !stopped, !wish, phase == .playing, engine == .direct, lastRoute == .software,
-              coordinator == nil, !aether.needsForegroundVideoRestore else { return }
+              !aether.needsForegroundVideoRestore else { return }
         #if !os(macOS)
         guard UIApplication.shared.applicationState != .background else { return }
         #endif
@@ -2117,7 +2123,8 @@ final class PlayerController: ObservableObject {
         guard findsCredits, !Task.isCancelled, nextEpisode != nil else { return }
         let credits = await finder.find(.credits, for: item, client: client, user: userID)
         // Chapters may have filled the gap meanwhile; the sound comparison wins, it marks where the credits really start.
-        if let credits, credits.lowerBound > position { creditsStart = credits.lowerBound }
+        // Episodes that sound alike all through would otherwise "end" in the middle.
+        if let credits, credits.lowerBound > max(position, duration * 0.7) { creditsStart = credits.lowerBound }
     }
 
     /// The next episode's details and stream info, fetched while the credits run. One place is enough: only one follows.

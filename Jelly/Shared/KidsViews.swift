@@ -34,7 +34,8 @@ struct PINPad: View {
                     if let onCancel {
                         Button(action: onCancel) { label("xmark") }.accessibilityLabel(Text("Abbrechen"))
                     } else {
-                        Color.clear.frame(width: keySize, height: keySize)
+                        // As wide as the other keys with everything the system adds around a button.
+                        Button {} label: { label("xmark") }.hidden().disabled(true)
                     }
                     key("0")
                     Button { digits = String(digits.dropLast()) } label: { label("delete.left") }

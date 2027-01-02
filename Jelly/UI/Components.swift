@@ -72,6 +72,7 @@ struct ItemArtwork: View {
             .foregroundStyle(.white.opacity(0.35))
             RemoteImage(url: model.client(for: item)?.artworkURL(item, style, width: pixelWidth))
         }
+        .contentShape(Rectangle())
     }
 }
 

@@ -665,15 +665,16 @@ final class AppModel: ObservableObject {
         let start = fromBeginning || item.progress > 0.97 ? 0 : item.resumeSeconds
         // In a FaceTime call the system asks whether to start for everyone (SharePlay).
         // It and SyncPlay go through the active server; a title of another one plays for this device alone.
-        if item.origin == nil, sharePlay.isEligible, mediaSourceID == nil, offlineCopy(item) == nil {
+        if item.origin == nil, sharePlay.isEligible, offlineCopy(item) == nil {
             Task {
                 if await sharePlay.offer(item, seconds: start) { return }
-                playback = PlaybackRequest(item: item, fromBeginning: fromBeginning)
+                playback = PlaybackRequest(item: item, fromBeginning: fromBeginning, mediaSourceID: mediaSourceID)
             }
             return
         }
+        // (The detail page always names a version; for the others it is the title that counts.)
         // In a SyncPlay group the title starts for everyone; the server then tells each member – this device too – to open it.
-        if item.origin == nil, syncPlay.group != nil, mediaSourceID == nil {
+        if item.origin == nil, syncPlay.group != nil {
             syncPlay.start(item, at: start)
             return
         }

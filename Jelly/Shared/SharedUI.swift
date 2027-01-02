@@ -73,9 +73,12 @@ struct RemoteImage: View {
             .overlay {
                 if let image {
                     Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode).transition(.opacity)
+                        // Cut off, a wide picture still reached over the neighbour: its menu and taps landed on the wrong title.
+                        .allowsHitTesting(false)
                 }
             }
             .clipped()
+            .contentShape(Rectangle())
             .task(id: url) {
                 guard let url else { image = nil; return }
                 if let cached = ImagePipeline.shared.cached(url) { image = cached; return }
