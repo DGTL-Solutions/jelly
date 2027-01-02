@@ -187,11 +187,11 @@ struct MainTabs: View {
         .sheet(item: $pick.current) { DownloadQualitySheet(pick: $0).macSheet() }
         // Links from outside (jelly://item/…) land on the home tab's stack.
         .onChange(of: model.pendingOpen) { _, item in
-            if item != nil { tab = .home; showsSettings = false; showsDownloads = false }
+            if item != nil { tab = .home; showsSettings = false; showsDownloads = false; pick.current = nil }
         }
         // Like the player, the offer can't open over a sheet.
         .onChange(of: model.showsPaywall) { _, shows in
-            if shows { showsSettings = false; showsDownloads = false }
+            if shows { showsSettings = false; showsDownloads = false; pick.current = nil }
         }
         .task {
             // At once with the saved address; a second time in case only the one at home answers.
@@ -215,14 +215,16 @@ struct MainTabs: View {
                     await model.preferHomeNetwork()
                     model.connectLink()
                     model.refreshLists()
-                    model.checkSignIn()
+                    model.appReturned()
                     await syncDownloads()
                 }
+            } else if phase == .background {
+                model.appLeft()
             }
         }
         // The player can't open over a sheet: a download tapped in the downloads or settings sheet closes it.
         .onChange(of: model.playback?.id) { _, id in
-            if id != nil { showsSettings = false; showsDownloads = false }
+            if id != nil { showsSettings = false; showsDownloads = false; pick.current = nil }
         }
         // Without a connection at launch the start page can't load; downloads still play.
         // After an episode: send its position, and keep the next ones ready if the viewer asked for that.

@@ -775,6 +775,7 @@ struct HomeScreen: View {
 
 /// Full-width featured titles at the top of the start screen: swipe between them, they also turn by themselves.
 private struct HomeHeroCarousel: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let items: [BaseItem]
     let layout: LibraryLayout
     @EnvironmentObject private var model: AppModel
@@ -884,7 +885,9 @@ private struct HomeHeroCarousel: View {
                     .lineLimit(layout.size.height > 700 ? 3 : 2)
                     .frame(maxWidth: 540, alignment: .leading)
             }
-            HStack(spacing: 12) {
+            // Very large text: one below the other, each with its whole name.
+            let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            row {
                 Button {
                     if item.isSeries { Task { await model.playSeries(item) } } else { model.play(item) }
                 } label: {

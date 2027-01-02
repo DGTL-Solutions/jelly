@@ -27,7 +27,9 @@ struct MainView: View {
         }
         .onChange(of: model.pendingOpen) { _, item in if item != nil { tab = 0 } }
         // Back from the home screen the line to the server (remote control, SyncPlay) may have dropped.
-        .onChange(of: scenePhase) { _, phase in if phase == .active { model.connectLink(); model.refreshLists(); model.checkSignIn() } }
+        .onChange(of: scenePhase) { _, phase in 
+            if phase == .active { model.connectLink(); model.refreshLists(); model.appReturned() } else if phase == .background { model.appLeft() }
+        }
         .fullScreenCover(isPresented: $idle.screensaverActive) { CoverWallView().environmentObject(model) }
         .fullScreenCover(isPresented: $debugAnalysis) { ConnectionAnalysisView(autoStart: true).environmentObject(model) }
         .task(id: model.session?.key) {

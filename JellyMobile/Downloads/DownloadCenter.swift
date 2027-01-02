@@ -525,7 +525,8 @@ extension DownloadCenter: URLSessionDownloadDelegate {
         guard let parts = downloadTask.taskDescription?.split(separator: "|").map(String.init), parts.count == 2 else { return }
         let id = parts[0]
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else {
+        // 206: the system went on where the line had dropped; the file is whole all the same.
+        guard status == 200 || status == 206 else {
             let message = status == 403 ? DownloadCenter.StartError.notAllowed.errorDescription
                 : String(localized: "Der Server hat den Download abgelehnt (Fehler \(status)).")
             Task { @MainActor in self.finished(id, bytes: nil, error: message) }

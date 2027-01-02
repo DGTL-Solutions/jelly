@@ -396,9 +396,16 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Back in the app: the sign-in may have been ended on the server meanwhile. A running film is left alone.
-    func checkSignIn() {
-        guard playback == nil else { return }
+    private var leftAt: Date?
+
+    func appLeft() { leftAt = Date() }
+
+    /// Back in the app: meanwhile something may have been watched elsewhere, or the server ended the sign-in. A running film is left alone.
+    func appReturned() {
+        let away = leftAt.map { Date().timeIntervalSince($0) } ?? 0
+        leftAt = nil
+        guard playback == nil, session != nil else { return }
+        if away > 60 { contentChanged() }
         Task { await refreshAccount() }
     }
 
