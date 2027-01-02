@@ -61,6 +61,9 @@ struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openItem) private var openItem
     @State private var featured: [BaseItem] = []
+    /// Whose large pictures these are: picked once per visit, but never kept past a change of profile or age limit.
+    @State private var featuredFor: String?
+    private var viewer: String { "\(model.session?.key ?? "")|\(model.kidsRating ?? "")" }
     @State private var resume: [BaseItem] = []
     @State private var nextUp: [BaseItem] = []
     @State private var libraries: [BaseItem] = []
@@ -105,7 +108,7 @@ struct HomeView: View {
     private var content: some View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 56) {
-                if !featured.isEmpty { HeroCarousel(items: featured) }
+                if !featured.isEmpty, featuredFor == viewer { HeroCarousel(items: featured) }
                 if !shownResume.isEmpty {
                     Shelf(title: String(localized: "Weiterschauen"), items: shownResume) { item in
                         MediaCard(item: item, style: .landscape, width: 460, row: .resume) { model.play(item) }
@@ -222,7 +225,7 @@ struct HomeView: View {
                 self.playlists = playlists
                 // Episodes already in "Weiterschauen" don't need to show up twice.
                 self.nextUp = continuing.nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
-                if featured.isEmpty { featured = Self.pickFeatured(rows) }
+                if featured.isEmpty || featuredFor != viewer { featured = Self.pickFeatured(rows); featuredFor = viewer }
                 loaded = true
                 error = nil
             }

@@ -536,6 +536,9 @@ struct HomeScreen: View {
     @Environment(\.openMobileItem) private var openItem
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var featured: [BaseItem] = []
+    /// Whose large pictures these are: picked once per visit, but never kept past a change of profile or age limit.
+    @State private var featuredFor: String?
+    private var viewer: String { "\(model.session?.key ?? "")|\(model.kidsRating ?? "")" }
     @State private var resume: [BaseItem] = []
     @State private var nextUp: [BaseItem] = []
     @State private var libraries: [BaseItem] = []
@@ -611,7 +614,7 @@ struct HomeScreen: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: layout.isWide ? 36 : 28) {
-                    if !featured.isEmpty {
+                    if !featured.isEmpty, featuredFor == viewer {
                         HomeHeroCarousel(items: featured, layout: layout)
                     } else {
                         Color.clear.frame(height: 60)
@@ -756,7 +759,7 @@ struct HomeScreen: View {
             self.playlists = playlists
             // Episodes already in "Weiterschauen" don't need to show up twice.
             self.nextUp = continuing.nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
-            if featured.isEmpty { featured = Self.pickFeatured(rows) }
+            if featured.isEmpty || featuredFor != viewer { featured = Self.pickFeatured(rows); featuredFor = viewer }
             loaded = true
             error = nil
         }
@@ -1050,6 +1053,8 @@ private struct LibraryPosterGrid<Header: View>: View {
                 header(layout)
                 titleRow
                 if !missing.isEmpty { MissingServers(names: missing).font(.footnote) }
+                // Titles from before are still there, but not for the filter that was just chosen.
+                if let error, !items.isEmpty { Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
                 grid
                 if let footer, loadedOnce, !loading, entries.loaded >= serverTotal { footer(layout) }
             }
@@ -1246,6 +1251,8 @@ private struct LibraryCountSubtitle: ViewModifier {
 struct SearchScreen: View {
     @EnvironmentObject private var model: AppModel
     @State private var query = ""
+    /// With "Alle Server": those that didn't answer this search.
+    @State private var unreachable: [String] = []
     @State private var results: [BaseItem] = []
     @State private var searchedTerm = ""
     @State private var searching = false
@@ -1262,6 +1269,7 @@ struct SearchScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                if term.count >= 2, !unreachable.isEmpty { MissingServers(names: unreachable).font(.footnote).padding(.horizontal, layout.edge) }
                 if term.count < 2 {
                     idleContent
                 } else if results.isEmpty {
@@ -1369,6 +1377,7 @@ struct SearchScreen: View {
     private func search(_ term: String, debounce: Bool) async {
         guard term.count >= 2, model.session != nil else {
             results = []
+            unreachable = []
             failed = false
             searchedTerm = ""
             return
@@ -1384,13 +1393,15 @@ struct SearchScreen: View {
             let found = try await model.search(query)
             guard !Task.isCancelled, self.term == term else { return }
             withAnimation(.easeOut(duration: 0.2)) {
-                results = found
+                results = found.items
+                unreachable = found.missing
                 failed = false
                 searchedTerm = term
             }
         } catch {
             guard !Task.isCancelled, !libraryIsCancellation(error), self.term == term else { return }
             results = []
+            unreachable = []
             failed = true
             searchedTerm = term
         }

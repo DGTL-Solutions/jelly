@@ -1248,7 +1248,7 @@ final class PlayerController: ObservableObject {
     }
 
     /// Buffering that doesn't end: a slower line gets a fitting quality, otherwise the stream is opened again.
-    private func recoverFromHang() async {
+    private func recoverFromHang(at place: Double? = nil) async {
         guard !reconnecting, !stopped else { return }
         bufferingSince = nil
         Diagnostics.log("hang at \(Int(position))s")
@@ -1258,7 +1258,8 @@ final class PlayerController: ObservableObject {
             bufferingSince = Date()
             return
         }
-        if await adaptDuringPlayback() { return }
+        if await adaptDuringPlayback(at: place) { return }
+        if let place { position = place }
         await reconnect()
     }
 
@@ -1269,7 +1270,7 @@ final class PlayerController: ObservableObject {
     /// The line got slower during the film (e.g. busy evenings): pick the best stream that fits now – only with
     /// "anpassen" and only if the viewer hasn't chosen a quality; again only after Jelly stepped back up in between.
     /// While stalling the engine downloads as fast as it can, so its own rate shows what the line manages.
-    private func adaptDuringPlayback() async -> Bool {
+    private func adaptDuringPlayback(at place: Double? = nil) async -> Bool {
         guard adaptsToConnection, !qualityChosenByViewer, !adaptedDuringPlayback, let source, let current = plan,
               let base = originalPlan, let line = stats.throughput, line > 0 else { return false }
         let audio = source.audioStreams.first { $0.index == audioIndex }
@@ -1288,7 +1289,7 @@ final class PlayerController: ObservableObject {
         Diagnostics.log(String(format: "adapt during playback at %.0fs: line %.1f Mbit → %@", position, line / 1_000_000, fitted.reason))
         // The next film starts with the line as it is now instead of an older, faster measurement.
         NetworkProbe.remember(throughput: line, for: client.server)
-        reload(fitted, at: currentTime, paused: !wish)
+        reload(fitted, at: place ?? currentTime, paused: !wish)
         return true
     }
 
@@ -2136,15 +2137,20 @@ final class PlayerController: ObservableObject {
     /// Stored results apply at once; a first analysis waits until playback has settled. Then the next episode's intro is
     /// prepared, so it's known from its first second, and finally this episode's credits, so "Nächste Folge" appears
     /// when they begin instead of at the very end.
+    /// Episodes that sound alike all through would otherwise be skipped as a whole.
+    private func takeIntro(_ found: ClosedRange<Double>) {
+        if found.upperBound - found.lowerBound < max(duration, item.runtimeSeconds) * 0.35 { intro = found }
+    }
+
     private func findMarkers(intro findsIntro: Bool, credits findsCredits: Bool) async {
         let finder = IntroFinder.shared
         if findsIntro {
             if let known = await finder.known(item.id, .intro) {
-                if let known { intro = known }
+                if let known { takeIntro(known) }
             } else {
                 try? await Task.sleep(for: .seconds(8))
                 guard !Task.isCancelled else { return }
-                if let found = await finder.find(.intro, for: item, client: client, user: userID) { intro = found }
+                if let found = await finder.find(.intro, for: item, client: client, user: userID) { takeIntro(found) }
             }
             if !Task.isCancelled, let next = nextEpisode, await finder.known(next.id, .intro) == nil {
                 _ = await finder.find(.intro, for: next, client: client, user: userID)
@@ -2252,6 +2258,31 @@ final class PlayerController: ObservableObject {
            now.timeIntervalSince(since) > 20, now.timeIntervalSince(lastSeek) > 20 {
             Task { await recoverFromHang() }
         }
+        watchPicture(now)
+    }
+
+    /// The last new picture of the software decoder, and where the film was then.
+    private var lastPicture: (drawn: Int, date: Date, position: Double)?
+
+    /// On a line far too slow for the file, the software decoder's clock runs on without a picture and nothing counts as
+    /// buffering. After twelve seconds that is a stuck stream too, and the film goes back to what was last seen.
+    private func watchPicture(_ now: Date) {
+        #if !os(macOS)
+        guard lastRoute == .software, isPlaying, !isBuffering, streamStarted, phase == .playing, !restoring, !reconnecting, seeksUnderWay == 0,
+              !inPictureInPicture, UIApplication.shared.applicationState == .active, let drawn = aether?.softwareHostFramesEnqueued else {
+            lastPicture = nil
+            return
+        }
+        guard let last = lastPicture, last.drawn == drawn else {
+            lastPicture = (drawn, now, position)
+            return
+        }
+        guard now.timeIntervalSince(last.date) > 12, now.timeIntervalSince(lastSeek) > 12 else { return }
+        lastPicture = nil
+        Diagnostics.log("no picture since \(Int(last.position))s, clock at \(Int(position))s")
+        position = last.position
+        Task { await recoverFromHang(at: last.position) }
+        #endif
     }
 
     /// Repeated buffering on a line slower than the stream: say why and where to change it.

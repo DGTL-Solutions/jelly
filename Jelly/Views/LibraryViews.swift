@@ -91,6 +91,7 @@ struct LibraryGridView: View {
                 }
                 .focusSection()
 
+                if let error, !items.isEmpty { Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange) }
                 if let error, items.isEmpty {
                     ErrorView(message: error) { Task { await load(reset: true) } }
                 } else if items.isEmpty && !loading {
@@ -181,6 +182,9 @@ struct SearchView: View {
     @State private var query = ""
     @State private var results: [BaseItem] = []
     @State private var searching = false
+    @State private var failed = false
+    /// With "Alle Server": those that didn't answer this search.
+    @State private var unreachable: [String] = []
 
     private var movies: [BaseItem] { results.filter(\.isMovie) }
     private var series: [BaseItem] { results.filter(\.isSeries) }
@@ -189,11 +193,14 @@ struct SearchView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 50) {
+                if !query.isEmpty, !unreachable.isEmpty { MissingServers(names: unreachable).font(.callout).padding(.horizontal, Theme.edge) }
                 if query.isEmpty {
                     ContentUnavailableView("Suche", systemImage: "magnifyingglass",
                                            description: Text("Finde Filme, Serien und Folgen in deiner Mediathek."))
                         .frame(maxWidth: .infinity)
                         .padding(.top, 120)
+                } else if failed {
+                    ContentUnavailableView("Suche fehlgeschlagen", systemImage: "exclamationmark.magnifyingglass").frame(maxWidth: .infinity).padding(.top, 120)
                 } else if results.isEmpty && !searching {
                     ContentUnavailableView.search(text: query).frame(maxWidth: .infinity).padding(.top, 120)
                 }
@@ -212,14 +219,19 @@ struct SearchView: View {
         .searchable(text: $query, prompt: "Filme, Serien, Folgen")
         .task(id: query) {
             let term = query.trimmingCharacters(in: .whitespaces)
-            guard term.count >= 2, model.session != nil else { results = []; return }
+            guard term.count >= 2, model.session != nil else { results = []; unreachable = []; failed = false; return }
             searching = true
             defer { searching = false }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             let query = JellyfinClient.ItemQuery(types: ["Movie", "Series", "Episode"], search: term, sortBy: "SortName", limit: 60)
-            if let found = try? await model.search(query), !Task.isCancelled {
-                withAnimation { results = found }
+            do {
+                let found = try await model.search(query)
+                guard !Task.isCancelled else { return }
+                withAnimation { results = found.items; unreachable = found.missing; failed = false }
+            } catch {
+                guard !Task.isCancelled else { return }
+                withAnimation { results = []; unreachable = []; failed = true }
             }
         }
     }
