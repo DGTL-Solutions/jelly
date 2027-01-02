@@ -90,6 +90,7 @@
 		3867E3AFAF2497A119169FB7 /* EpisodeNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACC0E2BCA77C1DAB5BC62C1 /* EpisodeNotifications.swift */; };
 		386D67ED5316C34B79E7D846 /* IntroDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C2A0071BF03804F41D92C13 /* IntroDetector.swift */; };
 		38CF4E6EF1CC8E75E96D3285 /* SeriesTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66292BF10138DEA43FEC3E7 /* SeriesTracksView.swift */; };
+		3960BB0317CD755631EBE70D /* LibraryFilterPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA851249434B092F4B50A4E9 /* LibraryFilterPanel.swift */; };
 		3976452B024D2DD397799689 /* License-libunibreak.txt in Resources */ = {isa = PBXBuildFile; fileRef = 94F87B2395557693FA1B83AD /* License-libunibreak.txt */; };
 		39D2AF97327F0B1002D1FF0C /* SleepTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CFCE0EA9D31D92C9FEBCBC /* SleepTimer.swift */; };
 		39F82D1BBAD655F7A5B6CED0 /* PreparedEpisode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E890BBF9243765E0E59A8304 /* PreparedEpisode.swift */; };
@@ -122,6 +123,7 @@
 		536BB0F9396E697165C726E0 /* KidsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F871A27A164B5C18B1F9CB29 /* KidsViews.swift */; };
 		538ADF8CF64C8732BF6C1F54 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 705897CD1AAF939955943FC6 /* Localizable.xcstrings */; };
 		542FCF9891FB31D8D8AF86DD /* License-HarfBuzz.txt in Resources */ = {isa = PBXBuildFile; fileRef = F4EF9BA392D7270B068F109D /* License-HarfBuzz.txt */; };
+		559B9D4C74710E94576E3723 /* LibraryFilterPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA851249434B092F4B50A4E9 /* LibraryFilterPanel.swift */; };
 		564EE3AEFB21DACD3940B3A3 /* SyncPlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58F41023820851B2D0CE2A4 /* SyncPlay.swift */; };
 		572B37C99AEFE8025EABB4FE /* License-AetherEngine.txt in Resources */ = {isa = PBXBuildFile; fileRef = 850A87E15B5242C5665B4932 /* License-AetherEngine.txt */; };
 		577545BB77F8AEA8DBD89D56 /* License-zimg.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9CB94D6E266F2183B6556114 /* License-zimg.txt */; };
@@ -599,6 +601,7 @@
 		F864BBA926651A6EAD30A6A2 /* JellyMobileApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyMobileApp.swift; sourceTree = "<group>"; };
 		F871A27A164B5C18B1F9CB29 /* KidsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KidsViews.swift; sourceTree = "<group>"; };
 		F8EC877F9B0A1F9E73580A60 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		FA851249434B092F4B50A4E9 /* LibraryFilterPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFilterPanel.swift; sourceTree = "<group>"; };
 		FAC47C69309861DA2C6C61E3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		FD7FE3D4BBE044B0BF3893C9 /* IMDbRatings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMDbRatings.swift; sourceTree = "<group>"; };
 		FE78F0CACF654A29518C2DE6 /* RemoteTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTimeline.swift; sourceTree = "<group>"; };
@@ -798,6 +801,7 @@
 		608206FC6DBE7CE12684346F /* Library */ = {
 			isa = PBXGroup;
 			children = (
+				FA851249434B092F4B50A4E9 /* LibraryFilterPanel.swift */,
 				37C89F7300311B0E0259B6A3 /* LibraryScreens.swift */,
 				25E98E06A252F0B8B5ECC622 /* MyListScreen.swift */,
 			);
@@ -1400,6 +1404,7 @@
 				E135B46951729E346900CFD7 /* KidsMode.swift in Sources */,
 				B5696371FB4F774499825FB7 /* KidsPIN.swift in Sources */,
 				62241F6B1468A6C1E3B670F9 /* KidsViews.swift in Sources */,
+				559B9D4C74710E94576E3723 /* LibraryFilterPanel.swift in Sources */,
 				BBB2C3EE92629A41037C2692 /* LibraryFilters.swift in Sources */,
 				C4314CAC40B79E907BAFA7B2 /* LibraryScreens.swift in Sources */,
 				A57F68046306BC574375A909 /* MobileComponents.swift in Sources */,
@@ -1621,6 +1626,7 @@
 				34A25C1F1C15E7273CF0B482 /* KidsMode.swift in Sources */,
 				F92663AD764508171F570609 /* KidsPIN.swift in Sources */,
 				536BB0F9396E697165C726E0 /* KidsViews.swift in Sources */,
+				3960BB0317CD755631EBE70D /* LibraryFilterPanel.swift in Sources */,
 				7A13A6B3A7B087FC29DCAB18 /* LibraryFilters.swift in Sources */,
 				E6AE3AD7EC93EF14D8EC20FA /* LibraryScreens.swift in Sources */,
 				F868928375F3BCA25982D0B2 /* MacCompat.swift in Sources */,

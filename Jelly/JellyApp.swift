@@ -77,6 +77,7 @@ struct RootView: View {
                 guard model.playback == nil, !model.showsPaywall, ReviewPrompt.shouldAsk() else { return }
                 asksForRating = true
             }
+            Task { await keepFocus() }
         }
         .fullScreenCover(isPresented: $asksForRating) { RateAppView(onClose: { asksForRating = false }) }
         #if DEBUG
@@ -87,6 +88,18 @@ struct RootView: View {
             asksForRating = true
         }
         #endif
+    }
+}
+
+/// Right after a film the rows load again, and the card that had the focus may be gone: then nothing on the page is chosen
+/// and the remote seems dead. Only when that is so, the system looks for a new place.
+@MainActor private func keepFocus() async {
+    for _ in 0..<5 {
+        try? await Task.sleep(for: .seconds(1))
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
+              let system = UIFocusSystem.focusSystem(for: window), system.focusedItem == nil else { continue }
+        system.requestFocusUpdate(to: window)
+        system.updateFocusIfNeeded()
     }
 }
 

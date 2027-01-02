@@ -50,6 +50,8 @@ struct MobilePaywall: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(AccountBackground())
+        // What went wrong last time is no news any more.
+        .onAppear { purchases.message = nil }
         .onChange(of: purchases.access) { _, access in
             // Bought (trial included): straight back to where the viewer was – unless a subscription still has to be
             // cancelled, which this page says.
@@ -78,13 +80,7 @@ struct MobilePaywall: View {
                 .buttonStyle(.bordered)
                 .controlSize(.large)
             }
-            if offersPurchase {
-                Button { Task { await purchases.restore() } } label: {
-                    Label("Käufe wiederherstellen", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-            } else if purchases.access.isSubscription || purchases.subscriptionRenews {
+            if !offersPurchase, purchases.access.isSubscription || purchases.subscriptionRenews {
                 Button { managingSubscription = true } label: {
                     Label("Abo verwalten", systemImage: "creditcard").frame(maxWidth: .infinity)
                 }
@@ -152,6 +148,11 @@ struct MobilePaywall: View {
             .font(.footnote)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            // Restoring sits with the small print, as on Apple TV: so "Später" is in view without scrolling.
+            if offersPurchase {
+                Button("Käufe wiederherstellen") { Task { await purchases.restore() } }
+                    .font(.footnote.weight(.semibold)).disabled(purchases.busy)
+            }
             HStack(spacing: 24) {
                 if let terms = URL(string: AppInfo.termsURL) { Link("Nutzungsbedingungen", destination: terms) }
                 if let privacy = URL(string: AppInfo.localizedPrivacyURL) { Link("Datenschutz", destination: privacy) }

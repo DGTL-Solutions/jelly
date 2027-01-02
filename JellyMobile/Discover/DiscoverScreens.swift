@@ -237,7 +237,8 @@ struct SeerrConnectSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Jellyseerr verbinden")
+            // Only the name: next to "Abbrechen" and "Verbinden" the whole sentence was cut off.
+            .navigationTitle(Text(verbatim: "Jellyseerr"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

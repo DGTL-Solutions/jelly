@@ -1007,6 +1007,7 @@ private struct LibraryPosterGrid<Header: View>: View {
     @State private var filter = LibraryFilters()
     @State private var genres: [String] = []
     @State private var layout = LibraryLayout(alignsWithTitle: true)
+    @State private var showsFilters = false
     @State private var showsInlineTitle = false
     @State private var measuredWidth: CGFloat = 0
     @State private var missing: [String] = []
@@ -1157,8 +1158,18 @@ private struct LibraryPosterGrid<Header: View>: View {
         }
     }
 
-    private var filterMenu: some View {
-        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil, allServers: canCombine ? $allServers : nil)
+    @ViewBuilder private var filterMenu: some View {
+        let grouping = canGroup ? $groupsCollections : nil, servers = canCombine ? $allServers : nil
+        #if os(iOS)
+        Button { showsFilters = true } label: {
+            Label("Filter", systemImage: filter.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+        }
+        .popover(isPresented: $showsFilters) {
+            LibraryFilterPanel(filters: $filter, genres: genres, grouping: grouping, allServers: servers)
+        }
+        #else
+        LibraryFilterMenu(filters: $filter, genres: genres, grouping: grouping, allServers: servers)
+        #endif
     }
 
     private func loadMoreIfNeeded(after item: BaseItem) {
