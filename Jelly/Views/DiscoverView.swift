@@ -328,6 +328,7 @@ private struct DiscoverHome: View {
         } catch SeerrError.signedOut {
             await model.seerrExpired(account)
         } catch {
+            guard !Task.isCancelled else { return }
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }

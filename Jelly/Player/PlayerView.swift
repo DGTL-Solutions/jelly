@@ -562,7 +562,8 @@ struct PlaybackScreen: View {
                     case .info: PlaybackInfoColumn(player: player)
                     }
                 }
-                .frame(height: 470, alignment: .top)
+                // As wide as the tabs: "down" from one on the right finds even a short row on the left.
+                .frame(maxWidth: .infinity, minHeight: 470, maxHeight: 470, alignment: .topLeading)
                 .focusSection()
             }
             .padding(44)
@@ -810,6 +811,7 @@ struct PlaybackScreen: View {
                         .buttonStyle(PillButtonStyle(selected: sleep.choice == choice))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .focusSection()
             Text(sleep.status(isEpisode: player.item.isEpisode)).font(.callout).foregroundStyle(.secondary)
         }

@@ -219,6 +219,11 @@ enum PlayerOrientation {
         turn(to: video.isUpright ? .portrait : .landscape)
     }
 
+    /// Back from the background: the system shows the app the way the phone is held again.
+    static func returned() {
+        if turns, let wanted { request(wanted, attempt: 0) }
+    }
+
     static func leavePlayback() {
         guard wanted != nil else { return }
         turn(to: .portrait)

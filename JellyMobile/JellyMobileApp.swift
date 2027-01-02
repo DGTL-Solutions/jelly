@@ -232,7 +232,15 @@ struct MainTabs: View {
             if closed { Task { try? await Task.sleep(for: .seconds(2)); await syncDownloads() } }
         }
         .onReceive(NotificationCenter.default.publisher(for: .jellyShowDownloads)) { _ in
-            if downloadsInTabs { tab = .downloads } else { showsDownloads = true }
+            if downloadsInTabs {
+                tab = .downloads
+            } else if showsSettings {
+                // One sheet after the other.
+                showsSettings = false
+                Task { try? await Task.sleep(for: .milliseconds(600)); showsDownloads = true }
+            } else {
+                showsDownloads = true
+            }
         }
         #if DEBUG
         // Testing only: a running app is told which tab to show or to close the player (see JellyMacApp's command file).

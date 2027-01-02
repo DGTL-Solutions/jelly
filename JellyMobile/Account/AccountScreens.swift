@@ -88,7 +88,7 @@ struct AccountProfileTile: View {
                 }
                 .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
             VStack(spacing: 2) {
-                Text(user.name).font(.headline).lineLimit(1)
+                Text(user.name).font(.headline).lineLimit(1).minimumScaleFactor(0.5)
                 if let caption { Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
         }

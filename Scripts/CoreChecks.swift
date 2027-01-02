@@ -203,7 +203,7 @@ struct CoreChecks {
         let progress = DownloadProgress(loading.mediaInfo!.downloads, now: clock)!
         precondition(loading.mediaInfo!.isLoading && progress.phase == .downloading && progress.percent == "50 %", "\(progress)")
         precondition(progress.remaining == 600 && progress.cardText == "50 % · noch 10 Min.", "\(progress)")
-        precondition(progress.parts.map(\.label) == ["S1 E1", "S1 E2", "S2 E1"] && progress.parts[0].fraction == 0.75 && progress.parts[2].phase == .queued)
+        precondition(progress.parts.map(\.label) == ["S1 · F1", "S1 · F2", "S2 · F1"] && progress.parts[0].fraction == 0.75 && progress.parts[2].phase == .queued)
         precondition(DownloadProgress([.init(size: 100, sizeLeft: 0, status: "completed")])?.summary == "Wird importiert")
         precondition(DownloadProgress([.init(size: 100, sizeLeft: 60, status: "paused")])?.cardText == "Pausiert · 40 %")
         precondition(DownloadProgress([.init(size: 100, sizeLeft: 60, status: "warning")])?.phase == .stalled)

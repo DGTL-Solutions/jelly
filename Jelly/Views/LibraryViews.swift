@@ -109,7 +109,7 @@ struct LibraryGridView: View {
                     .focusSection()
                 }
                 if loading { ProgressView().frame(maxWidth: .infinity).padding(40) }
-                if let footer, !loading, grid.loaded >= serverTotal { footer.padding(.horizontal, -Theme.edge).padding(.top, 20) }
+                if let footer, !loading || !items.isEmpty, grid.loaded >= serverTotal { footer.padding(.horizontal, -Theme.edge).padding(.top, 20) }
             }
             .padding(.horizontal, Theme.edge)
             .padding(.vertical, 40)

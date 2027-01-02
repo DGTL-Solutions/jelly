@@ -407,7 +407,12 @@ struct PlaybackStage: View {
                 break
             }
         }
-        .onChange(of: scenePhase) { _, phase in handle(phase) }
+        .onChange(of: scenePhase) { _, phase in
+            handle(phase)
+            #if os(iOS)
+            if phase == .active { PlayerOrientation.returned() }
+            #endif
+        }
         .onChange(of: player.isPlaying) { _, playing in
             if playing { ui.scheduleHide() } else if player.phase == .playing { ui.showControls(autoHide: false) }
             pip.invalidatePlaybackState()

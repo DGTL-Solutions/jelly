@@ -612,7 +612,7 @@ struct DownloadProgress: Equatable {
         parts = downloads.sorted {
             ($0.episode?.seasonNumber ?? 0, $0.episode?.episodeNumber ?? 0) < ($1.episode?.seasonNumber ?? 0, $1.episode?.episodeNumber ?? 0)
         }.map { download in
-            Part(label: download.episode.map { "S\($0.seasonNumber) E\($0.episodeNumber)" }, fraction: share(of: download), phase: state(of: download))
+            Part(label: download.episode.map { String(localized: "S\($0.seasonNumber) · F\($0.episodeNumber)") }, fraction: share(of: download), phase: state(of: download))
         }
     }
 
