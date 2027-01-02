@@ -170,7 +170,7 @@ final class DownloadCenter: NSObject, ObservableObject {
 
     /// Saves the item's details and stream info, artwork, subtitles and markers, then hands the file to the background
     /// session. `audioLanguage` picks the track a converted copy keeps.
-    func start(_ item: BaseItem, quality: DownloadQuality, client: JellyfinClient, session: Session, audioLanguage: String?) async throws {
+    func start(_ item: BaseItem, sourceID: String? = nil, quality: DownloadQuality, client: JellyfinClient, session: Session, audioLanguage: String?) async throws {
         let user = session.userID
         if let existing = record(itemID: item.id, profileKey: session.key) {
             guard existing.state == .failed else { return }
@@ -180,7 +180,7 @@ final class DownloadCenter: NSObject, ObservableObject {
         let full = try JSONDecoder.jellyfin.decode(BaseItem.self, from: itemData)
         let infoData = try await client.playbackInfoData(user: user, itemID: item.id, mediaSourceID: nil)
         let info = try JSONDecoder.jellyfin.decode(JellyfinClient.PlaybackInfoResponse.self, from: infoData)
-        guard let source = info.mediaSources.first(where: { $0.requiresOpening != true }) ?? info.mediaSources.first else {
+        guard let source = DownloadPlanner.source(sourceID, in: info.mediaSources) else {
             throw JellyError.unsupported
         }
         let rule = full.ruledSeries.flatMap { SeriesRules(account: session.key).rule(for: $0) }

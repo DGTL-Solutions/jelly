@@ -5,6 +5,8 @@ struct DownloadPick: Identifiable {
     let id = UUID()
     var title: String
     var items: [BaseItem]
+    /// The version chosen on the title's page.
+    var sourceID: String?
 }
 
 extension DownloadCenter {
@@ -16,9 +18,9 @@ extension DownloadCenter {
 final class DownloadPickState: ObservableObject {
     @Published var current: DownloadPick?
 
-    func open(_ items: [BaseItem], title: String) {
+    func open(_ items: [BaseItem], title: String, sourceID: String? = nil) {
         guard !items.isEmpty else { return }
-        current = DownloadPick(title: title, items: items)
+        current = DownloadPick(title: title, items: items, sourceID: sourceID)
     }
 }
 
@@ -146,7 +148,7 @@ struct DownloadQualitySheet: View {
         var perItem: [[DownloadOption]] = []
         for item in pick.items {
             guard let info = try? await client.playbackInfo(user: session.userID, itemID: item.id),
-                  let source = info.mediaSources.first(where: { $0.requiresOpening != true }) ?? info.mediaSources.first else { continue }
+                  let source = DownloadPlanner.source(pick.sourceID, in: info.mediaSources) else { continue }
             // The size of the track that will really be loaded.
             let rule = item.ruledSeries.flatMap { SeriesRules(account: session.key).rule(for: $0) }
             let audioIndex = TrackSelection(rule, in: source, userLanguage: model.languages(of: pick.items.first?.origin).audio).audio
@@ -166,7 +168,7 @@ struct DownloadQualitySheet: View {
         defer { starting = nil }
         do {
             for item in pick.items {
-                try await downloads.start(item, quality: quality, client: client, session: session,
+                try await downloads.start(item, sourceID: pick.sourceID, quality: quality, client: client, session: session,
                                           audioLanguage: model.languages(of: pick.items.first?.origin).audio)
             }
             dismiss()
@@ -181,6 +183,7 @@ struct DownloadQualitySheet: View {
 /// Download, progress ring while it loads, a filled arrow once it is saved.
 struct DownloadStatusButton<Style: ButtonStyle>: View {
     let item: BaseItem
+    var sourceID: String?
     let style: Style
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var downloads = DownloadCenter.shared
@@ -195,7 +198,7 @@ struct DownloadStatusButton<Style: ButtonStyle>: View {
                     .confirmationDialog(record.state == .finished ? "Download löschen?" : "Download abbrechen?",
                                         isPresented: $confirmsRemoval, titleVisibility: .visible) {
                         if record.state == .failed {
-                            Button("Erneut versuchen") { DownloadCenter.pick.open([item], title: item.name) }
+                            Button("Erneut versuchen") { DownloadCenter.pick.open([item], title: item.name, sourceID: record.sourceID) }
                         }
                         Button(record.state == .finished ? "Löschen" : "Abbrechen", role: .destructive) { downloads.remove(record) }
                     } message: {
@@ -205,7 +208,7 @@ struct DownloadStatusButton<Style: ButtonStyle>: View {
                         }
                     }
             } else {
-                Button { DownloadCenter.pick.open([item], title: item.name) } label: { Image(systemName: "arrow.down.circle") }
+                Button { DownloadCenter.pick.open([item], title: item.name, sourceID: sourceID) } label: { Image(systemName: "arrow.down.circle") }
             }
         }
         .buttonStyle(style)

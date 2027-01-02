@@ -35,6 +35,11 @@ struct DownloadOption: Identifiable, Equatable, Sendable {
 }
 
 enum DownloadPlanner {
+    /// The version that was asked for, else the one Jelly would play.
+    static func source(_ id: String?, in sources: [MediaSource]) -> MediaSource? {
+        sources.first { $0.id == id } ?? sources.first { $0.requiresOpening != true } ?? sources.first
+    }
+
     /// Left free on the device after a download, so the system and other apps keep breathing room.
     static let reserve: Int64 = 1_000_000_000
     /// A converted copy is only worth offering when it saves at least half of the next better one.

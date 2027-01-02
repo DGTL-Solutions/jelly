@@ -1766,7 +1766,7 @@ struct ItemDetailScreen: View {
         .accessibilityLabel(current.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten")
         if MyList.canKeep(kept) { BookmarkButton(subject: kept).buttonStyle(LibraryCircleButtonStyle(active: myList.contains(kept))) }
         if current.isPlayable, details != nil {
-            DownloadStatusButton(item: current, style: LibraryCircleButtonStyle())
+            DownloadStatusButton(item: current, sourceID: sourceID, style: LibraryCircleButtonStyle())
         } else if current.isSeries, !seasonDownloads.isEmpty {
             Button {
                 let season = seasons.first { $0.id == selectedSeason }?.name ?? String(localized: "Staffel")

@@ -24,6 +24,8 @@ settings:
     # German is the source language of the string catalogs; English translations live next to it.
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    # Xcode writes this over CFBundleDevelopmentRegion: devices in any other language get English, not German.
+    DEVELOPMENT_LANGUAGE: en
 targets:
   Jelly:
     type: application
