@@ -2291,7 +2291,7 @@ final class PlayerController: ObservableObject {
         pictures.removeAll { now.timeIntervalSince($0.date) > 13 }
         guard let first = pictures.first, now.timeIntervalSince(first.date) > 12, now.timeIntervalSince(lastSeek) > 12 else { return }
         let usual = Double(source?.video?.averageFrameRate ?? 24) * now.timeIntervalSince(first.date)
-        guard Double(drawn - first.drawn) < usual * 0.1 else { return }
+        guard Double(drawn - first.drawn) < usual * 0.2 else { return }
         pictures.removeAll()
         Diagnostics.log("hardly a picture since \(Int(first.position))s (\(drawn - first.drawn)), clock at \(Int(position))s")
         Task { await recoverFromHang(at: first.position) }
