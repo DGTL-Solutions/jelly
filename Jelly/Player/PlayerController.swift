@@ -1261,7 +1261,7 @@ final class PlayerController: ObservableObject {
             hangs.removeAll()
             Diagnostics.log("gave up: line too slow")
             aether?.pause()
-            phase = .failed(String(localized: "Netzwerk zu langsam: \(line / 1_000_000, specifier: "%.0f") von \(stats.required / 1_000_000, specifier: "%.0f") Mbit/s"))
+            phase = .failed(String(localized: "Netzwerk zu langsam: \(max(1, line / 1_000_000), specifier: "%.0f") von \(stats.required / 1_000_000, specifier: "%.0f") Mbit/s"))
             return
         }
         if pace > .normal {
