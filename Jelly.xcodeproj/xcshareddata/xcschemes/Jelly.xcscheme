@@ -29,6 +29,20 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B9E33CF717259861C8F78E48"
+               BuildableName = "JellyTVUITests.xctest"
+               BlueprintName = "JellyTVUITests"
+               ReferencedContainer = "container:Jelly.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "F0D0FD9E7DF62D250324CAA9"
                BuildableName = "JellyTests.xctest"
                BlueprintName = "JellyTests"
@@ -61,6 +75,17 @@
                BlueprintIdentifier = "F0D0FD9E7DF62D250324CAA9"
                BuildableName = "JellyTests.xctest"
                BlueprintName = "JellyTests"
+               ReferencedContainer = "container:Jelly.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B9E33CF717259861C8F78E48"
+               BuildableName = "JellyTVUITests.xctest"
+               BlueprintName = "JellyTVUITests"
                ReferencedContainer = "container:Jelly.xcodeproj">
             </BuildableReference>
          </TestableReference>
