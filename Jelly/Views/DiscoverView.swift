@@ -833,6 +833,14 @@ private struct SeerrSearchView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 230, maximum: 230), spacing: 48, alignment: .top)]
 
+    private func wish(_ title: SeerrClient.Title) {
+        Task {
+            guard let wished = await SeerrSuggestions.wish(title, model: model) else { return path.append(.title(title)) }
+            if let index = results.firstIndex(where: { $0.id == title.id }) { results[index] = wished }
+            model.contentChanged()
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 40) {
@@ -850,7 +858,7 @@ private struct SeerrSearchView: View {
                 }
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 60) {
                     ForEach(results) { title in
-                        SeerrCard(title: title) { path.append(.title(title)) }
+                        SeerrCard(title: title, onWish: { wish(title) }) { path.append(.title(title)) }
                     }
                 }
                 .padding(.horizontal, Theme.edge)

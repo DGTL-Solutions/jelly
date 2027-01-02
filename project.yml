@@ -52,9 +52,9 @@ targets:
         NSHomeKitUsageDescription: Jelly kann beim Abspielen eine Szene aus deinem Zuhause starten, zum Beispiel das Licht dimmen.
         # HTTPS only through Apple's URLSession, SHA-256 only for cache names: no non-exempt encryption.
         ITSAppUsesNonExemptEncryption: false
-        # German, English, French, Spanish, Italian, Dutch, Portuguese, Danish, Swedish and Polish; any other device language gets English.
+        # German, English, French, Spanish, Italian, Dutch, Portuguese, Danish, Swedish, Polish, Turkish, Czech, Norwegian, Hungarian, Ukrainian and Finnish; any other device language gets English.
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         CFBundleURLTypes:
@@ -87,7 +87,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         NSExtension:
@@ -135,7 +135,7 @@ targets:
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         # Sound keeps playing in the background and in Picture in Picture.
@@ -204,7 +204,7 @@ targets:
           NSAllowsArbitraryLoads: true
         ITSAppUsesNonExemptEncryption: false
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         NSUserActivityTypes: [de.jelly.item]
@@ -243,7 +243,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)

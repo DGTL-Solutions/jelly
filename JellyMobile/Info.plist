@@ -26,6 +26,12 @@
 		<string>da</string>
 		<string>sv</string>
 		<string>pl</string>
+		<string>tr</string>
+		<string>cs</string>
+		<string>nb</string>
+		<string>hu</string>
+		<string>uk</string>
+		<string>fi</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
