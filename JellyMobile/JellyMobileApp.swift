@@ -44,7 +44,8 @@ private struct PlayerCover: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0 { close(); model.playback = nil } }), onDismiss: { leaving = false }) {
+            // Once it has slid away SwiftUI says "closed" again; by then the next title may be waiting.
+            .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0, shown { close(); model.playback = nil } }), onDismiss: { leaving = false }) {
                 if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
                     MobilePlayerScreen(request: request, client: client, session: session)
                 }

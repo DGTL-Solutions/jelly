@@ -98,7 +98,8 @@ private struct PlayerCover: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0 { shown = false; model.playback = nil } })) {
+            // Once it has slid away SwiftUI says "closed" again; by then the next title may be waiting.
+            .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0, shown { shown = false; model.playback = nil } })) {
                 if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
                     PlayerView(request: request, client: client, session: session)
                 }
