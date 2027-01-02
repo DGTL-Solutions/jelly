@@ -281,6 +281,8 @@ schemes:
         JellyMobile: all
         JellyUITests: [test]
     test:
+      language: de
+      region: DE
       targets: [JellyUITests]
   JellyMac:
     build:
@@ -293,4 +295,6 @@ schemes:
         JellyTests: [test]
         JellyTVUITests: [test]
     test:
+      language: de
+      region: DE
       targets: [JellyTests, JellyTVUITests]

@@ -73,9 +73,9 @@ final class RemoteTests: JellyUITestCase {
     func testKidsProfileHidesAndLocks() {
         launch(["JELLY_KIDS": "FSK-6:1234", "JELLY_TAB": "1"])
         expect("Nordlicht")
-        XCTAssertFalse(element("Sturmnacht").waitForExistence(timeout: 3), "Film ab 16 im Kinderprofil")
+        eventually("Film ab 16 im Kinderprofil ausgeblendet") { !element("Sturmnacht").exists }
         tab("Einstellungen")
-        expect("PIN der Eltern")
+        expect("Nur für Eltern")
     }
 
     // MARK: Helpers

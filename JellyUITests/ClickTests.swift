@@ -175,11 +175,11 @@ final class ClickTests: JellyUITestCase {
         openedHome()
         tab("Filme")
         expect("Nordlicht")
-        XCTAssertFalse(element("Sturmnacht").waitForExistence(timeout: 3), "Film ab 16 im Kinderprofil")
+        eventually("Film ab 16 im Kinderprofil ausgeblendet") { !element("Sturmnacht").exists }
         XCTAssertFalse(app.tabBars.buttons["Erkunden"].exists, "Erkunden im Kinderprofil")
         tab("Start")
         expect(app.buttons["Einstellungen"].firstMatch, "Einstellungen").tap()
-        expect("PIN der Eltern")
+        expect("Nur für Eltern")
         "1234".forEach { app.buttons[String($0)].firstMatch.tap() }
         expect("Wiedergabe")
     }
