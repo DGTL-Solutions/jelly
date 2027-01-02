@@ -96,12 +96,16 @@ for name, kind, types in (("Filme", "movies", ["Movie"]), ("Serien", "tvshows", 
     server("POST", "/Library/VirtualFolders", {"LibraryOptions": {
         "PathInfos": [{"Path": f"{media}/{name}"}], "EnableRealtimeMonitor": False, "SaveLocalMetadata": False, "LocalMetadataReaderOrder": ["Nfo"],
         "TypeOptions": [{"Type": type, "MetadataFetchers": [], "ImageFetchers": []} for type in types]}},
-        name=name, collectionType=kind, refreshLibrary="true")
+        name=name, collectionType=kind, refreshLibrary="false")
 
 
 def complete():
+    """Scans until everything is there: a scan started while the libraries are still being added finds nothing."""
+    if any(task["State"] != "Idle" for task in server("GET", "/ScheduledTasks")): return False
     counts = server("GET", "/Items/Counts")
-    return counts["MovieCount"] == len(MOVIES) and counts["EpisodeCount"] == len(EPISODES) and all(task["State"] == "Idle" for task in server("GET", "/ScheduledTasks"))
+    if counts["MovieCount"] == len(MOVIES) and counts["EpisodeCount"] == len(EPISODES): return True
+    server("POST", "/Library/Refresh")
+    return False
 
 
 wait("Mediathek unvollständig", complete)
