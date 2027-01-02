@@ -16,6 +16,8 @@ struct PlayerControlsOverlay: View {
     var body: some View {
         ZStack {
             transport
+                // Held sideways, "Intro überspringen" comes up close to the last button.
+                .offset(y: verticalSizeClass == .compact ? -16 : 0)
                 .opacity(ui.scrubbing ? 0 : 1)
                 .animation(.easeOut(duration: 0.15), value: ui.scrubbing)
             VStack(spacing: 0) {
@@ -36,12 +38,11 @@ struct PlayerControlsOverlay: View {
             PlayerGlassButton(systemImage: UIDevice.current.userInterfaceIdiom == .phone ? "chevron.down" : "xmark",
                               label: String(localized: "Schließen"), action: close)
             VStack(alignment: .leading, spacing: 1) {
-                if player.item.isEpisode {
-                    Text(player.item.seriesName ?? "").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
-                    Text([player.item.episodeLabel, player.item.name].compactMap { $0 }.joined(separator: " – "))
-                        .font(.subheadline.weight(.semibold))
+                if let parent = player.shownParent {
+                    Text(parent).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                    Text(player.shownTitle).font(.subheadline.weight(.semibold))
                 } else {
-                    Text(player.item.name).font(.headline)
+                    Text(player.shownTitle).font(.headline)
                 }
             }
             .lineLimit(1)
@@ -63,12 +64,19 @@ struct PlayerControlsOverlay: View {
                 .frame(width: 44, height: 44)
                 .playerGlass(Circle())
         }
+        .modifier(BesideWindowButtons())
     }
 
     // MARK: Middle
 
     private var transport: some View {
-        HStack(spacing: regular ? 88 : 56) {
+        HStack(spacing: transportSpacing) {
+            if player.item.isEpisode {
+                transportButton("backward.end.fill", size: regular ? 26 : 22, label: String(localized: "Vorherige Folge")) {
+                    player.playPreviousEpisode()
+                }
+                .disabled(player.previousEpisode == nil)
+            }
             transportButton("gobackward.10", size: regular ? 34 : 28, label: String(localized: "10 Sekunden zurück")) {
                 ui.skip(-10)
             }
@@ -88,8 +96,20 @@ struct PlayerControlsOverlay: View {
             transportButton("goforward.10", size: regular ? 34 : 28, label: String(localized: "10 Sekunden vor")) {
                 ui.skip(10)
             }
+            if player.item.isEpisode {
+                transportButton("forward.end.fill", size: regular ? 26 : 22, label: String(localized: "Nächste Folge")) {
+                    player.playNextEpisode()
+                }
+                .disabled(player.nextEpisode == nil)
+            }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: player.isPlaying)
+    }
+
+    /// Five buttons for an episode have to fit an upright iPhone.
+    private var transportSpacing: CGFloat {
+        guard player.item.isEpisode else { return regular ? 88 : 56 }
+        return regular ? 64 : verticalSizeClass == .regular ? 18 : 32
     }
 
     private func transportButton(_ systemImage: String, size: CGFloat, label: String, action: @escaping () -> Void) -> some View {
@@ -114,9 +134,16 @@ struct PlayerControlsOverlay: View {
                     Text(chapter).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
+                PlayerReplayButton(wide: horizontalSizeClass != .compact || verticalSizeClass == .compact,
+                                   active: player.replay != nil, together: player.isInGroup) { ui.whatWasSaid() }
                 PlayerGlassButton(systemImage: "captions.bubble", label: String(localized: "Untertitel")) {
                     ui.openPanel(.subtitles)
                 }
+                PlayerGlassButton(systemImage: "gauge.with.dots.needle.67percent", text: player.speed == .normal ? nil : player.speed.short,
+                                  label: String(localized: "Geschwindigkeit", comment: "Player panel: playback speed")) {
+                    ui.openPanel(.speed)
+                }
+                .accessibilityValue(player.speed.title)
                 PlayerGlassButton(systemImage: "slider.horizontal.3", label: String(localized: "Wiedergabeoptionen")) {
                     ui.openPanel(ui.optionsTab)
                 }
@@ -138,7 +165,7 @@ struct PlayerControlsOverlay: View {
                 Text(verbatim: delta >= 0 ? "+\(Format.clock(Double(delta)))" : "−\(Format.clock(Double(-delta)))")
                     .foregroundStyle(Theme.accent)
             } else if player.duration > 0 {
-                let end = Date().addingTimeInterval(max(0, player.duration - ui.shownPosition)).formatted(date: .omitted, time: .shortened)
+                let end = player.speed.end(of: player.duration - ui.shownPosition).formatted(date: .omitted, time: .shortened)
                 Text("Endet um \(end)").foregroundStyle(.white.opacity(0.7))
             }
             Spacer()
@@ -264,13 +291,20 @@ struct PlayerScrubber: View {
 /// A round glass button with an SF Symbol and a VoiceOver label.
 struct PlayerGlassButton: View {
     let systemImage: String
+    /// In place of the symbol.
+    var text: String? = nil
     let label: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
+            Group {
+                if let text {
+                    Text(text).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4)
+                } else {
+                    Image(systemName: systemImage).font(.system(size: 17, weight: .semibold))
+                }
+            }
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
@@ -278,6 +312,36 @@ struct PlayerGlassButton: View {
         .buttonStyle(PlayerPressStyle())
         .playerGlass(Circle())
         .accessibilityLabel(label)
+    }
+}
+
+/// "Was wurde gesagt?" With its name where there is room, otherwise the speech bubble alone.
+struct PlayerReplayButton: View {
+    let wide: Bool
+    /// A replay is running.
+    let active: Bool
+    let together: Bool
+    let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var named: Bool { wide && !textSize.isAccessibilitySize }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: active ? "quote.bubble.fill" : "quote.bubble").font(.system(size: 17, weight: .semibold))
+                if named { Text("Was wurde gesagt?").font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize() }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, named ? 16 : 0)
+            .frame(minWidth: 44)
+            .frame(height: 44)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PlayerPressStyle())
+        .playerGlass(Capsule())
+        .accessibilityLabel(Text("Was wurde gesagt?", comment: "Button in the player: jumps back about ten seconds and shows subtitles until the old position. Like asking \"What did they say?\""))
+        .accessibilityHint(together ? Text("Zeigt die letzten Sätze auf diesem Gerät. Für die anderen läuft der Film weiter.", comment: "The others: the people watching together")
+            : Text("Springt etwa zehn Sekunden zurück und zeigt bis hierher Untertitel."))
     }
 }
 
@@ -301,5 +365,16 @@ extension View {
         } else {
             background(.ultraThinMaterial, in: shape)
         }
+    }
+}
+
+/// In a window on the iPad the system's three window buttons lie over the top left corner: the player's bar starts beside them.
+private struct BesideWindowButtons: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 26.0, *) { content.containerCornerOffset(.leading, sizeToFit: true) } else { content }
+        #else
+        content
+        #endif
     }
 }

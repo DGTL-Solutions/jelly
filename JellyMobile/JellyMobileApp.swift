@@ -25,6 +25,7 @@ struct JellyMobileApp: App {
             MobileRootView()
                 .environmentObject(model)
                 .environmentObject(model.purchases)
+                .environmentObject(model.myList)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
         }
@@ -33,13 +34,57 @@ struct JellyMobileApp: App {
 
 #endif
 
+/// The player over everything else. Open or closed, not "for this item": another title picked by a remote replaces the
+/// running one inside the player. Bound to the item, the cover would close and open again while the player swaps, and both load it.
+private struct PlayerCover: ViewModifier {
+    @EnvironmentObject private var model: AppModel
+    @State private var shown = false
+    /// The last player is still sliding away.
+    @State private var leaving = false
+
+    func body(content: Content) -> some View {
+        content
+            // Once it has slid away SwiftUI says "closed" again; by then the next title may be waiting.
+            .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0, shown { close(); model.playback = nil } }), onDismiss: { leaving = false }) {
+                if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
+                    MobilePlayerScreen(request: request, client: client, session: session)
+                }
+            }
+            .onChange(of: model.playback == nil, initial: true) { _, closed in
+                if closed { close() } else { open() }
+            }
+    }
+
+    private func close() {
+        if shown { leaving = true }
+        shown = false
+    }
+
+    /// A title started while the last player still slides away waits for it: both at once would load it twice and show neither.
+    private func open() {
+        guard leaving else { shown = true; return }
+        Task {
+            for _ in 0..<40 where leaving { try? await Task.sleep(for: .milliseconds(50)) }
+            leaving = false
+            if model.playback != nil { shown = true }
+        }
+    }
+}
+
 struct MobileRootView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
-            if model.choosingProfile && !model.accounts.isEmpty && !model.addingAccount {
+            if let kids = model.endedKids {
+                KidsSignInEnded(profile: kids) {
+                    PasswordScreen(server: OnboardingServer(url: kids.server, id: kids.serverKey, name: kids.serverName ?? kids.server.host() ?? "Jellyfin"),
+                                   user: UserDto(id: kids.userID, name: kids.name, primaryImageTag: kids.imageTag))
+                }
+                .transition(.opacity)
+            } else if model.choosingProfile && !model.accounts.isEmpty && !model.addingAccount {
                 ProfilePickerScreen().transition(.opacity)
             } else if model.showsOnboarding {
                 OnboardingFlow().transition(.opacity)
@@ -51,11 +96,7 @@ struct MobileRootView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: model.showsOnboarding)
         .task(id: model.session?.key) { await model.offerTrialIfNeeded() }
-        .fullScreenCover(item: $model.playback) { request in
-            if let (client, session) = model.account(request.item.origin) {
-                MobilePlayerScreen(request: request, client: client, userID: session.userID)
-            }
-        }
+        .modifier(PlayerCover())
         .onOpenURL { url in Task { await model.open(url) } }
         // Siri and Shortcuts, and a title handed over from another device (Handoff) or found in Spotlight.
         .task { IntentRouter.attach { url in Task { await model.open(url) } } }
@@ -92,10 +133,25 @@ struct MobileRootView: View {
             // The player reports how far it got when its screen is gone, which is after this change – so check later.
             Task {
                 try? await Task.sleep(for: .seconds(1.5))
-                guard model.playback == nil, !model.showsPaywall, ReviewPrompt.shouldAsk() else { return }
-                requestReview()
+                ask(.finished)
             }
         }
+        .onChange(of: model.remoteWasUsed) { _, _ in
+            Task { try? await Task.sleep(for: .seconds(1)); ask(.remote) }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            ReviewPrompt.noteOpened()
+            // Not in the face of somebody who opens Jelly to look for something.
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled, model.purchases.access.isActive { ask(.regular) }
+        }
+    }
+
+    private func ask(_ moment: ReviewPrompt.Moment) {
+        guard scenePhase == .active, model.playback == nil, !model.showsPaywall, !model.isKids, !model.showsOnboarding, !model.choosingProfile,
+              ReviewPrompt.shouldAsk(moment) else { return }
+        requestReview()
     }
 }
 
@@ -161,10 +217,19 @@ struct MainTabs: View {
         .sheet(isPresented: $showsDownloads) { DownloadsScreen().macSheet(width: 640, height: 560) }
         .sheet(item: $pick.current) { DownloadQualitySheet(pick: $0).macSheet() }
         // Links from outside (jelly://item/…) land on the home tab's stack.
-        .onChange(of: model.pendingOpen) { _, item in if item != nil { tab = .home } }
+        .onChange(of: model.pendingOpen) { _, item in
+            if item != nil { tab = .home; showsSettings = false; showsDownloads = false; pick.current = nil }
+        }
+        // Like the player, the offer can't open over a sheet.
+        .onChange(of: model.showsPaywall) { _, shows in
+            if shows { showsSettings = false; showsDownloads = false; pick.current = nil }
+        }
         .task {
+            // At once with the saved address; a second time in case only the one at home answers.
+            model.refreshLists()
             await model.preferHomeNetwork()
             model.connectLink()
+            model.refreshLists()
             await model.refreshAccount()
             await syncDownloads()
             #if DEBUG
@@ -180,13 +245,17 @@ struct MainTabs: View {
                 Task {
                     await model.preferHomeNetwork()
                     model.connectLink()
+                    model.refreshLists()
+                    model.appReturned()
                     await syncDownloads()
                 }
+            } else if phase == .background {
+                model.appLeft()
             }
         }
         // The player can't open over a sheet: a download tapped in the downloads or settings sheet closes it.
         .onChange(of: model.playback?.id) { _, id in
-            if id != nil { showsSettings = false; showsDownloads = false }
+            if id != nil { showsSettings = false; showsDownloads = false; pick.current = nil }
         }
         // Without a connection at launch the start page can't load; downloads still play.
         // After an episode: send its position, and keep the next ones ready if the viewer asked for that.
@@ -194,7 +263,15 @@ struct MainTabs: View {
             if closed { Task { try? await Task.sleep(for: .seconds(2)); await syncDownloads() } }
         }
         .onReceive(NotificationCenter.default.publisher(for: .jellyShowDownloads)) { _ in
-            if downloadsInTabs { tab = .downloads } else { showsDownloads = true }
+            if downloadsInTabs {
+                tab = .downloads
+            } else if showsSettings {
+                // One sheet after the other.
+                showsSettings = false
+                Task { try? await Task.sleep(for: .milliseconds(600)); showsDownloads = true }
+            } else {
+                showsDownloads = true
+            }
         }
         #if DEBUG
         // Testing only: a running app is told which tab to show or to close the player (see JellyMacApp's command file).
@@ -207,12 +284,14 @@ struct MainTabs: View {
     }
 
     private func syncDownloads() async {
+        var told = false
         for origin in model.shownOrigins {
-            guard let (client, session) = model.account(origin),
-                  origin == nil || !DownloadCenter.shared.records(profileKey: origin).isEmpty else { continue }
-            await DownloadCenter.shared.sync(client: client, session: session)
-            await DownloadCenter.shared.keepNextEpisodes(client: client, session: session, audioLanguage: model.user?.configuration?.audioLanguagePreference)
+            guard let (client, session) = model.account(origin), origin == nil || DownloadCenter.shared.concerns(session.key) else { continue }
+            told = await DownloadCenter.shared.sync(client: client, session: session) || told
+            await DownloadCenter.shared.keepNextEpisodes(client: client, session: session, audioLanguage: model.languages(of: origin).audio)
         }
+        // "Weiterschauen" and "Nächste Folgen" were loaded before the server heard of it.
+        if told { model.contentChanged() }
     }
 
     #if DEBUG

@@ -35,6 +35,11 @@ struct DownloadOption: Identifiable, Equatable, Sendable {
 }
 
 enum DownloadPlanner {
+    /// The version that was asked for, else the one Jelly would play.
+    static func source(_ id: String?, in sources: [MediaSource]) -> MediaSource? {
+        sources.first { $0.id == id } ?? sources.first { $0.requiresOpening != true } ?? sources.first
+    }
+
     /// Left free on the device after a download, so the system and other apps keep breathing room.
     static let reserve: Int64 = 1_000_000_000
     /// A converted copy is only worth offering when it saves at least half of the next better one.
@@ -113,8 +118,21 @@ struct OfflineMedia: Equatable, Sendable {
     var intro: ClosedRange<Double>?
     var creditsStart: Double?
     var nextEpisode: BaseItem?
+    var previousEpisode: BaseItem?
     /// The original file keeps every track at Jellyfin's index; a converted copy holds only the track it was saved with.
     var keepsStreamIndexes = true
+    /// Where this device knows the title to stand, and the viewing behind it if the server hasn't heard of it.
+    var state = WatchState()
+    var viewing: OfflineViewing?
+    /// What the server said when both last agreed.
+    var agreed: WatchState?
+
+    /// Where to go on: the server's state, unless a later viewing from here is still waiting or nothing happened there since.
+    func latest(_ server: WatchState?, clock: TimeInterval = 0) -> WatchState {
+        guard let server else { return state }
+        if let viewing { return viewing.isLater(than: server, clock: clock) ? state : server }
+        return agreed?.isSame(as: server) == true ? state : server
+    }
 }
 
 extension JellyfinClient {
@@ -123,7 +141,8 @@ extension JellyfinClient {
     /// with the chosen audio track and without subtitles (those are saved separately).
     func downloadURL(itemID: String, source: MediaSource, quality: DownloadQuality, audioIndex: Int?) -> URL {
         guard let videoBitrate = quality.videoBitrate, let maxWidth = quality.maxWidth, let maxHeight = quality.maxHeight else {
-            return url("Items/\(itemID)/Download", query: ["mediaSourceId": source.id])
+            // Every version has a number of its own, and only that one counts here: the server ignores `mediaSourceId`.
+            return url("Items/\(source.id)/Download")
         }
         var query = [
             "Static": "false", "MediaSourceId": source.id, "DeviceId": deviceID, "PlaySessionId": UUID().uuidString,
@@ -136,9 +155,9 @@ extension JellyfinClient {
     }
 
     /// Raw answers kept with a download, decoded again when it plays offline.
-    func itemData(user: String, id: String) async throws -> Data {
-        do { return try await send("Items/\(id)", query: ["userId": user]) }
-        catch JellyError.server(404) { return try await send("Users/\(user)/Items/\(id)") }
+    func itemData(user: String, id: String, timeout: TimeInterval = 20) async throws -> Data {
+        do { return try await send("Items/\(id)", query: ["userId": user], timeout: timeout) }
+        catch JellyError.server(404) { return try await send("Users/\(user)/Items/\(id)", timeout: timeout) }
     }
 
     func playbackInfoData(user: String, itemID: String, mediaSourceID: String?) async throws -> Data {
@@ -149,13 +168,60 @@ extension JellyfinClient {
         if let mediaSourceID { body["MediaSourceId"] = mediaSourceID }
         return try await send("Items/\(itemID)/PlaybackInfo", method: "POST", query: ["userId": user], body: body)
     }
+}
 
-    /// Position and watched state measured while offline, sent once the server is reachable again.
-    func saveUserData(user: String, itemID: String, seconds: Double, played: Bool) async throws {
-        let body: [String: Any] = ["PlaybackPositionTicks": Ticks.from(seconds: seconds), "Played": played]
-        do { _ = try await send("UserItems/\(itemID)/UserData", method: "POST", query: ["userId": user], body: body) }
-        catch JellyError.server(404) {
-            if played { try await setPlayed(user: user, id: itemID, true) }
-        }
+/// A film or episode saved on this device, with everything needed to show and play it without the server.
+struct DownloadRecord: Codable, Identifiable, Equatable {
+    enum State: String, Codable { case preparing, downloading, finished, failed }
+
+    /// Also the folder name.
+    let id: String
+    /// The profile it was saved for (`Session.key`); every profile sees only its own downloads.
+    let profileKey: String
+    let itemID: String
+    var name: String
+    var type: String?
+    var seriesID: String?
+    var seriesName: String?
+    var season: Int?
+    var episode: Int?
+    var runtime: Double
+    var quality: DownloadQuality
+    var state: State
+    var expectedBytes: Int64
+    var receivedBytes: Int64 = 0
+    var fileName: String?
+    var sourceID: String
+    /// The audio track a converted copy carries.
+    var audioIndex: Int?
+    var subtitleFiles: [Int: String] = [:]
+    var fontFiles: [String] = []
+    var hasImage = false
+    var intro: [Double]?
+    var creditsStart: Double?
+    /// Where it was left off and whether it was watched, also when that happened without a connection.
+    var position: Double = 0
+    var played = false
+    var needsSync = false
+    /// The server's state when this device last asked; nil for a download from before Jelly 2.6. Optional, like every field
+    /// added later: one missing key would make the whole list unreadable.
+    var server: WatchState?
+    var added = Date()
+    var error: String?
+    /// The age rating, for an episode its series' one; empty: the server has none. nil: saved before Jelly 2.6 and not asked yet.
+    var rating: String?
+
+    /// Whether a profile with this age limit (nil: none) may see it.
+    func isAllowed(max limit: String?) -> Bool {
+        guard let limit else { return true }
+        guard let rating else { return false }
+        return KidsPIN.allows(rating, max: limit)
+    }
+
+    var progress: Double {
+        guard state != .finished else { return 1 }
+        guard expectedBytes > 0 else { return 0 }
+        return min(0.99, Double(receivedBytes) / Double(expectedBytes))
     }
 }
+

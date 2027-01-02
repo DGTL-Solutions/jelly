@@ -20,7 +20,7 @@ struct PlayElsewhereMenu: View {
                 Menu {
                     ForEach(sessions) { session in
                         Button { play(on: session) } label: {
-                            Label("Auf \(session.deviceName ?? session.client ?? String(localized: "Gerät")) abspielen", systemImage: session.symbol)
+                            Label("Auf \(session.title) abspielen", systemImage: session.symbol)
                         }
                     }
                     if showsSyncPlay {
@@ -33,105 +33,24 @@ struct PlayElsewhereMenu: View {
             }
         }
         .task(id: model.refreshID) {
-            guard let client = model.client, let session = model.session else { return }
+            guard let (client, session) = model.account(item.origin) else { return }
             sessions = (try? await client.controllableSessions(user: session.userID)) ?? []
         }
         .onChange(of: sessions.isEmpty && !showsSyncPlay, initial: true) { _, value in isEmpty = value }
-        .sheet(item: $remote) { RemoteSheet(session: $0).macSheet(width: 440, height: 360) }
+        .sheet(item: $remote) { RemoteSheet(session: $0, origin: item.origin).macSheet(width: 440, height: 560) }
         .sheet(isPresented: $showsGroups) { SyncPlayGroupsView(onClose: { showsGroups = false }, syncPlay: model.syncPlay).macSheet() }
         .sensoryFeedback(.success, trigger: sent)
     }
 
     private func play(on session: RemoteSession) {
-        guard let client = model.client else { return }
+        guard let (client, account) = model.account(item.origin) else { return }
         Task {
-            try? await client.play(on: session.id, itemID: item.id, seconds: item.progress > 0.97 ? 0 : item.resumeSeconds)
+            // What plays there now, not when this page opened.
+            let current = (try? await client.controllableSessions(user: account.userID))?.first { $0.id == session.id } ?? session
+            try? await client.start(item, on: current, user: account.userID)
             sent += 1
             remote = session
         }
-    }
-}
-
-/// A remote for what plays on another device: where it stands, pause, jump, stop.
-struct RemoteSheet: View {
-    let session: RemoteSession
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var live: RemoteSession?
-    @State private var scrub: Double?
-
-    private var current: RemoteSession { live ?? session }
-    private var item: BaseItem? { current.nowPlayingItem }
-    private var position: Double { scrub ?? Ticks.seconds(current.playState?.positionTicks) }
-    private var duration: Double { item?.runtimeSeconds ?? 0 }
-    private var paused: Bool { current.playState?.isPaused ?? false }
-
-    var body: some View {
-        VStack(spacing: 22) {
-            Label(current.deviceName ?? "Jellyfin", systemImage: current.symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            if let item {
-                VStack(spacing: 6) {
-                    Text(item.isEpisode ? item.seriesName ?? item.name : item.name).font(.title3.bold()).multilineTextAlignment(.center)
-                    if item.isEpisode {
-                        Text([item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ")).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                VStack(spacing: 4) {
-                    Slider(value: Binding(get: { position }, set: { scrub = $0 }), in: 0...max(1, duration)) { editing in
-                        if !editing, let target = scrub { send("Seek", seconds: target) }
-                    }
-                    HStack {
-                        Text(Format.clock(position)); Spacer(); Text(Format.clock(duration))
-                    }
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                }
-                HStack(spacing: 34) {
-                    Button { send("Seek", seconds: max(0, position - 10)) } label: { Image(systemName: "gobackward.10") }
-                    Button { send(paused ? "Unpause" : "Pause") } label: {
-                        Image(systemName: paused ? "play.fill" : "pause.fill").font(.system(size: 44)).frame(width: 60)
-                            .contentTransition(.symbolEffect(.replace))
-                    }
-                    Button { send("Seek", seconds: min(duration, position + 30)) } label: { Image(systemName: "goforward.30") }
-                }
-                .font(.system(size: 30)).foregroundStyle(.primary)
-                Button(role: .destructive) { send("Stop"); dismiss() } label: { Label("Wiedergabe beenden", systemImage: "stop.fill") }
-                    .padding(.top, 4)
-            } else {
-                Spacer(minLength: 10)
-                ProgressView()
-                Group {
-                    if let name = current.deviceName { Text("Wartet auf \(name) …") } else { Text("Wartet auf das Gerät …") }
-                }
-                .foregroundStyle(.secondary)
-                Spacer(minLength: 10)
-            }
-        }
-        .padding(26)
-        .presentationDetents([.height(360)])
-        .presentationDragIndicator(.visible)
-        .task {
-            while !Task.isCancelled {
-                await refresh()
-                try? await Task.sleep(for: .seconds(1.5))
-            }
-        }
-    }
-
-    private func refresh() async {
-        guard let client = model.client, let user = model.session?.userID,
-              let sessions = try? await client.controllableSessions(user: user) else { return }
-        if let found = sessions.first(where: { $0.id == session.id }) {
-            live = found
-            if scrub != nil, abs(Ticks.seconds(found.playState?.positionTicks) - (scrub ?? 0)) < 3 { scrub = nil }
-        }
-    }
-
-    private func send(_ command: String, seconds: Double? = nil) {
-        guard let client = model.client else { return }
-        if command == "Pause" { live?.playState?.isPaused = true }
-        if command == "Unpause" { live?.playState?.isPaused = false }
-        if let seconds { scrub = seconds }
-        Task { try? await client.control(session.id, command, seconds: seconds) }
     }
 }
 
@@ -140,7 +59,7 @@ struct TogetherStatusButton: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject var syncPlay: SyncPlay
     @Environment(\.scenePhase) private var scenePhase
-    @State private var playing: RemoteSession?
+    @State private var playing: [RemoteSession] = []
     @State private var remote: RemoteSession?
     @State private var showsGroups = false
 
@@ -149,24 +68,45 @@ struct TogetherStatusButton: View {
         ZStack {
             if syncPlay.group != nil {
                 button("person.2.fill", label: "Gemeinsam schauen") { showsGroups = true }
-            } else if let playing {
-                button(playing.symbol, label: "Fernbedienung") { remote = playing }
+            } else if playing.count > 1 {
+                Menu {
+                    ForEach(playing) { session in
+                        Button { remote = session } label: {
+                            Label([session.title, session.nowPlayingItem?.seriesName ?? session.nowPlayingItem?.name].compactMap { $0 }.joined(separator: " · "),
+                                  systemImage: session.symbol)
+                        }
+                    }
+                } label: { symbol("appletvremote.gen4") }
+                .foregroundStyle(Theme.accent)
+                .accessibilityLabel(Text("Fernbedienung"))
+            } else if let session = playing.first {
+                button(session.symbol, label: "Fernbedienung") { remote = session }
             }
         }
         .task(id: "\(model.refreshID)-\(scenePhase == .active)") {
             guard scenePhase == .active, let client = model.client, let user = model.session?.userID else { return }
-            playing = (try? await client.controllableSessions(user: user))?.first { $0.nowPlayingItem != nil }
+            // Also appears when the film starts on the television while this page is open.
+            while !Task.isCancelled {
+                if model.playback == nil, let all = try? await client.controllableSessions(user: user) {
+                    playing = all.filter { $0.nowPlayingItem != nil }
+                }
+                try? await Task.sleep(for: .seconds(playing.isEmpty ? 20 : 8))
+            }
         }
-        .sheet(item: $remote) { RemoteSheet(session: $0).macSheet(width: 440, height: 360) }
+        .sheet(item: $remote) { RemoteSheet(session: $0, origin: nil).macSheet(width: 440, height: 560) }
         .sheet(isPresented: $showsGroups) { SyncPlayGroupsView(onClose: { showsGroups = false }, syncPlay: syncPlay).macSheet() }
     }
 
     private func button(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .medium)).frame(width: 40, height: 40)
-                .background { Circle().fill(.ultraThinMaterial) }
+            self.symbol(symbol)
         }
         .foregroundStyle(Theme.accent)
         .accessibilityLabel(Text(label))
+    }
+
+    private func symbol(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 17, weight: .medium)).frame(width: 40, height: 40)
+            .background { Circle().fill(.ultraThinMaterial) }
     }
 }

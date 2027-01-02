@@ -52,6 +52,24 @@
             }
           }
         },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Kanal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Kanäle"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -327,6 +345,12 @@
             "value" : "%lld min."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Min."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420,6 +444,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld t."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Std."
           }
         },
         "en" : {
@@ -519,7 +549,7 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "%1$lld Std. %2$lld Min."
           }
         },
@@ -617,6 +647,12 @@
             "value" : "Tilpasset din forbindelse · op til %lld Mbit/s"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angepasst an die Verbindung · höchstens %lld Mbit/s"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -709,6 +745,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatisk (anbefalet)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch (empfohlen)"
           }
         },
         "en" : {
@@ -805,6 +847,12 @@
             "value" : "Tilpas automatisk (anbefalet)"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch anpassen (empfohlen)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -897,6 +945,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forkert brugernavn eller adgangskode."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzername oder Passwort stimmen nicht."
           }
         },
         "en" : {
@@ -994,6 +1048,12 @@
             "value" : "Boks"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Box"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1088,6 +1148,12 @@
             "value" : "Din konto har ikke tilladelse til dette."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür fehlt deinem Konto die Berechtigung."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1180,6 +1246,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveren afviste login. Som regel har din konto nået sin grænse for enheder – log ud på en anden enhed, eller bed administratoren om at hæve grænsen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat die Anmeldung abgelehnt. Meist ist das Geräte-Limit deines Kontos erreicht – melde ein anderes Gerät ab oder bitte den Admin, das Limit zu erhöhen."
           }
         },
         "en" : {
@@ -1277,6 +1349,12 @@
             "value" : "Serveren svarede med fejl %lld."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat mit Fehler %lld geantwortet."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1371,6 +1449,12 @@
             "value" : "Dit login kunne ikke gemmes sikkert."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung konnte nicht sicher gespeichert werden."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1463,6 +1547,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Denne adresse ser ikke rigtig ud. Eksempel: 192.168.1.20 eller jellyfin.mydomain.com"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Adresse sieht nicht richtig aus. Beispiel: 192.168.1.20 oder jellyfin.meinedomain.de"
           }
         },
         "en" : {
@@ -1560,6 +1650,12 @@
             "value" : "Dolby Vision som HDR10"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision als HDR10"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1653,6 +1749,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dolby Vision-profil %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision Profil %lld"
           }
         },
         "en" : {
@@ -1750,6 +1852,12 @@
             "value" : "Dolby Vision-profil 7 som 8.1"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision Profil 7 als 8.1"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1843,6 +1951,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A%lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F%lld"
           }
         },
         "en" : {
@@ -1940,6 +2054,12 @@
             "value" : "Afsnit"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folge"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2032,6 +2152,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der er ingen afspillelig fil til denne titel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diesen Titel ist keine abspielbare Datei verfügbar."
           }
         },
         "en" : {
@@ -2129,6 +2255,12 @@
             "value" : "Gul"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelb"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2222,6 +2354,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stor"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groß"
           }
         },
         "en" : {
@@ -2319,6 +2457,12 @@
             "value" : "HDR10+ dynamisk"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR10+ dynamisch"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2413,6 +2557,12 @@
             "value" : "Altid original (kan hakke)"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer Original (kann stocken)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2505,6 +2655,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Altid softwaredekoder"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer Software-Decoder"
           }
         },
         "en" : {
@@ -2602,6 +2758,12 @@
             "value" : "Lille"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klein"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2695,6 +2857,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kører stadig"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufend"
           }
         },
         "en" : {
@@ -2792,6 +2960,12 @@
             "value" : "Næste afsnit"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Folge"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2884,6 +3058,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nyt i dit bibliotek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu in deiner Mediathek"
           }
         },
         "en" : {
@@ -2981,6 +3161,12 @@
             "value" : "%@ tilbage"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3073,6 +3259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Original uden ubrugte lydspor · tabsfri"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original ohne ungenutzte Tonspuren · verlustfrei"
           }
         },
         "en" : {
@@ -3170,6 +3362,12 @@
             "value" : "Original fil"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originaldatei"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3264,6 +3462,12 @@
             "value" : "Quick Connect er slået fra på denne server."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Connect ist auf diesem Server deaktiviert."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3354,6 +3558,12 @@
           }
         },
         "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld"
@@ -3456,7 +3666,7 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "S%1$lld · F%2$lld"
           }
         },
@@ -3555,6 +3765,12 @@
             "value" : "Skygge"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schatten"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3650,6 +3866,12 @@
             "value" : "Meget lille"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sehr klein"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3740,6 +3962,12 @@
           }
         },
         "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie"
+          }
+        },
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serie"
@@ -3840,6 +4068,12 @@
             "value" : "Spor %lld"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spur %lld"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3930,6 +4164,12 @@
           }
         },
         "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Standard"
@@ -4029,6 +4269,12 @@
             "value" : "Der blev ikke fundet nogen Jellyfin-server på denne adresse."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter dieser Adresse wurde kein Jellyfin-Server gefunden."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4119,6 +4365,12 @@
           }
         },
         "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UT"
+          }
+        },
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "UT"
@@ -4219,6 +4471,12 @@
             "value" : "Ompakket af serveren"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Server verpackt"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4314,6 +4572,12 @@
             "value" : "Hvid"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiß"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4407,6 +4671,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fortsæt med at se"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiterschauen"
           }
         },
         "en" : {

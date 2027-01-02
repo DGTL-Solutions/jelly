@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 #if os(tvOS)
 import TVServices
@@ -18,22 +19,51 @@ struct PlaybackRequest: Identifiable {
     var startSeconds: Double?
     /// Watching together: load, then wait for the group.
     var startsPaused = false
+    /// The film or series an extra belongs to.
+    var extraOf: BaseItem?
+}
+
+/// The languages set in a profile's Jellyfin settings; nil or empty where none is set.
+struct ViewerLanguages: Codable {
+    var audio: String?
+    var subtitle: String?
+
+    init(_ user: UserDto?) {
+        audio = user?.configuration?.audioLanguagePreference
+        subtitle = user?.configuration?.subtitleLanguagePreference
+    }
 }
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published private(set) var session: Session?
+    @Published private(set) var session: Session? {
+        didSet { if session?.key != oldValue?.key { loadHidden() } }
+    }
     @Published private(set) var accounts: [Session]
     @Published private(set) var user: UserDto?
     @Published private(set) var serverInfo: PublicSystemInfo?
     @Published private(set) var knownServers: [KnownServer]
     /// "Wer schaut gerade?" before the library, at launch with several profiles or after "Profil wechseln".
     @Published var choosingProfile: Bool
+    /// The server ended the sign-in of the kids profile in use here: nothing of the others shows until a parent entered the PIN or it signed in again.
+    @Published private(set) var endedKids: Session?
     /// Onboarding shown on top of an existing account to add another profile.
     @Published var addingAccount = false
     /// Server whose user picker should open directly, e.g. when adding a profile.
     @Published var preselectedServer: KnownServer?
-    @Published var playback: PlaybackRequest?
+    @Published var playback: PlaybackRequest? {
+        didSet {
+            guard let playback else {
+                PlaybackHub.shared.toldMissing = []
+                PlaybackHub.shared.chosenSpeed = nil
+                return
+            }
+            latestPlayback = playback
+            bringBack(playback.item)
+        }
+    }
+    /// What the player shows; stays while it slides away.
+    private(set) var latestPlayback: PlaybackRequest?
     /// What a kids profile only allows after the PIN: set while the PIN page is up.
     @Published var parentAction: (() -> Void)?
     /// A parent entered the PIN a moment ago (to open the settings).
@@ -45,8 +75,15 @@ final class AppModel: ObservableObject {
     @Published var pendingSignIn: SignInLink?
     /// Detail page to open on the start tab (Top Shelf links, debug launch arguments).
     @Published var pendingOpen: BaseItem?
+    /// For the page it opens: no card was selected before, so that page brings the focus along (Apple TV).
+    var openedByLink = false
     /// Changes after playback or watched-state edits so screens reload resume positions.
     @Published private(set) var refreshID = UUID()
+    /// What "Weiterschauen" and "Nächste Folgen" leave out for the active profile.
+    @Published var hidden = HiddenTitles()
+    /// The tile that was just taken out of its row, as long as it offers to come back.
+    @Published var justHidden: JustHidden?
+    private var listChanges: AnyCancellable?
     /// The server's address in the home network while it is reachable; otherwise the saved (public) address is used.
     @Published private(set) var homeAddress: URL?
     /// The active profile's Jellyseerr sign-in, for "Erkunden".
@@ -59,8 +96,12 @@ final class AppModel: ObservableObject {
     @Published var choosingOptionsFor: SeerrClient.Title.ID?
     /// The App Store version's trial and purchase (always unlocked in builds from source).
     let purchases = Purchases()
+    /// The remote was closed after it steered another device: a good moment for the rating question.
+    @Published var remoteWasUsed = 0
     /// The offer: trial, full version, restore.
     @Published var showsPaywall = false
+    /// The offer was opened through "Einmal kaufen": on Apple TV the focus starts there, not on the subscription.
+    var wantsLifetime = false
     /// iPhone and iPad: a finished download of the item, played instead of streaming it.
     var offlineCopy: (BaseItem) -> OfflineMedia? = { _ in nil }
 
@@ -70,6 +111,8 @@ final class AppModel: ObservableObject {
     private(set) lazy var link = SessionLink(model: self)
     private(set) lazy var syncPlay = SyncPlay(model: self)
     private(set) lazy var sharePlay = SharePlay(model: self)
+    /// "Meine Liste" of the active profile.
+    private(set) lazy var myList = MyList(model: self)
     #if DEBUG
     private var debugJoining = false
     #endif
@@ -81,9 +124,18 @@ final class AppModel: ObservableObject {
         defaults.set(deviceID, forKey: "deviceID")
         accounts = store.accounts
         session = store.active
+        endedKids = store.endedKids
         choosingProfile = store.accounts.count > 1 && (defaults.object(forKey: "askProfileOnLaunch") as? Bool ?? true)
         knownServers = (defaults.data(forKey: "knownServers")).flatMap { try? JSONDecoder().decode([KnownServer].self, from: $0) } ?? []
+        // Only the profiles from before 2.6 go on with the track memory everyone shared (`SeriesRule.shared`).
+        if defaults.object(forKey: SeriesRule.heirsKey) == nil, !accounts.isEmpty {
+            defaults.set(accounts.map(\.key), forKey: SeriesRule.heirsKey)
+        }
         loadSeerr()
+        loadHidden()
+        SyncStorage.keep(only: accounts.map(\.key))
+        SyncCenter.shared.account = { [weak self] in self?.account($0) }
+        listChanges = SyncCenter.shared.changed.sink { [weak self] in self?.listChanged($0) }
         #if DEBUG
         if ProcessInfo.processInfo.environment["JELLY_SIGN_OUT"] != nil, session != nil {
             Task { await signOut() }
@@ -231,13 +283,16 @@ final class AppModel: ObservableObject {
                              url: server, version: info?.version))
         preselectedServer = nil
         user = result.user
+        note(ViewerLanguages(result.user), of: session.key)
         serverInfo = info
         withAnimation(.easeInOut(duration: 0.4)) {
             addingAccount = false
             choosingProfile = false
+            endedKids = nil
             self.session = session
         }
         loadSeerr()
+        myList.reset()
         contentChanged()
         if let password {
             Task { await connectSeerrAutomatically(username: result.user.name, password: password, user: result.user) }
@@ -290,6 +345,7 @@ final class AppModel: ObservableObject {
 
     private func performSwitch(to account: Session) {
         syncPlay.reset()
+        PlayerController.forgetPrepared()
         homeAddress = nil
         lastProfiles[account.serverKey] = account.key
         store.activeKey = account.key
@@ -301,6 +357,7 @@ final class AppModel: ObservableObject {
             choosingProfile = false
         }
         loadSeerr()
+        myList.reset()
         contentChanged()
         Task { await refreshAccount() }
     }
@@ -313,48 +370,150 @@ final class AppModel: ObservableObject {
     private func performAddProfile() {
         // The server list lives in user defaults, the profiles in the keychain: after a reinstall only the profiles
         // remain, so the active session stands in for its server.
-        preselectedServer = knownServers.first { $0.url == session?.server } ?? session.map {
+        let current = session ?? store.endedKids
+        preselectedServer = knownServers.first { $0.url == current?.server } ?? current.map {
             KnownServer(id: $0.serverID ?? $0.server.absoluteString, name: $0.serverName ?? $0.server.host() ?? $0.server.absoluteString,
                         url: $0.server, version: nil)
         }
+        addsFromChoice = choosingProfile
         withAnimation { addingAccount = true; choosingProfile = false }
     }
 
+    /// "Profil hinzufügen" was chosen on "Wer schaut gerade?", so giving up leads back there.
+    private var addsFromChoice = false
+
     func cancelAddingProfile() {
-        withAnimation { addingAccount = false }
+        withAnimation {
+            addingAccount = false
+            // After the sign-in of a kids profile ended there is no profile to go back to, only the choice.
+            if session == nil || addsFromChoice { choosingProfile = true }
+        }
+    }
+
+    /// The PIN was entered on the page of a kids profile whose sign-in ended. Until a profile is chosen nothing is saved: after a restart the page is back.
+    func leaveEndedKids() {
+        withAnimation(.easeInOut(duration: 0.4)) {
+            endedKids = nil
+            choosingProfile = true
+        }
+    }
+
+    private var leftAt: Date?
+
+    func appLeft() { leftAt = Date() }
+
+    /// Back in the app: meanwhile something may have been watched elsewhere, or the server ended the sign-in. A running film is left alone.
+    func appReturned() {
+        let away = leftAt.map { Date().timeIntervalSince($0) } ?? 0
+        leftAt = nil
+        Task { await purchases.appReturned() }
+        guard playback == nil, session != nil else { return }
+        if away > 60 { contentChanged() }
+        Task { await refreshAccount() }
     }
 
     /// Validates the stored token and loads the user's preferences.
     func refreshAccount() async {
-        guard let client else { return }
+        guard let client, let session else { return }
         do {
-            user = try await client.currentUser()
-            serverInfo = try? await client.publicInfo()
+            let fresh = try await client.currentUser()
+            // The viewer may have switched or signed in again meanwhile; then this is about someone else.
+            guard self.session == session else { return }
+            user = fresh
+            note(ViewerLanguages(fresh), of: session.key)
+            let info = try? await client.publicInfo()
+            guard self.session == session else { return }
+            serverInfo = info
         } catch JellyError.unauthorized {
-            await signOut()
+            guard self.session == session else { return }
+            await signOut(expired: true)
         } catch {}
     }
 
-    /// Signs the active profile out on the server and removes it from this Apple TV.
-    func signOut() async {
+    /// Signs the active profile out on the server and removes it from this Apple TV; `expired` when the server already ended the sign-in itself.
+    func signOut(expired: Bool = false) async {
         guard let session else { return }
         syncPlay.reset()
         link.disconnect()
-        KidsPIN.setRating(nil, for: session)
+        PlayerController.forgetPrepared()
+        // Where the server ended the sign-in, the age limit waits for the profile to sign in again.
+        if expired { KidsPIN.signInEnded(session) } else { KidsPIN.setRating(nil, for: session) }
+        note(nil, of: session.key)
         let client = client
         store.accounts.removeAll { $0.key == session.key }
-        store.activeKey = store.accounts.first?.key
+        // A kids profile stays the one in use, so a child doesn't land on someone else's.
+        if store.endedKids == nil { store.activeKey = store.accounts.first?.key }
         persistAccounts()
         user = nil
         serverInfo = nil
+        if store.endedKids != nil {
+            playback = nil
+            parentAction = nil
+            addingAccount = false
+            showsPaywall = false
+        }
         withAnimation(.easeInOut(duration: 0.4)) {
+            endedKids = store.endedKids
             self.session = store.active
             choosingProfile = store.accounts.count > 1
         }
         SecureStore.setData(nil, for: "seerr:\(session.key)")
+        // Who signs out takes the lists off this device. Where the server ended the sign-in they stay for a while, and nothing can be sent any more.
+        if expired { SyncCenter.shared.signInEnded(session.key) }
+        let unsent = expired ? [:] : SyncCenter.shared.forget(session.key)
+        myList.forget(session)
         loadSeerr()
+        myList.reset()
         contentChanged()
+        guard !expired else { return }
+        await client?.add(unsent, user: session.userID)
         await client?.logout()
+    }
+
+    private static let languagesKey = "viewerLanguages"
+
+    private var knownLanguages: [String: ViewerLanguages] {
+        UserDefaults.standard.data(forKey: Self.languagesKey).flatMap { try? JSONDecoder().decode([String: ViewerLanguages].self, from: $0) } ?? [:]
+    }
+
+    private func note(_ languages: ViewerLanguages?, of profile: String) {
+        var known = knownLanguages
+        known[profile] = languages
+        UserDefaults.standard.set(try? JSONEncoder().encode(known), forKey: Self.languagesKey)
+    }
+
+    /// The languages of the profile a title belongs to (`item.origin`), also right after a switch, at launch and without a connection.
+    /// A profile that was never in use here most likely belongs to the same person as the active one.
+    func languages(of origin: String?) -> ViewerLanguages {
+        if origin == nil || origin == session?.key, let user { return ViewerLanguages(user) }
+        let known = knownLanguages
+        return (origin ?? session?.key).flatMap { known[$0] } ?? user.map { ViewerLanguages($0) } ?? session.flatMap { known[$0.key] } ?? ViewerLanguages(nil)
+    }
+
+    // MARK: Lists kept on the server
+
+    /// Hidden titles, "Meine Liste" and the track rules: what other devices changed comes in, what is missing there goes out.
+    func refreshLists() {
+        guard let session else { return }
+        SyncCenter.shared.refresh(session.key)
+        // With "Alle Server anzeigen" those of the other accounts count too, where their server answers.
+        for other in combinesServers ? otherAccounts : [] {
+            Task { if await reach(other) != nil { SyncCenter.shared.refresh(other.key) } }
+        }
+    }
+
+    private func loadHidden() {
+        justHidden = nil
+        hidden = HiddenTitles(session.map { SyncCenter.shared.document(.hidden, of: $0.key) } ?? SyncDocument())
+    }
+
+    private func listChanged(_ change: SyncCenter.Change) {
+        guard change.kind == .hidden, change.profile == session?.key else { return }
+        hidden = HiddenTitles(SyncCenter.shared.document(.hidden, of: change.profile))
+        // Played or shown again meanwhile, here or elsewhere: nothing is left to take back.
+        if let last = justHidden, !hidden.contains(last.id) { justHidden = nil }
+        // A change from elsewhere loads the rows again. One made here leaves its tile in place for a moment first.
+        if change.isFromServer { contentChanged() } else { extensionsChanged() }
     }
 
     private func persistAccounts() {
@@ -519,6 +678,7 @@ final class AppModel: ObservableObject {
     // MARK: Playback & content
 
     func play(_ item: BaseItem, fromBeginning: Bool = false, mediaSourceID: String? = nil) {
+        if item.isExtra { return playExtra(item, of: nil, fromBeginning: fromBeginning) }
         // Without a running trial or the full version, playing asks for one of them first.
         guard purchases.access.canPlay else {
             showsPaywall = true
@@ -527,20 +687,31 @@ final class AppModel: ObservableObject {
         let start = fromBeginning || item.progress > 0.97 ? 0 : item.resumeSeconds
         // In a FaceTime call the system asks whether to start for everyone (SharePlay).
         // It and SyncPlay go through the active server; a title of another one plays for this device alone.
-        if item.origin == nil, sharePlay.isEligible, mediaSourceID == nil, offlineCopy(item) == nil {
+        if item.origin == nil, sharePlay.isEligible, offlineCopy(item) == nil {
             Task {
                 if await sharePlay.offer(item, seconds: start) { return }
-                playback = PlaybackRequest(item: item, fromBeginning: fromBeginning)
+                playback = PlaybackRequest(item: item, fromBeginning: fromBeginning, mediaSourceID: mediaSourceID)
             }
             return
         }
+        // (The detail page always names a version; for the others it is the title that counts.)
         // In a SyncPlay group the title starts for everyone; the server then tells each member – this device too – to open it.
-        if item.origin == nil, syncPlay.group != nil, mediaSourceID == nil {
+        if item.origin == nil, syncPlay.group != nil {
+            groupVersion = mediaSourceID.map { (item.id, $0) }
             syncPlay.start(item, at: start)
             return
         }
         let offline = offlineCopy(item).flatMap { mediaSourceID == nil || mediaSourceID == $0.source.id ? $0 : nil }
         playback = PlaybackRequest(item: item, fromBeginning: fromBeginning, mediaSourceID: mediaSourceID, offline: offline)
+    }
+
+    /// A trailer or other bonus material from a title's page. It plays on this device alone, also during a call or in a group.
+    func playExtra(_ extra: BaseItem, of title: BaseItem?, fromBeginning: Bool = false) {
+        guard purchases.access.canPlay else {
+            showsPaywall = true
+            return
+        }
+        playback = PlaybackRequest(item: extra, fromBeginning: fromBeginning, extraOf: title)
     }
 
     /// The iPhone (or Jellyfin's own remote control) told this device to play something.
@@ -552,14 +723,22 @@ final class AppModel: ObservableObject {
         playback = PlaybackRequest(item: item, fromBeginning: seconds == 0, startSeconds: seconds)
     }
 
+    private var groupVersion: (item: String, version: String)?
+
     /// The SyncPlay group picked a title: open it at the group's second and wait for the others.
     func playForGroup(itemID: String, seconds: Double) async {
         guard purchases.access.canPlay else { showsPaywall = true; return }
-        guard let client, let session, let item = try? await client.item(user: session.userID, id: itemID) else { return }
-        playback = PlaybackRequest(item: item, startSeconds: seconds, startsPaused: true)
+        guard let item = await linked(itemID) else { return }
+        // Whoever picked the title watches the version picked; the others get the usual one.
+        let version = groupVersion?.item == itemID ? groupVersion?.version : nil
+        groupVersion = nil
+        playback = PlaybackRequest(item: item, mediaSourceID: version, startSeconds: seconds, startsPaused: true)
     }
 
-    private var playsTogether: Bool { playback?.item.origin == nil }
+    /// A group exists on this device, whether or not the title that plays belongs to it (`PlayerController.isInGroup`).
+    var hasGroup: Bool { syncPlay.group != nil || sharePlay.isActive }
+
+    private var playsTogether: Bool { playback?.item.origin == nil && playback?.item.isExtra != true }
 
     /// Opens the line to the server for the active profile (remote control, SyncPlay).
     func connectLink() {
@@ -600,6 +779,11 @@ final class AppModel: ObservableObject {
 
     func contentChanged() {
         refreshID = UUID()
+        extensionsChanged()
+    }
+
+    /// Only what stands outside of Jelly.
+    func extensionsChanged() {
         // Keeps "Weiterschauen" on the Apple TV home screen current.
         #if os(tvOS)
         TVTopShelfContentProvider.topShelfContentDidChange()
@@ -618,7 +802,9 @@ final class AppModel: ObservableObject {
 
     func setWatched(_ item: BaseItem, _ watched: Bool) async {
         guard let (client, session) = account(item.origin) else { return }
-        try? await client.setPlayed(user: session.userID, id: item.id, watched)
+        let done = (try? await client.setPlayed(user: session.userID, id: item.id, watched)) != nil
+        if watched, done { noteWatched(item, in: session.key) }
+        myList.noteEdit()
         contentChanged()
     }
 
@@ -639,7 +825,7 @@ final class AppModel: ObservableObject {
             return
         }
         guard url.scheme == "jelly", let action = url.host(), let id = url.pathComponents.dropFirst().first,
-              let client, let session, let item = try? await client.item(user: session.userID, id: id) else { return }
+              let item = await linked(id) else { return }
         choosingProfile = false
         if action == "play" {
             // A series from "Neu in deiner Mediathek" starts with its next episode.
@@ -647,6 +833,14 @@ final class AppModel: ObservableObject {
         } else {
             pendingOpen = item
         }
+    }
+
+    /// A title named from outside (link, Spotlight, Handoff, notification). The server answers for one title without looking at the age limit of a
+    /// kids profile, so what is above it doesn't open.
+    func linked(_ id: String) async -> BaseItem? {
+        guard let client, let session, let item = try? await client.item(user: session.userID, id: id) else { return nil }
+        guard isKids else { return item }
+        return await client.singles([id], user: session.userID).first
     }
 
     #if DEBUG

@@ -152,18 +152,11 @@ final class PlayerPictureInPicture: ObservableObject {
     let isSupported = false
     let isPossible = false
     let isActive = false
+    var isAllowed = false
     var onStopInBackground: (@MainActor () -> Void)?
     func bind(_ engine: Any) {}
     func toggle() {}
     func invalidatePlaybackState() {}
-    func tearDown() {}
-}
-
-/// The engine publishes Now Playing itself; the Mac needs nothing staged around it.
-@MainActor
-final class PlayerSystemBridge: ObservableObject {
-    @Published private(set) var externalRoute: String?
-    func bind(player: PlayerController, client: JellyfinClient?) {}
     func tearDown() {}
 }
 

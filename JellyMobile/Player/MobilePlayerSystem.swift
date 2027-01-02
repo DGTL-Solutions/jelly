@@ -1,7 +1,6 @@
 import SwiftUI
 import AVKit
 import Combine
-import MediaPlayer
 import AetherEngine
 
 // MARK: - Picture in Picture
@@ -16,6 +15,11 @@ final class PlayerPictureInPicture: NSObject, ObservableObject {
     let isSupported = AVPictureInPictureController.isPictureInPictureSupported()
     /// The window closed while the app is in the background: playback is paused and should be reported.
     var onStopInBackground: (@MainActor () -> Void)?
+
+    /// Off while an AirPlay receiver shows the picture: then there is nothing to put into a window here.
+    var isAllowed = true {
+        didSet { if isAllowed != oldValue { refresh() } }
+    }
 
     private weak var engine: AetherEngine?
     private var controller: AVPictureInPictureController?
@@ -71,6 +75,8 @@ final class PlayerPictureInPicture: NSObject, ObservableObject {
         var nextLayer: CALayer?
         var source: AVPictureInPictureController.ContentSource?
         switch engine.videoRoute {
+        case _ where !isAllowed:
+            break
         case .software:
             if let pipSource = engine.softwarePiPSource {
                 nextLayer = pipSource.layer
@@ -86,6 +92,7 @@ final class PlayerPictureInPicture: NSObject, ObservableObject {
         }
         guard nextLayer !== layer else { return }
         possibleObservation = nil
+        controller?.canStartPictureInPictureAutomaticallyFromInline = false
         controller = nil
         isPossible = false
         layer = nextLayer
@@ -169,109 +176,7 @@ extension PlayerPictureInPicture: AVPictureInPictureSampleBufferPlaybackDelegate
     }
 }
 
-// MARK: - Now Playing and AirPlay
-
-/// The lock screen, Control Center and AirPlay: the engine owns the system Now Playing session on its native route
-/// (`ownsVideoNowPlayingSession`), Jelly stages title and artwork and answers the transport commands.
-/// Also tells the screen when the picture plays on an AirPlay receiver.
-@MainActor
-final class PlayerSystemBridge: ObservableObject {
-    /// Name of the AirPlay receiver showing the picture, nil while it plays here.
-    @Published private(set) var externalRoute: String?
-
-    private weak var player: PlayerController?
-    private weak var session: MPNowPlayingSession?
-    private var subscriptions = Set<AnyCancellable>()
-    private var externalObservation: NSKeyValueObservation?
-    private var info: [String: Any] = [:]
-
-    func bind(player: PlayerController, client: JellyfinClient?) {
-        guard let engine = player.aether, self.player !== player else { return }
-        self.player = player
-        // Read when the engine creates its native host, so before the first load.
-        engine.ownsVideoNowPlayingSession = true
-        stage(player.item, client: client)
-        engine.$currentAVPlayer
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] avPlayer in
-                self?.registerCommands()
-                self?.observeExternalPlayback(avPlayer)
-            }
-            .store(in: &subscriptions)
-    }
-
-    func tearDown() {
-        if let center = session?.remoteCommandCenter {
-            for command in [center.playCommand, center.pauseCommand, center.togglePlayPauseCommand, center.skipForwardCommand,
-                            center.skipBackwardCommand, center.changePlaybackPositionCommand] as [MPRemoteCommand] {
-                command.removeTarget(nil)
-            }
-        }
-        subscriptions.removeAll()
-        externalObservation = nil
-        externalRoute = nil
-    }
-
-    /// Title, series and artwork for the system's player card; elapsed time and rate come from the player itself.
-    private func stage(_ item: BaseItem, client: JellyfinClient?) {
-        info = [MPMediaItemPropertyTitle: item.isEpisode ? [item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ") : item.name,
-                MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.video.rawValue]
-        if item.isEpisode, let series = item.seriesName { info[MPMediaItemPropertyArtist] = series }
-        player?.aether?.setVideoNowPlayingInfo(info)
-        guard let url = client?.artworkURL(item, item.isEpisode ? .landscape : .poster, width: 600) else { return }
-        Task { [weak self] in
-            guard let image = await ImagePipeline.shared.image(url), let self else { return }
-            self.info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-            self.player?.aether?.setVideoNowPlayingInfo(self.info)
-        }
-    }
-
-    /// The session lives with the engine's native host; a new host (after the route changed) brings a new one.
-    private func registerCommands() {
-        guard let session = player?.aether?.videoNowPlayingSession, session !== self.session else { return }
-        self.session = session
-        let center = session.remoteCommandCenter
-        center.playCommand.addTarget { [weak self] _ in
-            Task { @MainActor in if self?.player?.isPlaying == false { self?.player?.togglePlayPause() } }
-            return .success
-        }
-        center.pauseCommand.addTarget { [weak self] _ in
-            Task { @MainActor in if self?.player?.isPlaying == true { self?.player?.togglePlayPause() } }
-            return .success
-        }
-        center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            Task { @MainActor in self?.player?.togglePlayPause() }
-            return .success
-        }
-        center.skipForwardCommand.preferredIntervals = [10]
-        center.skipForwardCommand.addTarget { [weak self] _ in
-            Task { @MainActor in if let player = self?.player { player.seek(to: player.position + 10) } }
-            return .success
-        }
-        center.skipBackwardCommand.preferredIntervals = [10]
-        center.skipBackwardCommand.addTarget { [weak self] _ in
-            Task { @MainActor in if let player = self?.player { player.seek(to: player.position - 10) } }
-            return .success
-        }
-        center.changePlaybackPositionCommand.addTarget { [weak self] event in
-            guard let position = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime else { return .commandFailed }
-            Task { @MainActor in self?.player?.seek(to: position) }
-            return .success
-        }
-        session.becomeActiveIfPossible { _ in }
-    }
-
-    private func observeExternalPlayback(_ avPlayer: AVPlayer?) {
-        externalObservation = avPlayer?.observe(\.isExternalPlaybackActive, options: [.initial, .new]) { [weak self] avPlayer, _ in
-            let active = avPlayer.isExternalPlaybackActive
-            Task { @MainActor in
-                self?.externalRoute = active ? AVAudioSession.sharedInstance().currentRoute.outputs
-                    .first { $0.portType == .airPlay }?.portName ?? "AirPlay" : nil
-            }
-        }
-        if avPlayer == nil { externalRoute = nil }
-    }
-}
+// MARK: - AirPlay
 
 /// The system's AirPlay picker, prioritising video receivers.
 struct PlayerAirPlayButton: UIViewRepresentable {
@@ -312,6 +217,11 @@ enum PlayerOrientation {
 
     static func match(_ video: MediaStream) {
         turn(to: video.isUpright ? .portrait : .landscape)
+    }
+
+    /// Back from the background: the system shows the app the way the phone is held again.
+    static func returned() {
+        if turns, let wanted { request(wanted, attempt: 0) }
     }
 
     static func leavePlayback() {

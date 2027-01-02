@@ -73,9 +73,12 @@ struct RemoteImage: View {
             .overlay {
                 if let image {
                     Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode).transition(.opacity)
+                        // Cut off, a wide picture still reached over the neighbour: its menu and taps landed on the wrong title.
+                        .allowsHitTesting(false)
                 }
             }
             .clipped()
+            .contentShape(Rectangle())
             .task(id: url) {
                 guard let url else { image = nil; return }
                 if let cached = ImagePipeline.shared.cached(url) { image = cached; return }
@@ -215,6 +218,17 @@ extension View {
         frame(minWidth: width, idealWidth: width, minHeight: height, idealHeight: height)
         #else
         self
+        #endif
+    }
+}
+
+extension ButtonRole? {
+    /// Signing out, leaving a group. On the Apple TV a red row turns pale pink on white in focus and can't be read.
+    static var leaving: ButtonRole? {
+        #if os(tvOS)
+        nil
+        #else
+        .destructive
         #endif
     }
 }

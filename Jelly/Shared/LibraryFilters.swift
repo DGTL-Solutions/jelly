@@ -67,7 +67,7 @@ struct LibraryFilters: Equatable {
     static let ratings = [8, 7, 6, 5]
 }
 
-/// The filter menu of a library on Apple TV, iPhone and iPad: toggles and submenus, nothing to open and close.
+/// The filter menu of a library on Apple TV and Mac: toggles and submenus. iPhone and iPad have `LibraryFilterPanel`.
 struct LibraryFilterMenu: View {
     @Binding var filters: LibraryFilters
     let genres: [String]
@@ -97,9 +97,6 @@ struct LibraryFilterMenu: View {
                 } label: {
                     Label(filters.genres.isEmpty ? String(localized: "Genre") : filters.genres.sorted().joined(separator: ", "), systemImage: "theatermasks")
                 }
-                #if os(iOS)
-                .menuActionDismissBehavior(.disabled)
-                #endif
             }
             Menu {
                 Picker("Jahrzehnt", selection: $filters.decade) {

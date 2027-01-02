@@ -111,6 +111,8 @@ struct UserItemData: Decodable, Hashable {
     var played: Bool?
     var unplayedItemCount: Int?
     var playedPercentage: Double?
+    /// The server's time of the last report while it was playing. Jellyfin 12 notes every one, also during a pause and at the end.
+    var lastPlayedDate: String?
 }
 
 struct Person: Decodable, Hashable, Identifiable {
@@ -174,6 +176,11 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     var providerIds: [String: String]?
     /// Jellyfin 10.9+ scrubbing thumbnails: media source ID → tile width → layout.
     var trickplay: [String: [String: TrickplayInfo]]?
+    /// What kind of bonus material this is ("Trailer", "DeletedScene" …); nil for films, episodes and everything else.
+    var extraType: String?
+    /// How many extras the server has next to this title; only on detail pages and seasons.
+    var localTrailerCount: Int?
+    var specialFeatureCount: Int?
     /// Set only on a film series Jelly put together itself (see `FilmSeriesGrid`); the server never sends it.
     var filmSeries: FilmSeries?
     var sortName: String?
@@ -194,6 +201,7 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     /// The title's number at TMDB, as Jellyseerr knows it.
     var tmdbID: Int? { providerIds?["Tmdb"].flatMap { Int($0) } }
     var isEpisode: Bool { type == "Episode" }
+    var isExtra: Bool { extraType != nil }
     var isMovie: Bool { type == "Movie" }
     var isPlayable: Bool { ["Movie", "Episode", "Video", "MusicVideo", "Trailer"].contains(type ?? "") }
     var isFolder: Bool { ["CollectionFolder", "BoxSet", "Folder", "Season", "Playlist"].contains(type ?? "") }
@@ -202,6 +210,8 @@ struct BaseItem: Decodable, Identifiable, Hashable {
     var runtimeSeconds: Double { Ticks.seconds(runTimeTicks) }
     var isWatched: Bool { userData?.played ?? false }
     var isFavorite: Bool { userData?.isFavorite ?? false }
+    /// When it was played last, on any device, in the server's time. Missing for a series: the server dates only its episodes.
+    var lastPlayed: Date? { userData?.lastPlayedDate.flatMap(JellyDate.parse) }
 
     var progress: Double {
         guard let total = runTimeTicks, total > 0 else { return 0 }
@@ -405,6 +415,8 @@ struct MediaStream: Decodable, Hashable, Identifiable {
     var displayTitle: String?
     var isDefault: Bool?
     var isForced: Bool?
+    /// With sound descriptions (SDH), since Jellyfin 10.9.
+    var isHearingImpaired: Bool?
     var isExternal: Bool?
     /// Of a separate file, on the server.
     var path: String?
@@ -438,10 +450,7 @@ struct MediaStream: Decodable, Hashable, Identifiable {
 
     var isUpright: Bool { shownSize.map { $0.height > $0.width } ?? false }
 
-    var languageName: String? {
-        guard let language, !language.isEmpty, language != "und" else { return nil }
-        return Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en").localizedString(forLanguageCode: language) ?? language
-    }
+    var languageName: String? { Self.languageName(of: language) }
 
     var label: String {
         if let displayTitle, !displayTitle.isEmpty { return displayTitle }
@@ -463,19 +472,61 @@ struct MediaStream: Decodable, Hashable, Identifiable {
         return names[codecName] ?? codec?.uppercased()
     }
 
-    /// ISO 639-2 code ("ger", "deu", "eng") reduced to the two-letter code ("de", "en").
-    var languageCode: String? {
+    /// The language under one name, however the file writes it: "de" for "ger" and "deu", "pt-BR" for Brazilian Portuguese, three
+    /// letters where there is no shorter code. Nil when the file doesn't say.
+    var languageTag: String? { Self.languageTag(of: language) }
+    /// Without the region: "pt".
+    var languageCode: String? { Self.languageCode(of: language) }
+
+    /// Jelly's own names come first and stay as they are: the tags are stored on the server, and the system's answer depends on its version.
+    private static let tags = [
+        "ger": "de", "deu": "de", "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "dut": "nl", "nld": "nl", "por": "pt",
+        "pob": "pt-BR", "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh", "cmn": "zh", "dan": "da",
+        "swe": "sv", "nor": "nb", "nob": "nb", "no": "nb", "cze": "cs", "ces": "cs", "hun": "hu", "ukr": "uk", "fin": "fi", "heb": "he",
+        "iw": "he", "ind": "id", "in": "id", "tgl": "fil", "tl": "fil", "hrv": "hr", "scr": "hr", "srp": "sr", "scc": "sr"
+    ]
+
+    static func languageTag(of language: String?) -> String? {
         guard let language = language?.lowercased(), !language.isEmpty, language != "und" else { return nil }
-        let bibliographic = ["ger": "de", "deu": "de", "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "dut": "nl",
-                             "nld": "nl", "por": "pt", "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh",
-                             "dan": "da", "swe": "sv", "nor": "nb", "nob": "nb", "cze": "cs", "ces": "cs", "hun": "hu", "ukr": "uk",
-                             "fin": "fi"]
-        return bibliographic[language] ?? (language.count == 2 ? language : nil)
+        let base = String(language.prefix { $0 != "-" && $0 != "_" }), region = language.dropFirst(base.count)
+        guard let known = tags[base] else { return Locale.canonicalLanguageIdentifier(from: language) }
+        return region.isEmpty ? known : Locale.canonicalLanguageIdentifier(from: known + region)
+    }
+
+    static func languageCode(of language: String?) -> String? { languageTag(of: language).map { String($0.prefix { $0 != "-" }) } }
+
+    static func languageName(of language: String?) -> String? {
+        guard let language, !language.isEmpty, language != "und" else { return nil }
+        return Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en").localizedString(forIdentifier: language == "pob" ? "pt-BR" : language) ?? language
     }
 }
 
 extension String {
     var nonEmpty: String? { isEmpty ? nil : self }
+}
+
+/// Jellyfin writes times with up to seven decimals, which the system's parser doesn't take.
+enum JellyDate {
+    private static let formatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    static func parse(_ text: String) -> Date? {
+        guard let dot = text.firstIndex(of: ".") else { return formatter.date(from: text) }
+        let digits = text[text.index(after: dot)...].prefix { $0.isNumber }
+        let rest = text[text.index(dot, offsetBy: digits.count + 1)...]
+        guard let base = formatter.date(from: String(text[..<dot]) + (rest.isEmpty ? "Z" : String(rest))),
+              let fraction = Double("0." + digits) else { return nil }
+        return base.addingTimeInterval(fraction)
+    }
+
+    static func string(_ date: Date) -> String {
+        let whole = floor(date.timeIntervalSince1970)
+        let millis = Int((date.timeIntervalSince1970 - whole) * 1000)
+        return formatter.string(from: Date(timeIntervalSince1970: whole)).replacingOccurrences(of: "Z", with: String(format: ".%03dZ", millis))
+    }
 }
 
 enum Format {

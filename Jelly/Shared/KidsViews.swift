@@ -10,14 +10,20 @@ struct PINPad: View {
     @State private var digits = ""
     @State private var shake = 0
 
-    #if os(tvOS)
-    private let keySize: CGFloat = 110, spacing: CGFloat = 24
-    #else
-    private let keySize: CGFloat = 78, spacing: CGFloat = 16
-    #endif
-
     var body: some View {
-        VStack(spacing: 28) {
+        #if os(tvOS)
+        pad(key: 110, spacing: 24)
+        #else
+        // A phone held sideways has room for the small keys only.
+        ViewThatFits(in: .vertical) {
+            pad(key: 78, spacing: 16)
+            pad(key: 52, spacing: 8, tight: true)
+        }
+        #endif
+    }
+
+    private func pad(key keySize: CGFloat, spacing: CGFloat, tight: Bool = false) -> some View {
+        VStack(spacing: tight ? 10 : 28) {
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
             if let subtitle { Text(subtitle).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             HStack(spacing: 18) {
@@ -28,16 +34,17 @@ struct PINPad: View {
             .modifier(Shake(amount: CGFloat(shake)))
             VStack(spacing: spacing) {
                 ForEach([[1, 2, 3], [4, 5, 6], [7, 8, 9]], id: \.self) { row in
-                    HStack(spacing: spacing) { ForEach(row, id: \.self) { key(String($0)) } }
+                    HStack(spacing: spacing) { ForEach(row, id: \.self) { key(String($0), keySize) } }
                 }
                 HStack(spacing: spacing) {
                     if let onCancel {
-                        Button(action: onCancel) { label("xmark") }.accessibilityLabel(Text("Abbrechen"))
+                        Button(action: onCancel) { label("xmark", keySize) }.accessibilityLabel(Text("Abbrechen"))
                     } else {
-                        Color.clear.frame(width: keySize, height: keySize)
+                        // As wide as the other keys with everything the system adds around a button.
+                        Button {} label: { label("xmark", keySize) }.hidden().disabled(true)
                     }
-                    key("0")
-                    Button { digits = String(digits.dropLast()) } label: { label("delete.left") }
+                    key("0", keySize)
+                    Button { digits = String(digits.dropLast()) } label: { label("delete.left", keySize) }
                         .accessibilityLabel(Text("Löschen"))
                 }
             }
@@ -45,15 +52,15 @@ struct PINPad: View {
             .buttonStyle(.plain)
             #endif
         }
-        .padding(30)
+        .padding(tight ? 10 : 30)
     }
 
-    private func label(_ symbol: String) -> some View {
+    private func label(_ symbol: String, _ keySize: CGFloat) -> some View {
         Image(systemName: symbol).font(.title2).frame(width: keySize, height: keySize)
             .background(.white.opacity(0.08), in: Circle())
     }
 
-    private func key(_ digit: String) -> some View {
+    private func key(_ digit: String, _ keySize: CGFloat) -> some View {
         Button { press(digit) } label: {
             Text(digit).font(.system(size: keySize * 0.4, weight: .medium, design: .rounded))
                 .frame(width: keySize, height: keySize).background(.white.opacity(0.08), in: Circle())
@@ -106,6 +113,58 @@ extension View {
     func parentGate() -> some View { modifier(ParentGate()) }
 }
 
+/// The server ended the sign-in of a kids profile. The PIN leads to the other profiles; signing in to this one again needs none.
+struct KidsSignInEnded<SignIn: View>: View {
+    let profile: Session
+    @ViewBuilder let signIn: SignIn
+    @EnvironmentObject private var model: AppModel
+    @State private var signsIn = false
+
+    var body: some View {
+        Group {
+            if signsIn {
+                signIn
+                    #if os(tvOS)
+                    .onExitCommand { signsIn = false }
+                    #else
+                    .overlay(alignment: .topTrailing) {
+                        Button("Abbrechen") { signsIn = false }
+                            .buttonStyle(.bordered).buttonBorderShape(.capsule).padding()
+                    }
+                    #endif
+            } else {
+                // An iPhone held sideways is too low for the pad.
+                ViewThatFits(in: .vertical) {
+                    lock
+                    ScrollView { lock.frame(maxWidth: .infinity) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background.ignoresSafeArea())
+    }
+
+    private var lock: some View {
+        VStack(spacing: 0) {
+            PINPad(title: String(localized: "PIN der Eltern"),
+                   subtitle: String(localized: "Die Anmeldung von \(profile.name) ist abgelaufen. Mit dem PIN kommst du zu den anderen Profilen.",
+                                    comment: "On a kids profile whose sign-in the server ended; the name of the profile"),
+                   onComplete: { pin in
+                guard KidsPIN.matches(pin) else { return false }
+                model.leaveEndedKids()
+                return true
+            })
+            Button { signsIn = true } label: {
+                Text("\(profile.name) neu anmelden", comment: "Button: sign in again to this profile, e.g. Mia neu anmelden")
+            }
+            #if !os(tvOS)
+            .buttonStyle(.bordered).buttonBorderShape(.capsule)
+            #endif
+            .padding(.bottom, 30)
+        }
+    }
+}
+
 /// Setting up a kids profile: the age limit from the server's own rating list, then the parents' PIN (twice).
 struct KidsSetupView: View {
     let onClose: () -> Void
@@ -121,7 +180,7 @@ struct KidsSetupView: View {
                 if let rating {
                     if KidsPIN.isSet {
                         // A PIN from another kids profile is reused after one confirmation.
-                        PINPad(title: String(localized: "Bestehenden PIN eingeben"), subtitle: String(localized: "Dieselbe PIN gilt für alle Kinderprofile auf diesem Gerät."),
+                        PINPad(title: String(localized: "Bestehenden PIN eingeben"), subtitle: String(localized: "Derselbe PIN gilt für alle Kinderprofile auf diesem Gerät."),
                                onComplete: { pin in
                             guard KidsPIN.matches(pin) else { return false }
                             finish(rating, pin)

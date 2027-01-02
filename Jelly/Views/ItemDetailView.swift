@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ItemDetailView: View {
     let item: BaseItem
+    /// The season to begin with, when the page was opened for one.
+    var seasonID: String?
     @EnvironmentObject private var model: AppModel
     @Environment(\.openItem) private var openItem
     @State private var details: BaseItem?
@@ -10,6 +12,8 @@ struct ItemDetailView: View {
     @State private var episodes: [BaseItem] = []
     @State private var nextUp: BaseItem?
     @State private var similar: [BaseItem] = []
+    /// Trailers and bonus material from the server.
+    @State private var extras: [BaseItem] = []
     /// Jellyseerr's suggestions that aren't in the library, when that setting is on.
     @State private var wishes: [SeerrClient.Title] = []
     /// The films of this film's series that aren't in the library, and the series' name.
@@ -31,6 +35,12 @@ struct ItemDetailView: View {
     enum Focus: Hashable { case play }
 
     private var current: BaseItem { details ?? item }
+    /// For "Meine Liste": the loaded title, with the copies on other servers that only its card knew.
+    private var kept: MyListSubject {
+        var title = current
+        title.copies = item.copies
+        return .item(title)
+    }
     private var source: MediaSource? {
         current.mediaSources?.first { $0.id == sourceID } ?? current.mediaSources?.first
     }
@@ -43,7 +53,13 @@ struct ItemDetailView: View {
                     VStack(alignment: .leading, spacing: 64) {
                         header
                             .containerRelativeFrame(.vertical, alignment: .bottomLeading)
+                            // "Up" from a tile on the right finds the buttons on the left.
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .focusSection()
                         if current.isSeries && !seasons.isEmpty { episodesSection.id("episodes") }
+                        if !extras.isEmpty {
+                            Shelf(title: String(localized: "Extras"), items: extras) { ExtraCard(extra: $0, title: current) }
+                        }
                         if let people = current.people?.filter({ ["Actor", "Director", "GuestStar"].contains($0.type ?? "") }), !people.isEmpty {
                             Shelf(title: String(localized: "Besetzung & Crew"), items: Array(people.prefix(24)), spacing: 44) { PersonCard(person: $0) }
                         }
@@ -81,6 +97,15 @@ struct ItemDetailView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .defaultFocus($focus, .play)
+        // Opened by a link, the focus may still be in the tab bar that just vanished.
+        .task {
+            guard model.openedByLink else { return }
+            model.openedByLink = false
+            for _ in 0..<8 where focus == nil && !Task.isCancelled {
+                focus = .play
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
         .sheet(isPresented: $showsOverview) { OverviewSheet(item: current) }
         .fullScreenCover(isPresented: $showsGroups) { SyncPlayGroupsView(onClose: { showsGroups = false }, syncPlay: model.syncPlay) }
         .onReceive(model.syncPlay.$group) { inGroup = $0 != nil }
@@ -88,6 +113,9 @@ struct ItemDetailView: View {
         .navigationDestination(item: $openedWish) { SeerrDetailView(title: $0).toolbar(.hidden, for: .tabBar) }
         .themeMusic(for: item)
         .task(id: selectedSeason) { await loadEpisodes() }
+        // On its own, so that slow or missing extras hold nothing up.
+        .task(id: Extras.key(extraOwners, model.refreshID)) { await loadExtras() }
+        .onChange(of: sourceID) { old, _ in if old != nil { Task { await load() } } }
     }
 
     // MARK: Header
@@ -153,6 +181,15 @@ struct ItemDetailView: View {
             }
             .buttonBorderShape(.circle)
             .accessibilityLabel(current.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten")
+            if MyList.canKeep(kept) { BookmarkButton(subject: kept).buttonBorderShape(.circle) }
+            if let series = current.ruledSeries, let account = item.origin ?? model.session?.key, !current.isSeries || !seasons.isEmpty {
+                SeriesTracksMenu(series: series, account: account,
+                                 source: SeriesTracks.source(of: current, version: source, episodes: episodes, next: nextUp),
+                                 begun: (current.isSeries ? nextUp : current).map { $0.progress > 0 } ?? false) { rule in
+                    Image(systemName: rule.isAutomatic ? "captions.bubble" : "captions.bubble.fill")
+                }
+                .buttonBorderShape(.circle)
+            }
             if let sources = current.mediaSources, sources.count > 1 {
                 Menu {
                     Picker("Version", selection: $sourceID) {
@@ -182,9 +219,10 @@ struct ItemDetailView: View {
                 .accessibilityLabel("Gemeinsam schauen")
             }
         }
-        if !current.isSeries, let remaining = current.remainingText {
-            Text(remaining).font(.caption).foregroundStyle(.secondary)
-        }
+        // Text keeps clear of the picture on the right, a long row of buttons may run into it.
+        .padding(.trailing, -480)
+        SeriesTracksLine(lead: current.isSeries ? nil : current.remainingText, series: current.ruledSeries, account: item.origin ?? model.session?.key)
+            .font(.caption).foregroundStyle(.secondary)
     }
 
     private var seriesPlayTitle: String {
@@ -256,8 +294,9 @@ struct ItemDetailView: View {
         guard let (client, session) = model.account(item.origin) else { return }
         do {
             let full = try await client.item(user: session.userID, id: item.id)
-            details = full
             if sourceID == nil { sourceID = full.mediaSources?.first?.id }
+            // The second version of a film may have a position of its own.
+            details = await client.standing(full, version: sourceID, user: session.userID)
             error = nil
             if full.isSeries {
                 async let seasonsRequest = client.seasons(user: session.userID, seriesID: full.id)
@@ -265,7 +304,7 @@ struct ItemDetailView: View {
                 seasons = try await seasonsRequest
                 nextUp = await nextRequest?.first
                 if selectedSeason == nil {
-                    selectedSeason = nextUp?.seasonId ?? seasons.first { !$0.isWatched }?.id ?? seasons.first?.id
+                    selectedSeason = seasonID ?? nextUp?.seasonId ?? seasons.first { !$0.isWatched }?.id ?? seasons.first?.id
                 } else {
                     await loadEpisodes()
                 }
@@ -290,6 +329,16 @@ struct ItemDetailView: View {
         if let list = try? await client.episodes(user: session.userID, seriesID: seriesID, seasonID: seasonID), selectedSeason == seasonID {
             withAnimation(.easeOut(duration: 0.25)) { episodes = list }
         }
+    }
+
+    /// The titles whose extras this page shows: a series together with its open season. Seasons have no page of their own, and
+    /// the server also keeps the trailer of a single episode with its season.
+    private var extraOwners: [BaseItem] { [details, seasons.first { $0.id == selectedSeason }].compactMap { $0 } }
+
+    private func loadExtras() async {
+        guard details != nil, let (client, session) = model.account(item.origin),
+              let found = await Extras.load(for: extraOwners, client: client, user: session.userID), !Task.isCancelled, found != extras else { return }
+        withAnimation(.easeOut(duration: 0.25)) { extras = found }
     }
 
     /// Works out the intro of the episode the play button starts while the page is open, so "Intro überspringen"
@@ -371,6 +420,42 @@ struct EpisodeCard: View {
 
     private var title: String {
         [episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " ")
+    }
+}
+
+/// A trailer or other bonus material of a title. Pressing plays it; there is nothing to mark or to keep.
+struct ExtraCard: View {
+    static let width: CGFloat = 400
+    let extra: BaseItem
+    let title: BaseItem
+    @EnvironmentObject private var model: AppModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { model.playExtra(extra, of: title) } label: {
+                ItemArtwork(item: extra, style: .landscape, pixelWidth: 800)
+                    .frame(width: Self.width, height: 225)
+                    .cardDecorations(extra, showsWatched: false)
+            }
+            .buttonStyle(.card)
+            .focused($focused)
+            .accessibilityLabel(Extras.spoken(extra, of: title))
+            .contextMenu {
+                Button { model.playExtra(extra, of: title) } label: { Label(extra.progress > 0 ? "Fortsetzen" : "Abspielen", systemImage: "play.fill") }
+                if extra.progress > 0 {
+                    Button { model.playExtra(extra, of: title, fromBeginning: true) } label: { Label("Von Anfang an", systemImage: "arrow.counterclockwise") }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Extras.title(extra, of: title)).font(.caption.weight(.semibold)).lineLimit(1)
+                Text(Extras.caption(extra, of: title)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.top, focused ? 26 : 14)
+            .animation(.easeOut(duration: 0.2), value: focused)
+            .accessibilityHidden(true)
+        }
+        .frame(width: Self.width, alignment: .leading)
     }
 }
 
@@ -456,6 +541,9 @@ struct OverviewButtonStyle: ButtonStyle {
 
 struct OverviewSheet: View {
     let item: BaseItem
+    /// The window takes its size from the page, and a scroll view alone asks for only a few lines.
+    @State private var height: CGFloat = 400
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
@@ -465,16 +553,53 @@ struct OverviewSheet: View {
             }
             .frame(maxWidth: 1100, alignment: .leading)
             .padding(60)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .background(RemoteScroll(label: item.overview ?? item.name))
         }
-        .focusable()
+        .frame(width: 1220, height: min(height, 900))
+    }
+}
+
+/// Behind a long text in a scroll view: takes the focus, so that swiping on the remote scrolls the text and a click up or
+/// down moves it by most of a page. Without anything to focus, tvOS doesn't scroll at all.
+private struct RemoteScroll: UIViewRepresentable {
+    /// What VoiceOver reads.
+    let label: String
+
+    func makeUIView(context: Context) -> Page {
+        let page = Page()
+        page.isAccessibilityElement = true
+        return page
+    }
+
+    func updateUIView(_ page: Page, context: Context) { page.accessibilityLabel = label }
+
+    final class Page: UIView {
+        private var scrollView: UIScrollView? { sequence(first: self as UIView, next: \.superview).lazy.compactMap { $0 as? UIScrollView }.first }
+
+        override var canBecomeFocused: Bool { true }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            scrollView?.panGestureRecognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]
+        }
+
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            guard let scrollView, let press = presses.first?.type, press == .upArrow || press == .downArrow else {
+                return super.pressesBegan(presses, with: event)
+            }
+            let step = scrollView.bounds.height * (press == .downArrow ? 0.75 : -0.75)
+            let end = max(0, scrollView.contentSize.height - scrollView.bounds.height)
+            scrollView.setContentOffset(CGPoint(x: 0, y: min(max(0, scrollView.contentOffset.y + step), end)), animated: true)
+        }
     }
 }
 
 extension View {
-    /// Progress bar and watched/unplayed badges on artwork.
-    func cardDecorations(_ item: BaseItem) -> some View {
+    /// Progress bar and watched/unplayed badges on artwork; an extra has only the bar.
+    func cardDecorations(_ item: BaseItem, showsWatched: Bool = true) -> some View {
         overlay(alignment: .bottom) {
-            if item.progress > 0.01, !item.isWatched {
+            if item.progress > 0.01, !item.isWatched || !showsWatched {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.black.opacity(0.45))
@@ -487,7 +612,9 @@ extension View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if item.isWatched {
+            if !showsWatched {
+                EmptyView()
+            } else if item.isWatched {
                 Image(systemName: "checkmark")
                     .font(.system(size: 20, weight: .bold))
                     .padding(10)

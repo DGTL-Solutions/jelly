@@ -311,10 +311,13 @@ private struct DiscoverHome: View {
                 for await (shelf, items) in group { rows[shelf] = items }
                 return rows
             }
+            // Left meanwhile: the rows are empty because nobody waited for them. The next visit asks again.
+            guard !Task.isCancelled else { return }
             async let approved = try? client.approvedRequests()
             async let mine = try? client.myRequests(userID: account.userID)
             let loadingTitles = await titles(for: Self.loading(await approved ?? []), client: client)
             let wishedTitles = await titles(for: Array((await mine ?? []).prefix(12)), client: client)
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.35)) {
                 shelves = rest
                 loading = loadingTitles
@@ -325,6 +328,7 @@ private struct DiscoverHome: View {
         } catch SeerrError.signedOut {
             await model.seerrExpired(account)
         } catch {
+            guard !Task.isCancelled else { return }
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -390,6 +394,9 @@ struct SeerrCard: View {
     var width: CGFloat = 230
     /// Among library titles: a plus marks what isn't on the server yet.
     var marksMissing = false
+    /// In "Meine Liste": where the title stands, as long as nothing is being loaded, and what VoiceOver says about that.
+    var note: String?
+    var spoken: String?
     /// Wishes for the title without opening its page, from the card's menu.
     var onWish: (() -> Void)?
     let action: () -> Void
@@ -414,7 +421,7 @@ struct SeerrCard: View {
             }
             .buttonStyle(.card)
             .focused($focused)
-            .accessibilityLabel(cardLabel(title.displayTitle, title.year, kind, download?.cardText ?? title.status.label))
+            .accessibilityLabel(cardLabel(title.displayTitle, title.year, kind, download?.cardText ?? spoken ?? title.status.label))
             .contextMenu {
                 if let onWish, title.status == .none {
                     Button(action: onWish) { Label("Wünschen", systemImage: "plus") }
@@ -422,6 +429,7 @@ struct SeerrCard: View {
                         Button { model.choosingOptionsFor = title.id; action() } label: { Label("Wünschen mit Optionen …", systemImage: "slider.horizontal.3") }
                     }
                 }
+                if !model.isKids { BookmarkMenuButton(subject: .title(title)) }
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -429,6 +437,8 @@ struct SeerrCard: View {
                 Group {
                     if let download {
                         Text(download.cardText).foregroundStyle(download.phase == .stalled ? .orange : .secondary)
+                    } else if let note {
+                        Text(note).foregroundStyle(.secondary)
                     } else if title.status == .processing {
                         Text("Wartet auf Download").foregroundStyle(.secondary)
                     } else {
@@ -456,30 +466,9 @@ struct WishAllCard: View {
     let count: Int
     var width: CGFloat = 230
     let action: () -> Void
-    @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: action) {
-                ZStack {
-                    Theme.placeholder
-                    Image(systemName: "plus.circle.fill").font(.system(size: 72)).foregroundStyle(Theme.accent)
-                }
-                .frame(width: width, height: width * 1.5)
-            }
-            .buttonStyle(.card)
-            .focused($focused)
-            .accessibilityLabel(cardLabel(String(localized: "Alle wünschen"), String(localized: "\(count) Filme")))
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Alle wünschen").font(.caption.weight(.semibold)).lineLimit(1)
-                Text("\(count) Filme").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            }
-            .padding(.top, focused ? 26 : 14)
-            .opacity(focused ? 1 : 0.85)
-            .animation(.easeOut(duration: 0.2), value: focused)
-            .accessibilityHidden(true)
-        }
-        .frame(width: width, alignment: .leading)
+        EndCard(title: String(localized: "Alle wünschen"), subtitle: String(localized: "\(count) Filme"), symbol: "plus.circle.fill", width: width, action: action)
     }
 }
 
@@ -658,7 +647,7 @@ struct SeerrDetailView: View {
             if status == .available || status == .partial || (details?.mediaInfo ?? title.mediaInfo)?.jellyfinMediaId != nil {
                 Button { Task { await openInLibrary() } } label: { Label("Ansehen", systemImage: "play.fill") }
             }
-            if status == .none || (status == .partial && title.isSeries) {
+            if model.seerr != nil, status == .none || (status == .partial && title.isSeries) {
                 Button { choices.reset(); wish() } label: {
                     Label(busy ? "Wird gewünscht …" : status == .partial ? "Fehlende Staffeln wünschen" : "Wünschen",
                           systemImage: "plus")
@@ -675,12 +664,13 @@ struct SeerrDetailView: View {
                 Button { Task { await choices.set4K(true); choosingOptions = true } } label: { Label("In 4K wünschen", systemImage: "plus") }
                     .disabled(busy)
             }
+            if MyList.canKeep(.title(title)) { BookmarkButton(subject: .title(title)).buttonBorderShape(.circle) }
         }
     }
 
     /// The title is there or on its way, but not in 4K, and this account may wish for that too.
     private var can4KOnTop: Bool {
-        status != .none && choices.can4K && SeerrStatus((details?.mediaInfo ?? title.mediaInfo)?.status4k) == .none
+        model.seerr != nil && status != .none && choices.can4K && SeerrStatus((details?.mediaInfo ?? title.mediaInfo)?.status4k) == .none
     }
 
     /// Held on "Wünschen": the quality profiles right away, everything else on a page of its own.
@@ -712,8 +702,10 @@ struct SeerrDetailView: View {
                 ? String(localized: "Freigegeben – sobald der Titel geladen ist, steht er in deiner Bibliothek.")
                 : String(localized: "Gewünscht – ein Admin muss den Wunsch noch freigeben. Danach erscheint er automatisch in deiner Bibliothek.")
             Diagnostics.log("jellyseerr request \(title.id) status=\(result)")
+            model.myList.wished(title, approved: result == 2, in4K: options.is4K)
             model.contentChanged()
         } catch {
+            model.myList.wishIsUnclear()
             choices.reset()
             message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
@@ -845,6 +837,14 @@ private struct SeerrSearchView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 230, maximum: 230), spacing: 48, alignment: .top)]
 
+    private func wish(_ title: SeerrClient.Title) {
+        Task {
+            guard let wished = await SeerrSuggestions.wish(title, model: model) else { return path.append(.title(title)) }
+            if let index = results.firstIndex(where: { $0.id == title.id }) { results[index] = wished }
+            model.contentChanged()
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 40) {
@@ -862,7 +862,7 @@ private struct SeerrSearchView: View {
                 }
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 60) {
                     ForEach(results) { title in
-                        SeerrCard(title: title) { path.append(.title(title)) }
+                        SeerrCard(title: title, onWish: { wish(title) }) { path.append(.title(title)) }
                     }
                 }
                 .padding(.horizontal, Theme.edge)

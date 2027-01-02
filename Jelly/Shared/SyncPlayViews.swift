@@ -18,7 +18,7 @@ struct SyncPlayGroupsView: View {
                         Text("Was jemand in der Gruppe startet, pausiert oder vorspult, passiert bei allen. Wähle einfach einen Film oder eine Folge und drücke Abspielen.")
                     }
                     Section {
-                        Button(role: .destructive) { Task { await syncPlay.leave(); await syncPlay.refresh() } } label: {
+                        Button(role: .leaving) { Task { await syncPlay.leave(); await syncPlay.refresh() } } label: {
                             Label("Gruppe verlassen", systemImage: "rectangle.portrait.and.arrow.right")
                         }
                     }
@@ -48,6 +48,10 @@ struct SyncPlayGroupsView: View {
             .navigationTitle("Gemeinsam schauen")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fertig", action: onClose) } }
         }
+        #if os(tvOS)
+        // A full-screen cover is see-through there.
+        .background(Theme.background.ignoresSafeArea())
+        #endif
         .task {
             await syncPlay.refresh()
             // New groups of others appear while the list is open.

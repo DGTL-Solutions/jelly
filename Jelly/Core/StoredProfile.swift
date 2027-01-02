@@ -12,9 +12,8 @@ enum StoredProfile {
     /// What "Weiterschauen" would show first: titles in progress, then the next episodes.
     static func continueWatching(limit: Int) async -> [BaseItem] {
         guard let (client, session) = client() else { return [] }
-        async let resume = try? client.resume(user: session.userID, limit: limit)
-        async let nextUp = try? client.nextUp(user: session.userID, limit: limit)
+        let rows = await client.continueRows(user: session.userID, hidden: HiddenTitles(SyncStorage.load(.hidden, of: session.key)), limit: limit)
         var seen = Set<String>()
-        return ((await resume ?? []) + (await nextUp ?? [])).filter { seen.insert($0.seriesId ?? $0.id).inserted }.prefix(limit).map { $0 }
+        return (rows.resume + rows.nextUp).filter { seen.insert($0.seriesId ?? $0.id).inserted }.prefix(limit).map { $0 }
     }
 }

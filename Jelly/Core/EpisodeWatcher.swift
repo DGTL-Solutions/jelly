@@ -44,7 +44,9 @@ enum EpisodeWatcher {
         guard !fresh.isEmpty else { return [] }
         async let nextUp = try? client.nextUp(user: session.userID, limit: 60)
         async let resume = try? client.resume(user: session.userID, limit: 30)
-        let watching = Set(((await nextUp ?? []) + (await resume ?? [])).compactMap(\.seriesId))
+        // A series on pause isn't being watched at the moment.
+        let hidden = HiddenTitles(SyncStorage.load(.hidden, of: session.key))
+        let watching = Set(((await nextUp ?? []) + (await resume ?? [])).compactMap(\.seriesId)).filter { !hidden.contains($0) }
         return news(fresh, watching: watching)
     }
 }

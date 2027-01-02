@@ -22,6 +22,7 @@ struct JellyMacApp: App {
             MobileRootView()
                 .environmentObject(model)
                 .environmentObject(model.purchases)
+                .environmentObject(model.myList)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 // Settings and other forms as grouped cards, like on iPad, instead of the Mac's label columns.
@@ -40,8 +41,20 @@ struct JellyMacApp: App {
                         .keyboardShortcut(.space, modifiers: [])
                     Button("10 Sekunden zurück") { if let player = PlaybackHub.shared.player { player.seek(to: player.position - 10) } }
                         .keyboardShortcut(.leftArrow, modifiers: [])
+                    Button("Was wurde gesagt?") { PlaybackHub.shared.player?.whatWasSaid() }
+                        .keyboardShortcut(.leftArrow, modifiers: .shift)
                     Button("30 Sekunden vor") { if let player = PlaybackHub.shared.player { player.seek(to: player.position + 30) } }
                         .keyboardShortcut(.rightArrow, modifiers: [])
+                    Button("Vorherige Folge") { PlaybackHub.shared.player?.playPreviousEpisode() }
+                        .keyboardShortcut(.leftArrow, modifiers: .command)
+                    Button("Nächste Folge") { PlaybackHub.shared.player?.playNextEpisode() }
+                        .keyboardShortcut(.rightArrow, modifiers: .command)
+                    Divider()
+                    Button("Schneller") { if let player = PlaybackHub.shared.player { player.announceSpeed(player.speed.stepped(1)) } }
+                        .keyboardShortcut("+", modifiers: [])
+                    Button("Langsamer") { if let player = PlaybackHub.shared.player { player.announceSpeed(player.speed.stepped(-1)) } }
+                        .keyboardShortcut("-", modifiers: [])
+                    Button("Normale Geschwindigkeit") { PlaybackHub.shared.player?.announceSpeed(.normal) }
                     Divider()
                     Button("Wiedergabe beenden") { model.playback = nil }
                         .keyboardShortcut(.escape, modifiers: [])

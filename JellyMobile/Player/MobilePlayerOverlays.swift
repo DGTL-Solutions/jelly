@@ -12,16 +12,27 @@ struct PlayerSubtitleLayer: View {
     let background: SubtitleBackground
     let color: Color
     let lifted: Bool
+    /// Points below the camera that the title bar or a message take.
+    let covered: CGFloat
+    let aspect: CGFloat?
+    let fills: Bool
+    let extra: ExtraSubtitles
+    let script: ASSOverlayModel
 
     var body: some View {
-        GeometryReader { proxy in
-            let scale = Self.scale(for: proxy.size)
-            SubtitleOverlay(engine: engine, clock: engine.clock, delay: delay, size: size.points, background: background,
-                            color: color, lifted: lifted)
-                .frame(width: proxy.size.width / scale, height: proxy.size.height / scale)
-                .scaleEffect(scale, anchor: .topLeading)
+        GeometryReader { outer in
+            let camera = outer.safeAreaInsets.top
+            GeometryReader { proxy in
+                let scale = Self.scale(for: proxy.size)
+                SubtitleOverlay(engine: engine, clock: engine.clock, delay: delay, size: size.points, background: background,
+                                color: color, lifted: lifted, lift: (proxy.size.height > proxy.size.width ? 240 : 150) / scale,
+                                covered: (camera + covered) / scale + (covered > 0 ? SubtitleLane.gap : 0), aspect: aspect, fills: fills,
+                                extra: extra, script: script)
+                    .frame(width: proxy.size.width / scale, height: proxy.size.height / scale)
+                    .scaleEffect(scale, anchor: .topLeading)
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -42,7 +53,7 @@ struct PlayerASSLayer: View {
     var body: some View {
         GeometryReader { proxy in
             if let image = model.image, model.videoRect.width > 0, model.videoRect.height > 0 {
-                let target = Self.pictureRect(aspect: model.videoRect.width / model.videoRect.height, in: proxy.size, fills: fills)
+                let target = SubtitleLane.picture(aspect: model.videoRect.width / model.videoRect.height, in: proxy.size, fills: fills)
                 let scale = target.width / model.videoRect.width
                 Image(decorative: image, scale: 1)
                     .resizable()
@@ -53,14 +64,6 @@ struct PlayerASSLayer: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    static func pictureRect(aspect: CGFloat, in size: CGSize, fills: Bool) -> CGRect {
-        guard size.width > 0, size.height > 0 else { return .zero }
-        let wider = aspect > size.width / size.height
-        let fitted = wider != fills ? CGSize(width: size.width, height: size.width / aspect)
-                                    : CGSize(width: size.height * aspect, height: size.height)
-        return CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height)
     }
 }
 
@@ -100,6 +103,8 @@ struct PlayerUpNextCard: View {
     let episode: BaseItem
     let countdown: Int
     let lifted: Bool
+    /// An iPhone held sideways, with the buttons showing: a narrow bar that fits between them and the timeline.
+    var slim = false
     /// Only for a download that has a next episode: remove the one just watched, then play on.
     var delete: (() -> Void)? = nil
     let play: () -> Void
@@ -113,27 +118,21 @@ struct PlayerUpNextCard: View {
                 HStack(spacing: 12) {
                     Button(action: play) {
                         HStack(spacing: 12) {
-                            ArtworkImage(item: episode, style: .landscape, pixelWidth: 480)
-                                .frame(width: 128, height: 72)
-                                .overlay {
-                                    ZStack {
-                                        Color.black.opacity(0.3)
-                                        Circle().stroke(.white.opacity(0.3), lineWidth: 3).frame(width: 34, height: 34)
-                                        Circle().trim(from: 0, to: Double(10 - countdown) / 10)
-                                            .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                                            .rotationEffect(.degrees(-90))
-                                            .frame(width: 34, height: 34)
-                                            .animation(.linear(duration: 1), value: countdown)
-                                        Image(systemName: "play.fill").font(.footnote.weight(.bold))
-                                    }
-                                }
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            VStack(alignment: .leading, spacing: 4) {
+                            if slim {
+                                ring(28)
+                            } else {
+                                ArtworkImage(item: episode, style: .landscape, pixelWidth: 480)
+                                    .frame(width: 128, height: 72)
+                                    .overlay { Color.black.opacity(0.3).overlay { ring(34) } }
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            VStack(alignment: .leading, spacing: slim ? 0 : 4) {
                                 Text("NÄCHSTE FOLGE IN \(countdown) S")
                                     .font(.caption2.weight(.bold)).tracking(0.8).foregroundStyle(.secondary)
                                     .contentTransition(.numericText(countsDown: true))
                                 Text([episode.episodeLabel, episode.name].compactMap { $0 }.joined(separator: " – "))
-                                    .font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                                    .font((slim ? Font.footnote : .subheadline).weight(.semibold)).lineLimit(slim ? 1 : 2)
+                                    .multilineTextAlignment(.leading)
                             }
                             .frame(maxWidth: 220, alignment: .leading)
                         }
@@ -159,15 +158,49 @@ struct PlayerUpNextCard: View {
                     .buttonStyle(PlayerPressStyle())
                     .accessibilityLabel(String(localized: "Schließen"))
                 }
-                .padding(10)
+                .padding(.horizontal, 10).padding(.vertical, slim ? 7 : 10)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
             }
         }
         .foregroundStyle(.white)
         .padding(.trailing, 16)
-        .padding(.bottom, lifted ? 136 : 20)
+        .padding(.bottom, slim ? 117 : lifted ? 136 : 20)
         .animation(.easeInOut(duration: 0.25), value: lifted)
+    }
+
+    /// The countdown around the play symbol.
+    private func ring(_ size: CGFloat) -> some View {
+        ZStack {
+            Circle().stroke(.white.opacity(0.3), lineWidth: 3)
+            Circle().trim(from: 0, to: Double(10 - countdown) / 10)
+                .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 1), value: countdown)
+            Image(systemName: "play.fill").font(.footnote.weight(.bold))
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// "2×" while a finger rests on the picture.
+struct PlayerHurryHint: View {
+    /// Below the top bar while the controls show.
+    let lifted: Bool
+    /// A message stands in the same place; then below it.
+    let belowNotice: Bool
+
+    var body: some View {
+        VStack {
+            Label(PlaybackSpeed.double.short, systemImage: "forward.fill")
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .playerGlass(Capsule(), interactive: false)
+                .padding(.top, (lifted ? 64 : 10) + (belowNotice ? 54 : 0))
+            Spacer()
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -180,12 +213,11 @@ struct PlayerNotice: View {
 
     var body: some View {
         VStack {
-            Label { message } icon: { Image(systemName: "info.circle.fill") }
-                .font(.footnote.weight(.semibold))
-                .multilineTextAlignment(.leading)
-                // As wide as the text, at most about two thirds of a phone in landscape; longer messages wrap.
-                .frame(maxWidth: 520)
-                .fixedSize(horizontal: true, vertical: false)
+            // As wide as the text while it fits on one line; longer messages wrap.
+            ViewThatFits(in: .horizontal) {
+                label.fixedSize()
+                label.fixedSize(horizontal: false, vertical: true)
+            }
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .playerGlass(RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: false)
                 .padding(.horizontal, 20)
@@ -194,6 +226,12 @@ struct PlayerNotice: View {
         }
         .animation(.easeInOut(duration: 0.25), value: lifted)
         .allowsHitTesting(false)
+    }
+
+    private var label: some View {
+        Label { message } icon: { Image(systemName: "info.circle.fill") }
+            .font(.footnote.weight(.semibold))
+            .multilineTextAlignment(.leading)
     }
 
     private var message: Text {
@@ -232,30 +270,46 @@ struct PlayerSkipFeedback: View {
 /// In place of the picture while it plays in the Picture in Picture window.
 struct PlayerPictureInPicturePlaceholder: View {
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "pip").font(.system(size: 54, weight: .light))
-            Text("Wird als Bild-in-Bild wiedergegeben").font(.subheadline).foregroundStyle(.secondary)
+        ZStack {
+            Color.black
+            PlacedAboveControls {
+                Label("Wird als Bild-in-Bild wiedergegeben", systemImage: "pip")
+            }
         }
-        .foregroundStyle(.white.opacity(0.8))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }
 }
 
-/// In place of the picture while an AirPlay receiver shows it.
-struct PlayerExternalPlaybackPlaceholder: View {
-    let route: String
+/// Where the picture plays instead: above the middle row, so the controls don't cover it.
+private struct PlacedAboveControls<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "airplayvideo").font(.system(size: 54, weight: .light))
-            Text(route).font(.headline)
+        GeometryReader { proxy in
+            content
+                .font(.headline)
+                .foregroundStyle(.white.opacity(0.9))
+                .shadow(color: .black.opacity(0.5), radius: 8)
+                .position(x: proxy.size.width / 2, y: proxy.size.height * (proxy.size.width > proxy.size.height ? 0.26 : 0.36))
         }
-        .foregroundStyle(.white.opacity(0.85))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
+    }
+}
+
+/// In place of the picture while an AirPlay receiver shows it: the title's artwork, dimmed, and where it plays. The
+/// controls stay on top of it, so the name sits above the middle row.
+struct PlayerExternalPlaybackPlaceholder: View {
+    let route: String
+    let item: BaseItem
+
+    var body: some View {
+        ZStack {
+            Color.black
+            PlayerBackdrop(item: item).opacity(0.4)
+            PlacedAboveControls {
+                Label(route, systemImage: "airplayvideo")
+            }
+        }
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }
@@ -282,6 +336,8 @@ struct PlayerBackdrop: View {
 /// While the stream opens: backdrop, logo or title, spinner, and a way out.
 struct PlayerPreparingView: View {
     let item: BaseItem
+    /// Below the logo: the episode, or which extra.
+    var line: String?
     let source: MediaSource?
     var status: String?
     let close: () -> Void
@@ -296,10 +352,7 @@ struct PlayerPreparingView: View {
                 .ignoresSafeArea()
             VStack(spacing: 18) {
                 PlayerTitleLogo(item: item)
-                if item.isEpisode {
-                    Text([item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – "))
-                        .font(.headline).multilineTextAlignment(.center)
-                }
+                if let line { Text(line).font(.headline).multilineTextAlignment(.center) }
                 ProgressView().controlSize(.large).tint(.white).padding(.top, 6)
                 if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
                 let badges = TechInfo.badges(source).filter { $0 != TechInfo.subtitlesBadge }

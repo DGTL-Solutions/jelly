@@ -4,33 +4,45 @@ import AetherEngine
 /// Hosts one playback session at a time. "Nächste Folge" and "Erneut versuchen" swap in a fresh session.
 struct PlayerView: View {
     let client: JellyfinClient
-    let userID: String
+    let session: Session
     @EnvironmentObject private var model: AppModel
     @State private var request: PlaybackRequest
+    /// Closed: what starts from now on gets a player of its own.
+    @State private var closed = false
 
-    init(request: PlaybackRequest, client: JellyfinClient, userID: String) {
+    init(request: PlaybackRequest, client: JellyfinClient, session: Session) {
         self.client = client
-        self.userID = userID
+        self.session = session
         _request = State(initialValue: request)
     }
 
     var body: some View {
         // The title picked meanwhile may lie on another server than the one this began with.
         let account = model.account(request.item.origin)
-        PlaybackScreen(request: request, client: account?.client ?? client, userID: account?.session.userID ?? userID) { request = $0 }
+        PlaybackScreen(request: request, client: account?.client ?? client, session: account?.session ?? session) { new in
+            // The next episode, started in here: like one started outside it comes back to "Weiterschauen".
+            model.bringBack(new.item)
+            request = new
+        }
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
-            .onChange(of: model.playback?.id) { _, _ in if let new = model.playback, new.id != request.id { request = new } }
+            .onChange(of: model.playback?.id) { _, _ in
+                if model.playback == nil { closed = true }
+                guard !closed, let new = model.playback, new.id != request.id else { return }
+                PlaybackHub.shared.player?.stop()
+                request = new
+            }
     }
 }
 
 enum PanelTab: String, CaseIterable, Identifiable {
-    case subtitles, audio, quality, chapters, sync, sleep, info
+    case subtitles, audio, speed, quality, chapters, sync, sleep, info
     var id: String { rawValue }
     var title: String {
         switch self {
         case .subtitles: return String(localized: "Untertitel")
         case .audio: return String(localized: "Audio", comment: "Audio (player panel tab, info label)")
+        case .speed: return String(localized: "Geschwindigkeit", comment: "Player panel: playback speed")
         case .quality: return String(localized: "Qualität", comment: "Player panel tab: stream quality")
         case .chapters: return String(localized: "Kapitel", comment: "Player panel tab: chapters")
         case .sync: return String(localized: "Synchronisation", comment: "Player panel tab: audio/subtitle delay")
@@ -45,6 +57,7 @@ struct PlaybackScreen: View {
     let replace: (PlaybackRequest) -> Void
 
     @StateObject private var player: PlayerController
+    @StateObject private var system = PlayerSystemBridge()
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -67,20 +80,23 @@ struct PlaybackScreen: View {
     @State private var hideTask: Task<Void, Never>?
     @State private var seekTask: Task<Void, Never>?
     @State private var upNextDismissed = false
+    @State private var lastExit: (date: Date, fromRemoteLayer: Bool)?
     /// Automatic skipping happens once; seeking back into the intro afterwards is deliberate.
     @State private var introSkipped = false
     @State private var countdown = 10
     @StateObject private var subtitleSearch = SubtitleSearch()
-    @State private var findsSubtitles = false
+    /// What stands in the subtitles tab in place of the tracks.
+    @State private var subtitlePage = SubtitlePage.tracks
     @FocusState private var focus: Focus?
 
     enum Focus: Hashable { case tab(PanelTab), subtitle(Int), audio(Int), quality(Int), chapter(Int), retry
-        case findSubtitles, language(Int), result(Int) }
+        case findSubtitles, language(Int), result(Int), second(Int), secondMenu }
+    private enum SubtitlePage { case tracks, search, second }
 
-    init(request: PlaybackRequest, client: JellyfinClient, userID: String, replace: @escaping (PlaybackRequest) -> Void) {
+    init(request: PlaybackRequest, client: JellyfinClient, session: Session, replace: @escaping (PlaybackRequest) -> Void) {
         self.request = request
         self.replace = replace
-        _player = StateObject(wrappedValue: PlayerController(item: request.item, client: client, userID: userID))
+        _player = StateObject(wrappedValue: PlayerController(request, client: client, session: session))
     }
 
     private var shownPosition: Double { seekTarget ?? player.position }
@@ -97,6 +113,10 @@ struct PlaybackScreen: View {
         return false
     }
 
+    /// What lies over the top of the picture, from the edge of the screen on: the panel, a message, the hints of the controls.
+    /// Messages and hints stand inside the television's safe area, 60 points further down.
+    private var covered: CGFloat { panelOpen ? 760 : player.notice != nil ? 60 + 131 : controlsVisible ? 60 + 82 : 0 }
+
     private var tabs: [PanelTab] { PanelTab.allCases.filter { $0 != .chapters || !player.chapters.isEmpty } }
 
     var body: some View {
@@ -106,14 +126,16 @@ struct PlaybackScreen: View {
                 PlayerPicture(engine: engine, turn: player.pictureTurn)
             }
             RemoteInput(isActive: !panelOpen && (player.phase == .playing || player.phase == .ended),
-                        onSelect: select, onPlayPause: playPause, onMenu: exit, onMove: move, onPan: pan)
+                        onSelect: select, onPlayPause: playPause, onMenu: { exit(fromRemoteLayer: true) }, onMove: move, onPan: pan)
                 .ignoresSafeArea()
-            ASSOverlay(model: player.assOverlay)
+            // "Was wurde gesagt?" shows its lines in place of the first subtitles.
+            ASSOverlay(model: player.assOverlay).opacity(player.extraSubtitles.replacesFirst ? 0 : 1)
             if let engine = player.aether {
                 SubtitleOverlay(engine: engine, clock: engine.clock, delay: player.subtitleDelay, size: subtitleSize.points,
                                 background: subtitleBackground,
                                 color: subtitleColor == .yellow ? Color(red: 1, green: 0.88, blue: 0.3) : .white,
-                                lifted: controlsVisible && !panelOpen)
+                                lifted: controlsVisible && !panelOpen, covered: covered, aspect: player.pictureAspect,
+                                extra: player.extraSubtitles, script: player.assOverlay)
             }
             if player.isBuffering && player.phase == .playing {
                 ProgressView().controlSize(.large)
@@ -127,12 +149,21 @@ struct PlaybackScreen: View {
                 if player.phase == .ended {
                     BackdropView(item: next, receded: false).opacity(0.6).transition(.opacity)
                 }
-                UpNextCard(episode: next, countdown: countdown).transition(.move(edge: .trailing).combined(with: .opacity))
+                UpNextCard(episode: next, countdown: countdown, lifted: controlsVisible && player.phase == .playing).transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+            if let cues = player.recall {
+                SpokenLinesCard(cues: cues, size: 38)
+                    .frame(maxWidth: 1200)
+                    .padding(.top, player.notice != nil ? 131 : controlsVisible ? 90 : 60)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             if let notice = player.notice { noticeView(notice).transition(.move(edge: .top).combined(with: .opacity)) }
             if panelOpen { panel.transition(.move(edge: .top).combined(with: .opacity)) }
             if player.phase == .preparing {
-                PreparingView(item: player.item, source: player.source, status: player.status).transition(.opacity)
+                PreparingView(item: player.extraOf ?? player.item, line: player.shownParent == nil ? nil : player.shownTitle,
+                              source: player.source, status: player.status).transition(.opacity)
             }
             if case .failed(let message) = player.phase { failure(message) }
         }
@@ -142,28 +173,35 @@ struct PlaybackScreen: View {
         .animation(.easeInOut(duration: 0.3), value: showsSkipIntro)
         .animation(.easeInOut(duration: 0.3), value: showsUpNext)
         .animation(.easeInOut(duration: 0.3), value: player.notice)
+        .animation(.easeInOut(duration: 0.3), value: player.recall != nil)
         .persistentSystemOverlays(.hidden)
         // The remote layer handles presses while the panel is closed; these cover the open panel.
         .onPlayPauseCommand(perform: playPause)
-        .onExitCommand(perform: exit)
+        .onExitCommand { exit(fromRemoteLayer: false) }
         .task {
+            player.openEpisode = { replace(PlaybackRequest(item: $0)) }
+            system.bind(player: player, client: model.client(for: player.item))
             await player.start(fromBeginning: request.fromBeginning, mediaSourceID: request.mediaSourceID,
                                preference: request.forceSoftware ? .software : enginePreference,
-                               audioLanguage: model.user?.configuration?.audioLanguagePreference,
+                               languages: model.languages(of: request.item.origin),
                                at: request.startSeconds, paused: request.startsPaused)
+            if player.isExtra, model.hasGroup { player.notice = Extras.groupHint }
         }
-        // Home-cinema scenes (optional): lights follow play, pause and the end.
+        // Home-cinema scenes (optional): lights follow play, pause and the end – of a film, not of every trailer.
         .onChange(of: player.isPlaying) { _, playing in
-            guard player.phase == .playing else { return }
+            guard player.phase == .playing, !player.isExtra else { return }
             HomeScenes.shared.run(playing ? .play : .pause)
         }
         .onDisappear {
-            HomeScenes.shared.run(.end)
-            HomeScenes.shared.reset()
+            if !player.isExtra {
+                HomeScenes.shared.run(.end)
+                HomeScenes.shared.reset()
+            }
             hideTask?.cancel()
             seekTask?.cancel()
+            system.tearDown()
             ReviewPrompt.notePlayback(fraction: player.duration > 0 ? player.position / player.duration : 0,
-                                      ended: player.phase == .ended)
+                                      ended: player.phase == .ended, isExtra: player.isExtra)
             player.stop()
             model.contentChanged()
         }
@@ -174,13 +212,14 @@ struct PlaybackScreen: View {
                 #if DEBUG
                 let env = ProcessInfo.processInfo.environment
                 if env["JELLY_PANEL"] != nil { Task { try? await Task.sleep(for: .seconds(4)); openPanel(env["JELLY_PANEL"].flatMap { PanelTab(rawValue: $0) } ?? .subtitles) } }
+                if let wait = env["JELLY_REPLAY"].flatMap(Double.init) { Task { try? await Task.sleep(for: .seconds(wait)); whatWasSaid() } }
                 if env["JELLY_CONTROLS"] != nil { Task { try? await Task.sleep(for: .seconds(4)); showControls(autoHide: false) } }
                 if let offset = env["JELLY_SCRUB"].flatMap(Double.init) {
                     Task { try? await Task.sleep(for: .seconds(4)); player.pause(); scrubbing = true; seekTarget = player.position + offset; showControls(autoHide: false) }
                 }
                 #endif
             case .ended:
-                if sleep.stopsAtEnd { sleep.clear(); dismiss() } else if !showsUpNext { dismiss() }
+                if sleep.stopsAtEnd, !player.isExtra { sleep.clear(); dismiss() } else if !showsUpNext { dismiss() }
             case .failed:
                 focus = .retry
             case .preparing:
@@ -195,14 +234,16 @@ struct PlaybackScreen: View {
             if playing { scheduleHide() } else if player.phase == .playing { showControls(autoHide: false) }
         }
         .onChange(of: showsSkipIntro) { _, shown in
-            guard shown, skipIntros, !introSkipped, let intro = player.intro else { return }
+            guard shown, skipIntros, !introSkipped, let intro = player.intro, !player.askedAfter(intro) else { return }
             introSkipped = true
             player.seek(to: intro.upperBound)
             player.notice = String(localized: "Intro übersprungen")
         }
-        .onChange(of: player.notice) { _, notice in
-            guard notice != nil else { return }
-            Task { try? await Task.sleep(for: .seconds(4)); player.notice = nil }
+        .task(id: player.notice) {
+            // A message that follows another one gets its own four seconds.
+            guard player.notice != nil else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { player.notice = nil }
         }
         .sleepTimer(sleep, player: player)
         .task(id: showsUpNext) {
@@ -211,6 +252,8 @@ struct PlaybackScreen: View {
             while countdown > 0 {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
+                // Paused in the credits: the next episode waits too.
+                if player.phase == .playing, !player.isPlaying, !player.isBuffering { continue }
                 countdown -= 1
             }
             playNext()
@@ -238,7 +281,7 @@ struct PlaybackScreen: View {
     }
 
     private func playPause() {
-        guard player.phase == .playing else { return }
+        guard player.phase == .playing, player.acceptsToggle(fromSystem: false) else { return }
         if seekTarget != nil { commitSeek(resume: true); return }
         player.togglePlayPause()
         showControls()
@@ -250,9 +293,17 @@ struct PlaybackScreen: View {
         case .left: skip(-10)
         case .right: skip(10)
         case .down: openPanel(.subtitles)
-        case .up: showControls()
+        case .up: if controlsVisible, !scrubbing { whatWasSaid() } else { showControls() }
         @unknown default: break
         }
+    }
+
+    private func whatWasSaid() {
+        // A jump still being counted gives way: the question is about what was heard last.
+        seekTask?.cancel()
+        seekTarget = nil
+        player.whatWasSaid()
+        showControls()
     }
 
     /// Swipes on the touch surface: scrub while paused, otherwise just reveal the controls.
@@ -276,16 +327,26 @@ struct PlaybackScreen: View {
         }
     }
 
-    private func exit() {
-        if panelOpen, findsSubtitles {
+    /// While the panel is closed, one press of the back button arrives twice: here and through the remote layer. The second
+    /// is ignored, else it would go one step too far and end the film.
+    private func exit(fromRemoteLayer: Bool) {
+        if let last = lastExit, last.fromRemoteLayer != fromRemoteLayer, Date().timeIntervalSince(last.date) < 0.4 { return }
+        lastExit = (Date(), fromRemoteLayer)
+        if panelOpen, subtitlePage == .search {
             closeSubtitleSearch()
+        } else if panelOpen, subtitlePage == .second {
+            subtitlePage = .tracks
+            setFocus(.secondMenu)
         } else if panelOpen {
             closePanel()
+        } else if player.recall != nil {
+            player.endRecall()
         } else if seekTarget != nil {
             // Cancel scrubbing and stay where playback was.
             seekTask?.cancel()
             seekTarget = nil
             scrubbing = false
+            scheduleHide()
         } else if showsUpNext {
             upNextDismissed = true
             if player.phase == .ended { dismiss() }
@@ -346,7 +407,7 @@ struct PlaybackScreen: View {
 
     private func closePanel() {
         panelOpen = false
-        findsSubtitles = false
+        subtitlePage = .tracks
         subtitleSearch.close()
         focus = nil
         scheduleHide()
@@ -365,21 +426,20 @@ struct PlaybackScreen: View {
                                    .init(color: .clear, location: 0.5), .init(color: .black.opacity(0.85), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            Label("Untertitel, Audio & Kapitel", systemImage: "chevron.compact.down")
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 26).padding(.vertical, 10)
-                .background(.ultraThinMaterial, in: Capsule())
-                .padding(.top, 20)
+            HStack(spacing: 16) {
+                hint(Label("Was wurde gesagt?", systemImage: "chevron.compact.up"))
+                hint(Label("Untertitel, Audio & Geschwindigkeit", systemImage: "chevron.compact.down"))
+            }
+            .padding(.top, 20)
             VStack(alignment: .leading, spacing: 22) {
                 Spacer()
                 HStack(alignment: .bottom, spacing: 30) {
                     VStack(alignment: .leading, spacing: 6) {
-                        if player.item.isEpisode {
-                            Text(player.item.seriesName ?? "").font(.callout).foregroundStyle(.secondary)
-                            Text([player.item.episodeLabel, player.item.name].compactMap { $0 }.joined(separator: " – "))
-                                .font(.title3.weight(.bold))
+                        if let parent = player.shownParent {
+                            Text(parent).font(.callout).foregroundStyle(.secondary)
+                            Text(player.shownTitle).font(.title3.weight(.bold))
                         } else {
-                            Text(player.item.name).font(.title2.weight(.bold))
+                            Text(player.shownTitle).font(.title2.weight(.bold))
                         }
                         if let chapter = currentChapter { Text(chapter).font(.caption).foregroundStyle(.secondary) }
                     }
@@ -397,12 +457,13 @@ struct PlaybackScreen: View {
                 HStack(spacing: 16) {
                     Image(systemName: scrubbing ? "hand.draw" : player.isPlaying ? "play.fill" : "pause.fill")
                     Text(Format.clock(shownPosition))
+                    if player.speed != .normal { Text(player.speed.short).fontWeight(.semibold).foregroundStyle(.white) }
                     if let target = seekTarget {
                         let delta = Int((target - player.position).rounded())
                         Text(delta >= 0 ? "+\(Format.clock(Double(delta)))" : "−\(Format.clock(Double(-delta)))").foregroundStyle(Theme.accent)
                     }
                     Spacer()
-                    let end = Date().addingTimeInterval(max(0, player.duration - shownPosition)).formatted(date: .omitted, time: .shortened)
+                    let end = player.speed.end(of: player.duration - shownPosition).formatted(date: .omitted, time: .shortened)
                     Text(scrubbing ? String(localized: "Klicken zum Springen · Zurück zum Abbrechen") : String(localized: "Endet um \(end)"))
                     Spacer()
                     Text("−" + Format.clock(player.duration - shownPosition))
@@ -413,6 +474,13 @@ struct PlaybackScreen: View {
             .padding(.horizontal, 90)
             .padding(.bottom, 60)
         }
+    }
+
+    private func hint(_ label: some View) -> some View {
+        label
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 26).padding(.vertical, 10)
+            .background(.ultraThinMaterial, in: Capsule())
     }
 
     private var currentChapter: String? {
@@ -455,25 +523,41 @@ struct PlaybackScreen: View {
     private var panel: some View {
         VStack {
             VStack(alignment: .leading, spacing: 26) {
-                HStack(spacing: 14) {
-                    ForEach(tabs) { tab in
-                        Button(tab.title) { panelTab = tab; findsSubtitles = false }
-                            .buttonStyle(PillButtonStyle(selected: panelTab == tab))
-                            .focused($focus, equals: .tab(tab))
+                // More tabs than fit side by side; the rest fades out at the edges.
+                ScrollView(.horizontal) {
+                    HStack(spacing: 14) {
+                        ForEach(tabs) { tab in
+                            Button(tab.title) { panelTab = tab; subtitlePage = .tracks }
+                                .buttonStyle(PillButtonStyle(selected: panelTab == tab))
+                                .focused($focus, equals: .tab(tab))
+                        }
                     }
+                    .padding(.horizontal, 44).padding(.vertical, 12)
                 }
+                .scrollIndicators(.hidden)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.025),
+                                             .init(color: .black, location: 0.96), .init(color: .clear, location: 1)],
+                                     startPoint: .leading, endPoint: .trailing))
+                // Out to the panel's edges, and room for the focused tab to grow.
+                .padding(.horizontal, -44).padding(.vertical, -12)
                 .focusSection()
                 // Going up from the content leads back to the tab it belongs to, not to the one that happens to be above.
                 .defaultFocus($focus, .tab(panelTab), priority: .userInitiated)
                 .onChange(of: focus) { _, value in
                     // Tabs switch on focus, like Apple's info panel.
                     // Opening the subtitle search moves the focus over its own tab for a moment; only another tab closes it.
-                    if case .tab(let tab) = value, tab != panelTab { panelTab = tab; findsSubtitles = false }
+                    if case .tab(let tab) = value, tab != panelTab { panelTab = tab; subtitlePage = .tracks }
                 }
                 Group {
                     switch panelTab {
-                    case .subtitles: if findsSubtitles { subtitleSearchTab } else { subtitlesTab }
+                    case .subtitles:
+                        switch subtitlePage {
+                        case .tracks: subtitlesTab
+                        case .search: subtitleSearchTab
+                        case .second: secondSubtitlesTab
+                        }
                     case .audio: audioTab
+                    case .speed: speedTab
                     case .quality: qualityTab
                     case .chapters: chaptersTab
                     case .sync: syncTab
@@ -481,7 +565,8 @@ struct PlaybackScreen: View {
                     case .info: PlaybackInfoColumn(player: player)
                     }
                 }
-                .frame(height: 470, alignment: .top)
+                // As wide as the tabs: "down" from one on the right finds even a short row on the left.
+                .frame(maxWidth: .infinity, minHeight: 470, maxHeight: 470, alignment: .topLeading)
                 .focusSection()
             }
             .padding(44)
@@ -500,12 +585,57 @@ struct PlaybackScreen: View {
                         focus: $focus, focusValue: Focus.subtitle, width: 560,
                         extra: SubtitleSearch.isOffered(for: player, model: model)
                             ? (String(localized: "Untertitel suchen"), .findSubtitles, openSubtitleSearch) : nil) { player.selectSubtitle($0) }
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: player.offersSecond ? 18 : 26) {
                 choice(String(localized: "Größe", comment: "Subtitle size"), SubtitleSize.allCases, $subtitleSize) { $0.title }
                 choice(String(localized: "Hintergrund", comment: "Subtitle background"), SubtitleBackground.allCases,
                        $subtitleBackground) { $0.title }
                 choice(String(localized: "Farbe", comment: "Subtitle colour"), SubtitleColor.allCases, $subtitleColor) { $0.title }
+                if player.offersSecond { secondSubtitles }
             }
+        }
+    }
+
+    // MARK: Second subtitles
+
+    private var secondTitle: String { String(localized: "Zweite Untertitel", comment: "A second subtitle track, shown at the top at the same time as the first") }
+
+    private var secondSubtitles: some View {
+        let chosen = player.secondOptions.first { $0.id == player.secondIndex }?.title
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(secondTitle.uppercased()).font(.caption.weight(.bold)).tracking(2).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Button(String(localized: "Aus", comment: "Subtitles off")) { player.selectSecond(-1) }
+                    .buttonStyle(PillButtonStyle(selected: chosen == nil))
+                Button {
+                    subtitlePage = .second
+                    setFocus(.second(player.secondIndex ?? -1))
+                } label: {
+                    Text(chosen ?? String(localized: "Auswählen", comment: "Opens the list of tracks for the second subtitles")).lineLimit(1)
+                }
+                .buttonStyle(PillButtonStyle(selected: chosen != nil))
+                .focused($focus, equals: .secondMenu)
+                .accessibilityLabel(Text(secondTitle))
+                .accessibilityValue(Text(chosen ?? ""))
+                if player.canSwap {
+                    Button(String(localized: "Tauschen", comment: "Swaps the lower and the upper subtitles")) { player.swapSubtitles() }
+                        .buttonStyle(PillButtonStyle(selected: false))
+                        .accessibilityLabel(Text("Erste und zweite Untertitel tauschen"))
+                }
+            }
+            .focusSection()
+        }
+    }
+
+    private var secondSubtitlesTab: some View {
+        HStack(alignment: .top, spacing: 60) {
+            TrackColumn(title: secondTitle, options: player.secondOptions, selected: player.secondIndex ?? -1,
+                        focus: $focus, focusValue: Focus.second, width: 560) { player.selectSecond($0) }
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Die ersten Untertitel stehen unten, die zweiten oben.")
+                if player.hasPictureSubtitles { Text("Untertitel, die als Bild gespeichert sind, gibt es nur unten.") }
+            }
+            .font(.callout).foregroundStyle(.secondary)
+            .frame(maxWidth: 900, alignment: .leading)
         }
     }
 
@@ -542,14 +672,14 @@ struct PlaybackScreen: View {
 
     private func openSubtitleSearch() {
         subtitleSearch.open(player, preferred: model.user?.configuration?.subtitleLanguagePreference)
-        findsSubtitles = true
+        subtitlePage = .search
         setFocus(.language(subtitleSearch.languages.firstIndex { $0.code == subtitleSearch.language } ?? 0))
     }
 
     private func closeSubtitleSearch() {
         subtitleSearch.close()
-        guard panelOpen, findsSubtitles else { return }
-        findsSubtitles = false
+        guard panelOpen, subtitlePage == .search else { return }
+        subtitlePage = .tracks
         setFocus(.findSubtitles)
     }
 
@@ -627,8 +757,14 @@ struct PlaybackScreen: View {
 
     private var syncTab: some View {
         VStack(alignment: .leading, spacing: 34) {
-            stepper(String(localized: "Untertitel"), value: player.subtitleDelay, step: 0.1, unit: "s",
-                    hint: String(localized: "Positiv: Untertitel erscheinen später")) { player.setSubtitleDelay($0) }
+            if player.subtitleIndex != nil {
+                stepper(String(localized: "Untertitel"), value: player.subtitleDelay, step: 0.1, unit: "s",
+                        hint: String(localized: "Positiv: Untertitel erscheinen später")) { player.setSubtitleDelay($0) }
+            }
+            if player.showsSecond {
+                stepper(secondTitle, value: player.secondDelay, step: 0.1, unit: "s",
+                        hint: String(localized: "Positiv: Untertitel erscheinen später")) { player.setSecondDelay($0) }
+            }
             if player.canDelayAudio {
                 stepper(String(localized: "Ton", comment: "Sound (sync setting, diagnostics label)"), value: player.audioDelay, step: 0.05, unit: "s",
                         hint: String(localized: "Positiv: Ton kommt später als das Bild")) { player.setAudioDelay($0) }
@@ -636,6 +772,37 @@ struct PlaybackScreen: View {
                 Text("Die Ton-Synchronisation übernimmt bei diesem Titel Apples Player selbst.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private var speedTab: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            if !player.isInGroup {
+                HStack(spacing: 12) {
+                    ForEach(PlaybackSpeed.allCases) { speed in
+                        Button(speed.title) { player.setSpeed(speed) }
+                            .buttonStyle(PillButtonStyle(selected: player.speed == speed))
+                            .accessibilityAddTraits(player.speed == speed ? .isSelected : [])
+                    }
+                }
+                .focusSection()
+            }
+            if player.canRememberSpeed {
+                let remembers = player.rememberedSpeed != nil
+                Button { player.rememberSpeed(!remembers) } label: {
+                    HStack {
+                        Text("Für diese Serie merken")
+                        Spacer()
+                        Text(remembers ? String(localized: "Ein", comment: "On") : String(localized: "Aus", comment: "Off")).opacity(0.65)
+                    }
+                    .font(.callout).frame(width: 600)
+                }
+                .buttonStyle(PanelRowStyle())
+                // As wide as the speeds above, so "down" from the last one finds it.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .focusSection()
+            }
+            Text(player.speedNote).font(.callout).foregroundStyle(.secondary)
         }
     }
 
@@ -647,6 +814,7 @@ struct PlaybackScreen: View {
                         .buttonStyle(PillButtonStyle(selected: sleep.choice == choice))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .focusSection()
             Text(sleep.status(isEpisode: player.item.isEpisode)).font(.callout).foregroundStyle(.secondary)
         }
@@ -660,7 +828,7 @@ struct PlaybackScreen: View {
             }
             .frame(width: 520, alignment: .leading)
             Button { set(value - step) } label: { Image(systemName: "minus") }.buttonBorderShape(.circle)
-            Text(String(format: "%+.2f %@", value, unit)).font(.callout.monospacedDigit()).frame(width: 180)
+            Text(String(format: "%+.2f %@", locale: .current, value, unit)).font(.callout.monospacedDigit()).frame(width: 180)
             Button { set(value + step) } label: { Image(systemName: "plus") }.buttonBorderShape(.circle)
             Button("Zurücksetzen") { set(0) }.disabled(value == 0)
         }
@@ -691,7 +859,7 @@ struct PlaybackScreen: View {
                 HStack(spacing: 30) {
                     Button("Erneut versuchen") {
                         // Once more, with the software decoder for everything.
-                        replace(PlaybackRequest(item: player.item, mediaSourceID: request.mediaSourceID, forceSoftware: true))
+                        replace(PlaybackRequest(item: player.item, mediaSourceID: request.mediaSourceID, forceSoftware: true, extraOf: request.extraOf))
                     }
                     .focused($focus, equals: .retry)
                     Button("Zurück") { dismiss() }
@@ -867,6 +1035,8 @@ struct PlaybackInfoColumn: View {
 
 struct PreparingView: View {
     let item: BaseItem
+    /// Below the logo: the episode, or which extra.
+    var line: String?
     let source: MediaSource?
     var status: String?
 
@@ -876,9 +1046,7 @@ struct PreparingView: View {
             Color.black.opacity(0.45).ignoresSafeArea()
             VStack(spacing: 36) {
                 TitleLogo(item: item, maxWidth: 720, maxHeight: 240, font: .system(size: 64, weight: .bold))
-                if item.isEpisode {
-                    Text([item.episodeLabel, item.name].compactMap { $0 }.joined(separator: " – ")).font(.title3)
-                }
+                if let line { Text(line).font(.title3) }
                 ProgressView().controlSize(.large)
                 if let status { Text(status).font(.callout).foregroundStyle(.secondary) }
                 TechBadges(badges: TechInfo.badges(source).filter { $0 != TechInfo.subtitlesBadge })
@@ -969,6 +1137,8 @@ struct DiagnosticsOverlay: View {
 struct UpNextCard: View {
     let episode: BaseItem
     let countdown: Int
+    /// Above title and timeline while they show.
+    let lifted: Bool
 
     var body: some View {
         VStack {
@@ -992,6 +1162,6 @@ struct UpNextCard: View {
             }
         }
         .padding(.trailing, 90)
-        .padding(.bottom, 90)
+        .padding(.bottom, lifted ? 370 : 90)
     }
 }

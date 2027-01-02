@@ -119,52 +119,6 @@ struct PlaybackPlan: Equatable {
     }
 }
 
-enum TrackPreference {
-    /// Jellyfin's default already honours a language set in the user's profile. Without one,
-    /// the Apple TV's own language beats the file's default track (German viewers get German audio).
-    static func audioIndex(for source: MediaSource, userLanguage: String?,
-                           deviceLanguage: String? = Locale.preferredLanguages.first.map { String($0.prefix(2)) }) -> Int? {
-        let fallback = source.defaultAudioStreamIndex ?? source.audioStreams.first?.index
-        guard userLanguage?.isEmpty ?? true, let device = deviceLanguage?.lowercased() else { return fallback }
-        if source.audioStreams.first(where: { $0.index == fallback })?.languageCode == device { return fallback }
-        let matches = source.audioStreams.filter { $0.languageCode == device }
-        let best = matches.first { $0.isDefault == true } ?? matches.max { ($0.channels ?? 0) < ($1.channels ?? 0) }
-        return best?.index ?? fallback
-    }
-}
-
-/// Remembers the audio and subtitle language picked in a series, so the next episode starts the same way.
-struct TrackMemory: Codable, Equatable {
-    var audioLanguage: String?
-    /// nil means subtitles off.
-    var subtitleLanguage: String?
-    var subtitleForced = false
-
-    private static func key(_ seriesID: String) -> String { "trackMemory.\(seriesID)" }
-
-    static func load(seriesID: String, defaults: UserDefaults = .standard) -> TrackMemory? {
-        defaults.data(forKey: key(seriesID)).flatMap { try? JSONDecoder().decode(TrackMemory.self, from: $0) }
-    }
-
-    func save(seriesID: String, defaults: UserDefaults = .standard) {
-        defaults.set(try? JSONEncoder().encode(self), forKey: Self.key(seriesID))
-    }
-
-    func audioIndex(in source: MediaSource) -> Int? {
-        guard let audioLanguage else { return nil }
-        let matches = source.audioStreams.filter { $0.languageCode == audioLanguage }
-        return (matches.first { $0.index == source.defaultAudioStreamIndex } ?? matches.first { $0.isDefault == true }
-            ?? matches.max { ($0.channels ?? 0) < ($1.channels ?? 0) })?.index
-    }
-
-    /// -1 for off, nil when the remembered language isn't available in this episode.
-    func subtitleIndex(in source: MediaSource) -> Int? {
-        guard let subtitleLanguage else { return -1 }
-        let matches = source.subtitleStreams.filter { $0.languageCode == subtitleLanguage }
-        return (matches.first { ($0.isForced ?? false) == subtitleForced } ?? matches.first)?.index
-    }
-}
-
 /// Which decoder may play a file. "Immer Software" is the escape hatch for a file Apple's decoder handles badly.
 enum EnginePreference: String, CaseIterable, Identifiable {
     case automatic

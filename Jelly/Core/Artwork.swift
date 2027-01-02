@@ -18,7 +18,7 @@ extension JellyfinClient {
             if item.isEpisode, let series = image(item.seriesId, .primary, item.seriesPrimaryImageTag) { return series }
             return image(imageID, .primary, tags["Primary"])
         case .landscape:
-            if item.isEpisode, let still = image(imageID, .primary, tags["Primary"]) { return still }
+            if item.isEpisode || item.isExtra, let still = image(imageID, .primary, tags["Primary"]) { return still }
             if item.isFolder, let primary = image(imageID, .primary, tags["Primary"]) { return primary }
             return image(imageID, .thumb, tags["Thumb"]) ?? image(item.parentThumbItemId, .thumb, item.parentThumbImageTag)
                 ?? backdrop ?? image(imageID, .primary, tags["Primary"])

@@ -51,7 +51,8 @@ struct OnboardingView: View {
             }
         }
         // Adding a profile can be abandoned with the remote's back button from the first screen.
-        .onExitCommand { if model.addingAccount && path.isEmpty { model.cancelAddingProfile() } }
+        // Everywhere else the button keeps its usual meaning: one page back, or out of the app.
+        .onExitCommand(perform: model.addingAccount && path.isEmpty ? { model.cancelAddingProfile() } : nil)
     }
 }
 
@@ -272,6 +273,7 @@ struct UserPickerView: View {
                     .frame(minWidth: 1700)
                 }
                 .scrollClipDisabled()
+                .focusSection()
             }
             HStack(spacing: 40) {
                 if quickConnect {
@@ -284,6 +286,9 @@ struct UserPickerView: View {
                 }
             }
             .opacity(loaded ? 1 : 0)
+            // "Down" from a profile at the edge finds them too.
+            .frame(maxWidth: .infinity)
+            .focusSection()
             if let error { Text(error).foregroundStyle(.orange) }
             if quickConnect {
                 Text("Mit Code anmelden: Bestätige die Anmeldung in der Jellyfin-App auf deinem Handy – ganz ohne Tippen.")

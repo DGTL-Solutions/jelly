@@ -136,7 +136,7 @@ private struct AccountSettingsPage: View {
             if model.accounts.count > 1 {
                 SettingsToggle(String(localized: "Beim Start nach Profil fragen"), isOn: $askProfileOnLaunch)
             }
-            Button(role: .destructive) { Task { await model.signOut() } } label: {
+            Button(role: .leaving) { Task { await model.signOut() } } label: {
                 SettingsRowLabel(model.session.map { String(localized: "\($0.name) abmelden") } ?? String(localized: "Profil abmelden"),
                                  icon: "rectangle.portrait.and.arrow.right", destructive: true)
             }
@@ -228,6 +228,11 @@ private struct LibrarySettingsPage: View {
                 SettingsToggle(String(localized: "Filmreihen gruppieren"), isOn: $groupsCollections)
                 SettingsToggle(String(localized: "Titelmusik"), isOn: $themeMusic)
             }
+            SettingsSection(String(localized: "Weiterschauen")) {
+                NavigationLink { HiddenTitlesPage() } label: {
+                    SettingsRowLabel(String(localized: "Ausgeblendete Titel"), icon: "eye.slash", chevron: true)
+                }
+            }
             SettingsSection(String(localized: "Bewertungen bei Filmen und Serien"), footer: IMDbRatings.isAvailable
                             ? String(localized: "IMDb-Werte kommen aus IMDbs öffentlichem Bewertungs-Datensatz und werden wöchentlich aktualisiert. Rotten Tomatoes stammt aus den Metadaten deines Jellyfin-Servers und fehlt bei Titeln, für die der Server keinen Kritikerwert hat.")
                             : String(localized: "Beide Werte stammen aus den Metadaten deines Jellyfin-Servers und fehlen bei Titeln, für die der Server keine Bewertung hat.")) {
@@ -283,6 +288,10 @@ private struct PurchaseSettingsPage: View {
                                  : purchases.access.isActive ? String(localized: "Abo, Nutzungsbedingungen & Datenschutz")
                                  : purchases.trialAvailable ? String(localized: "Kostenlos testen") : String(localized: "Jahresabo abschließen"),
                                  icon: purchases.access.isActive ? "doc.text" : "star", chevron: true)
+            }
+            // By name: nobody looks for the one-time purchase behind "Abo, Nutzungsbedingungen & Datenschutz".
+            if purchases.canBuyLifetime {
+                Button { model.wantsLifetime = true; model.showsPaywall = true } label: { SettingsRowLabel(purchases.lifetimeTitle, icon: "infinity", chevron: true) }
             }
             if !purchases.access.isActive {
                 Button { Task { await purchases.restore() } } label: {

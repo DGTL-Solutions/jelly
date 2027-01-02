@@ -8,7 +8,14 @@ struct AccountStore: Codable, Equatable {
     var activeKey: String?
     var deviceID: String
 
-    var active: Session? { accounts.first { $0.key == activeKey } ?? accounts.first }
+    /// Nobody while the kids profile in use here has to sign in again: the next one in the list would be a parent's.
+    var active: Session? { accounts.first { $0.key == activeKey } ?? (endedKids == nil ? accounts.first : nil) }
+
+    /// The kids profile in use here whose sign-in the server ended, as long as there are others to keep from the child.
+    var endedKids: Session? {
+        guard let activeKey, !accounts.isEmpty, !accounts.contains(where: { $0.key == activeKey }) else { return nil }
+        return KidsPIN.ended(activeKey)
+    }
 }
 
 extension Session {

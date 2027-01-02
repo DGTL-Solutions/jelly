@@ -40,11 +40,14 @@ extension AppModel {
     func checkWishes() async {
         guard let account = seerr, let session, !isKids, Date().timeIntervalSince(lastWishCheck) > 300 else { return }
         lastWishCheck = Date()
-        if let wish = await WishWatcher.check(account: account, profileKey: session.key).first { arrivedWish = wish }
+        if let wish = await WishWatcher.check(account: account, profileKey: session.key).first {
+            arrivedWish = wish
+            await myList.refresh(forced: true)
+        }
     }
 
     func open(_ wish: ArrivedWish) async {
-        guard let id = wish.jellyfinID, let client, let session, let item = try? await client.item(user: session.userID, id: id) else { return }
+        guard let id = wish.jellyfinID, let item = await linked(id) else { return }
         pendingOpen = item
     }
 }

@@ -61,7 +61,7 @@ enum ServerMerge {
         item.providerIds?[provider]?.nonEmpty.flatMap { $0 == "0" ? nil : $0.lowercased() }
     }
 
-    private static func plain(_ name: String) -> String {
+    static func plain(_ name: String) -> String {
         String(name.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: nil).filter { $0.isLetter || $0.isNumber })
     }
 

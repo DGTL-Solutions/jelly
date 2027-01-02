@@ -2,7 +2,7 @@ import Foundation
 import StoreKit
 
 /// What the App Store version sells, through StoreKit 2: the yearly subscription (14,99 € a year, auto-renewing) with two
-/// free weeks as its introductory offer, and the one-time purchase "Jelly für immer" (49,99 €). Both belong to the Apple
+/// free weeks as its introductory offer, and the one-time purchase "Jelly für immer" (69,99 €). Both belong to the Apple
 /// ID: they unlock Jelly on every Apple TV, iPhone, iPad and Mac of that Apple ID, reinstalling doesn't restart the
 /// trial, and cancelling the subscription happens in the system's own settings.
 @MainActor
@@ -37,9 +37,11 @@ final class Purchases: ObservableObject {
 
     /// Shown until the App Store answers with the local price.
     var price: String { product?.displayPrice ?? Decimal(string: "14.99")!.formatted(.currency(code: "EUR")) }
-    var lifetimePrice: String { lifetime?.displayPrice ?? Decimal(string: "49.99")!.formatted(.currency(code: "EUR")) }
+    var lifetimePrice: String { lifetime?.displayPrice ?? Decimal(string: "69.99")!.formatted(.currency(code: "EUR")) }
     /// Only what the App Store really sells is offered.
     var offersLifetime: Bool { lifetime != nil || forcedForTesting }
+    /// Whoever doesn't own it may buy it at any time, subscribers and trial users too.
+    var canBuyLifetime: Bool { offersLifetime && access != .lifetime && access != .unlocked }
 
     init(bundleID: String = Bundle.main.bundleIdentifier ?? "net.dgtl24.jelly") {
         productID = "\(bundleID).yearly"
@@ -74,6 +76,13 @@ final class Purchases: ObservableObject {
             lifetime = products.first { $0.id == lifetimeID } ?? lifetime
         }
         await refresh()
+    }
+
+    /// Back in the app, which may have been open for days: the days left of the trial went down meanwhile, and a start
+    /// without the App Store left the one-time purchase out of the offer.
+    func appReturned() async {
+        guard isActive, !forcedForTesting else { return }
+        if product == nil || lifetime == nil { await load() } else { await refresh() }
     }
 
     /// Reads what Apple has verified for this Apple ID: the one-time purchase or an active subscription (refunded or

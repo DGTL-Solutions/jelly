@@ -69,16 +69,31 @@ final class JellyTests: XCTestCase {
         XCTAssertFalse(Chapter(startPositionTicks: 0, name: "Chapter 1").isIntro)
     }
 
-    func testSeriesTrackMemory() {
-        let source = MediaSource(id: "s", container: "mkv", mediaStreams: [
+    /// The same kind of track again in another episode, whatever its number.
+    func testSeriesRuleFindsTheSameTracks() throws {
+        let first = MediaSource(id: "s", mediaStreams: [
             MediaStream(type: "Audio", index: 1, codec: "eac3", language: "eng"), MediaStream(type: "Audio", index: 2, codec: "eac3", language: "ger"),
             MediaStream(type: "Subtitle", index: 3, codec: "subrip", language: "ger", isForced: true),
             MediaStream(type: "Subtitle", index: 4, codec: "subrip", language: "ger", isForced: false)
         ])
-        let memory = TrackMemory(audioLanguage: "de", subtitleLanguage: "de", subtitleForced: false)
-        XCTAssertEqual(memory.audioIndex(in: source), 2)
-        XCTAssertEqual(memory.subtitleIndex(in: source), 4)
-        XCTAssertEqual(TrackMemory(audioLanguage: "en", subtitleLanguage: nil).subtitleIndex(in: source), -1)
+        let rule = SeriesRule(audio: first.choice(audio: 2), subtitle: first.choice(subtitle: 4))
+        let next = MediaSource(id: "t", mediaStreams: [
+            MediaStream(type: "Subtitle", index: 0, codec: "subrip", language: "fra", isExternal: true),
+            MediaStream(type: "Audio", index: 2, codec: "eac3", language: "ger"), MediaStream(type: "Audio", index: 3, codec: "eac3", language: "eng"),
+            MediaStream(type: "Subtitle", index: 4, codec: "subrip", language: "ger", isForced: true),
+            MediaStream(type: "Subtitle", index: 5, codec: "subrip", language: "ger")
+        ], defaultAudioStreamIndex: 3)
+        XCTAssertEqual(TrackSelection(rule, in: next, userLanguage: "eng"), TrackSelection(audio: 2, subtitle: 5))
+        XCTAssertEqual(TrackSelection(SeriesRule(subtitle: .off), in: next, userLanguage: "eng"), TrackSelection(audio: 3, subtitle: -1))
+    }
+
+    /// The system's language table has to know what Jelly's own table knew, on the oldest system too.
+    func testLanguageCodes() {
+        for (code, short) in ["ger": "de", "deu": "de", "eng": "en", "fre": "fr", "fra": "fr", "spa": "es", "ita": "it", "dut": "nl", "nld": "nl", "por": "pt",
+                              "pol": "pl", "tur": "tr", "rus": "ru", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh", "dan": "da", "swe": "sv",
+                              "nor": "nb", "nob": "nb", "cze": "cs", "ces": "cs", "hun": "hu", "ukr": "uk", "fin": "fi", "pob": "pt"] {
+            XCTAssertEqual(MediaStream.languageCode(of: code), short, code)
+        }
     }
 
     func testAudioFollowsDeviceLanguageWithoutProfilePreference() {

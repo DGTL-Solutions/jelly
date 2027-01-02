@@ -15,7 +15,7 @@ final class SubtitleSearch: ObservableObject {
     /// Whether to offer the search: the title streams from a server and the account may add subtitles there. For a
     /// title of another server only that server knows; it answers when asked.
     static func isOffered(for player: PlayerController, model: AppModel) -> Bool {
-        guard player.offline == nil, !model.isKids else { return false }
+        guard player.offline == nil, !player.isExtra, !model.isKids else { return false }
         guard player.item.origin == nil, let policy = model.user?.policy else { return true }
         return policy.isAdministrator == true || policy.enableSubtitleManagement == true
     }

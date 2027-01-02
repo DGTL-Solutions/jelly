@@ -16,7 +16,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: '2.5.1'
+    MARKETING_VERSION: '2.6'
     JELLY_BUNDLE_ID: de.jelly.tv
     CURRENT_PROJECT_VERSION: '1'
     # LibDovi (Dolby Vision in AetherEngine) ships no Intel simulator slice; this Mac is Apple silicon.
@@ -24,6 +24,8 @@ settings:
     # German is the source language of the string catalogs; English translations live next to it.
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    # Xcode writes this over CFBundleDevelopmentRegion: devices in any other language get English, not German.
+    DEVELOPMENT_LANGUAGE: en
 targets:
   Jelly:
     type: application
@@ -52,9 +54,9 @@ targets:
         NSHomeKitUsageDescription: Jelly kann beim Abspielen eine Szene aus deinem Zuhause starten, zum Beispiel das Licht dimmen.
         # HTTPS only through Apple's URLSession, SHA-256 only for cache names: no non-exempt encryption.
         ITSAppUsesNonExemptEncryption: false
-        # German, English, French, Spanish, Italian, Dutch, Portuguese, Danish, Swedish and Polish; any other device language gets English.
+        # German, English, French, Spanish, Italian, Dutch, Portuguese, Danish, Swedish, Polish, Turkish, Czech, Norwegian, Hungarian, Ukrainian and Finnish; any other device language gets English.
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         CFBundleURLTypes:
@@ -72,6 +74,8 @@ targets:
       - Jelly/Core/KidsPIN.swift
       - Jelly/Core/Artwork.swift
       - Jelly/Core/Diagnostics.swift
+      - Jelly/Core/SyncDocument.swift
+      - Jelly/Core/HiddenTitles.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(JELLY_BUNDLE_ID).topshelf
@@ -85,7 +89,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         NSExtension:
@@ -101,6 +105,7 @@ targets:
       - Jelly/Core
       - Jelly/Shared
       - Jelly/Player/PlayerController.swift
+      - Jelly/Player/SystemPlayback.swift
       - Jelly/Player/ASSRenderer.swift
       - Jelly/Resources
       - Jelly/Localizable.xcstrings
@@ -132,7 +137,7 @@ targets:
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         # Sound keeps playing in the background and in Picture in Picture.
@@ -173,6 +178,7 @@ targets:
       - Jelly/Core
       - Jelly/Shared
       - Jelly/Player/PlayerController.swift
+      - Jelly/Player/SystemPlayback.swift
       - Jelly/Player/ASSRenderer.swift
       - Jelly/Resources
       - Jelly/Localizable.xcstrings
@@ -200,7 +206,7 @@ targets:
           NSAllowsArbitraryLoads: true
         ITSAppUsesNonExemptEncryption: false
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         NSUserActivityTypes: [de.jelly.item]
@@ -223,6 +229,8 @@ targets:
       - Jelly/Core/Artwork.swift
       - Jelly/Core/Diagnostics.swift
       - Jelly/Core/StoredProfile.swift
+      - Jelly/Core/SyncDocument.swift
+      - Jelly/Core/HiddenTitles.swift
       - Jelly/Localizable.xcstrings
     settings:
       base:
@@ -237,7 +245,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl]
+        CFBundleLocalizations: [de, en, fr, es, it, nl, pt-BR, da, sv, pl, tr, cs, nb, hu, uk, fi]
         # The app group the sign-ins live in (SecureStore.appGroup): it moves along with an app transfer.
         JellyAppGroup: group.$(JELLY_BUNDLE_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)

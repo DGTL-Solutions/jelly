@@ -10,11 +10,13 @@ struct SignInApprovalSheet: View {
     @State private var error: String?
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 22) {
             Image(systemName: done ? "checkmark.circle.fill" : "appletv").font(.system(size: 64)).foregroundStyle(done ? .green : Theme.accent)
             Text(done ? "Apple TV angemeldet" : "Apple TV anmelden?").font(.title2.bold())
             if model.session == nil {
-                Text("Melde dich zuerst in Jelly auf diesem iPhone an.").multilineTextAlignment(.center).foregroundStyle(.secondary)
+                (UIDevice.current.userInterfaceIdiom == .pad ? Text("Melde dich zuerst in Jelly auf diesem iPad an.")
+                    : Text("Melde dich zuerst in Jelly auf diesem iPhone an.")).multilineTextAlignment(.center).foregroundStyle(.secondary)
             } else if !done {
                 VStack(spacing: 6) {
                     Text("Code \(link.code)").font(.title3.monospacedDigit().bold())
@@ -37,7 +39,10 @@ struct SignInApprovalSheet: View {
             }
         }
         .padding(28)
-        .presentationDetents([.medium])
+        }
+        // A message or large text may need more room than half the screen.
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.medium, .large])
     }
 
     private func approve() async {

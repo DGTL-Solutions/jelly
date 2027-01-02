@@ -1,10 +1,10 @@
 import Foundation
 
-/// "Alle Server anzeigen": "Filme", "Serien" and the search over every connected server.
+/// "Alle Server anzeigen": "Filme", "Serien", "Meine Liste" and the search over every connected server.
 extension AppModel {
     static let allServersKey = "allServers"
     static var allServersExplanation: String {
-        String(localized: "Mit „Alle Server anzeigen“ zeigen Filme, Serien und die Suche die Titel aller verbundenen Server gemeinsam. Was es mehrfach gibt, erscheint nur einmal.")
+        String(localized: "Mit „Alle Server anzeigen“ zeigen Filme, Serien, „Meine Liste“ und die Suche die Titel aller verbundenen Server gemeinsam. Was es mehrfach gibt, erscheint nur einmal.")
     }
 
     /// More than one server, and not a kids profile: the way to other servers is behind the PIN there.
@@ -57,14 +57,14 @@ extension AppModel {
         return AllTitles(grid: grid, missing: missing)
     }
 
-    /// The search over every server that is shown; just the active one without the switch.
-    func search(_ query: JellyfinClient.ItemQuery) async throws -> [BaseItem] {
+    /// The search over every server that is shown; just the active one without the switch. `missing`: who didn't answer.
+    func search(_ query: JellyfinClient.ItemQuery) async throws -> (items: [BaseItem], missing: [String]) {
         guard combinesServers else {
-            guard let (client, session) = account(nil) else { return [] }
-            return try await client.items(user: session.userID, query).items
+            guard let (client, session) = account(nil) else { return ([], []) }
+            return (try await client.items(user: session.userID, query).items, [])
         }
-        let lists = try await askServers { try await $0.items(user: $1.userID, query).items }.answers
-        return ServerMerge.sort(ServerMerge.merge(lists), by: .name)
+        let (lists, missing) = try await askServers { try await $0.items(user: $1.userID, query).items }
+        return (ServerMerge.sort(ServerMerge.merge(lists), by: .name), missing)
     }
 
     func allGenres(types: [String]) async -> [String] {

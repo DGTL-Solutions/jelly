@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 
 struct JellyfinClient: Sendable {
     let server: URL
@@ -71,6 +72,7 @@ struct JellyfinClient: Sendable {
             Diagnostics.log(String(format: "http %@ %@ slow %.1fs via %@", method, path, elapsed, Self.route(server)))
         }
         guard let http = response as? HTTPURLResponse else { throw JellyError.server(0) }
+        ServerClock.note(http.value(forHTTPHeaderField: "Date"), from: server)
         if !(200..<300).contains(http.statusCode) {
             Diagnostics.log("http \(method) \(path) status \(http.statusCode) via \(Self.route(server))")
         }
@@ -194,6 +196,25 @@ struct JellyfinClient: Sendable {
         return items.filter { KidsPIN.allows($0.officialRating, max: maxRating) }
     }
 
+    /// The same for a list that may hold episodes: those mostly carry no rating of their own, their series' counts.
+    func kidsSafeEpisodes(_ items: [BaseItem], user: String) async -> [BaseItem] {
+        let safe = kidsSafe(items)
+        let series = Set(safe.compactMap(\.seriesId))
+        guard maxRating != nil, !series.isEmpty else { return safe }
+        // Series have no series above them, so this asks once. No answer: rather a gap than a title above the limit.
+        let query = ItemQuery(types: ["Series"], limit: series.count, ids: series.sorted())
+        let allowed = Set(((try? await self.items(user: user, query).items) ?? []).map(\.id))
+        return safe.filter { $0.seriesId.map(allowed.contains) ?? true }
+    }
+
+    /// What an age limit compares: the title's rating, for an episode its series' one. Empty: there is none; nil: no answer.
+    func ageRating(of item: BaseItem, user: String) async -> String? {
+        if let own = item.officialRating, !own.isEmpty { return own }
+        guard let seriesID = item.seriesId else { return "" }
+        guard let series = try? await self.item(user: user, id: seriesID) else { return nil }
+        return series.officialRating ?? ""
+    }
+
     func listQueryForTesting(_ user: String) -> [String: String] { listQuery(user) }
 
     private func listQuery(_ user: String, _ extra: [String: String] = [:]) -> [String: String] {
@@ -210,23 +231,49 @@ struct JellyfinClient: Sendable {
 
     /// `fields` replaces the usual list fields, e.g. to add MediaSources for quality badges.
     func resume(user: String, limit: Int = 16, fields: String? = nil) async throws -> [BaseItem] {
-        var query = listQuery(user, ["Limit": "\(limit)", "MediaTypes": "Video"])
-        if let fields { query["Fields"] = fields }
-        let page: ItemsResponse = try await get("UserItems/Resume", legacy: "Users/\(user)/Items/Resume", query: query)
-        return kidsSafe(page.items)
+        try await resumePage(user: user, limit: limit, fields: fields).items
     }
 
     func nextUp(user: String, seriesID: String? = nil, limit: Int = 16, fields: String? = nil) async throws -> [BaseItem] {
-        var query = listQuery(user, ["Limit": "\(limit)", "EnableResumable": "false"])
-        if let seriesID { query["SeriesId"] = seriesID }
+        try await nextUpPage(user: user, seriesID: seriesID, limit: limit, fields: fields).items
+    }
+
+    /// Part of a list, and whether the server has nothing behind it.
+    struct Page: Sendable {
+        var items: [BaseItem]
+        var isLast: Bool
+    }
+
+    func resumePage(user: String, start: Int = 0, limit: Int, fields: String? = nil) async throws -> Page {
+        try await page("UserItems/Resume", legacy: "Users/\(user)/Items/Resume", user: user, ["MediaTypes": "Video"], start: start, limit: limit, fields: fields)
+    }
+
+    func nextUpPage(user: String, seriesID: String? = nil, start: Int = 0, limit: Int, fields: String? = nil) async throws -> Page {
+        // In the row, begun episodes stand in "Weiterschauen" already. Asked for one series, the begun episode is the answer.
+        var extra = ["EnableResumable": seriesID == nil ? "false" : "true"]
+        if let seriesID { extra["SeriesId"] = seriesID }
+        return try await page("Shows/NextUp", user: user, extra, start: start, limit: limit, fields: fields)
+    }
+
+    private func page(_ path: String, legacy: String? = nil, user: String, _ extra: [String: String], start: Int, limit: Int, fields: String?) async throws -> Page {
+        var query = listQuery(user, extra.merging(["Limit": "\(limit)"]) { $1 })
+        // Only then: the address of the first page is also the name its answer has on disk.
+        if start > 0 { query["StartIndex"] = "\(start)" }
         if let fields { query["Fields"] = fields }
-        let page: ItemsResponse = try await get("Shows/NextUp", query: query)
-        return kidsSafe(page.items)
+        let answer: ItemsResponse
+        if let legacy { answer = try await get(path, legacy: legacy, query: query) } else { answer = try await get(path, query: query) }
+        // No server lists extras here today; should one ever do, a trailer is still nothing to go on with.
+        return Page(items: await kidsSafeEpisodes(answer.items.filter { !$0.isExtra }, user: user), isLast: answer.items.count < limit)
     }
 
     func latest(user: String, parentID: String, limit: Int = 20) async throws -> [BaseItem] {
-        kidsSafe(try await get("Items/Latest", legacy: "Users/\(user)/Items/Latest",
-                               query: listQuery(user, ["ParentId": parentID, "Limit": "\(limit)", "GroupItems": "true"])))
+        await kidsSafeEpisodes(try await get("Items/Latest", legacy: "Users/\(user)/Items/Latest",
+                                             query: listQuery(user, ["ParentId": parentID, "Limit": "\(limit)", "GroupItems": "true"])), user: user)
+    }
+
+    /// Added last, watched ones too: the server leaves those out of `latest`.
+    func addedLast(user: String, parentID: String) async throws -> [BaseItem] {
+        try await items(user: user, .init(parentID: parentID, sortBy: "DateCreated", sortOrder: "Descending", limit: 20)).items
     }
 
     struct ItemQuery: Equatable {
@@ -266,7 +313,7 @@ struct JellyfinClient: Sendable {
         if !q.ids.isEmpty { query["Ids"] = q.ids.joined(separator: ",") }
         if let fields = q.fields { query["Fields"] = fields }
         var page: ItemsResponse = try await get("Items", query: query)
-        page.items = kidsSafe(page.items)
+        page.items = await kidsSafeEpisodes(page.items, user: user)
         return page
     }
 
@@ -284,8 +331,51 @@ struct JellyfinClient: Sendable {
         try await get("Items/\(id)", legacy: "Users/\(user)/Items/\(id)", query: ["userId": user])
     }
 
+    // "Meine Liste"
+
+    /// Jellyfin's numbers are 32 hex digits. Anything else has to stay out of `Ids`: the server skips what it can't read, and
+    /// when nothing readable is left it answers with the whole library.
+    static func usableIDs(_ ids: [String]) -> [String] {
+        ids.map { $0.replacingOccurrences(of: "-", with: "").lowercased() }.filter { $0.count == 32 && $0.allSatisfy(\.isHexDigit) }
+    }
+
+    /// These titles as the server sends them, to keep on disk; read with `titles(_:asked:)`. At most 100 at a time: a little more than
+    /// twice as many don't fit in an address. Unlike `item(user:id:)` this keeps to the age limit of a kids profile.
+    func titlesData(user: String, ids: [String]) async throws -> Data? {
+        let ids = Self.usableIDs(ids)
+        guard !ids.isEmpty else { return nil }
+        return try await send("Items", query: listQuery(user, ["Recursive": "true", "Ids": ids.joined(separator: ","), "Limit": "\(ids.count)",
+                                                               "Fields": "PrimaryImageAspectRatio,ProviderIds,DateCreated"]))
+    }
+
+    /// One title in the same form; `nil` if the server doesn't have it. The age limit is up to `titles(_:asked:)`.
+    func singleData(user: String, id: String) async throws -> Data? {
+        do {
+            return Data(#"{"Items":["#.utf8) + (try await send("Items/\(id)", query: ["userId": user])) + Data("]}".utf8)
+        } catch JellyError.server {
+            return nil
+        }
+    }
+
+    /// The titles of such an answer, without anything that wasn't asked for and without what is above the age limit.
+    func titles(_ data: Data, asked ids: Set<String>) -> [BaseItem] {
+        guard let page = try? JSONDecoder.jellyfin.decode(ItemsResponse.self, from: data) else { return [] }
+        let items = kidsSafe(page.items.filter { ids.contains($0.id) })
+        return origin.map(items.from) ?? items
+    }
+
+    /// The films and series of these years that have a TMDB number, with little more than their numbers. Jellyfin has no way to
+    /// ask for one number: `AnyProviderIdEquals` is Emby's, Jellyfin ignores it and answers with everything.
+    func numberedTitles(user: String, years: [Int]) async throws -> [BaseItem] {
+        guard !years.isEmpty else { return [] }
+        let page: ItemsResponse = try await get("Items", query: listQuery(user, [
+            "Recursive": "true", "IncludeItemTypes": "Movie,Series", "HasTmdbId": "true", "Years": years.map(String.init).joined(separator: ","),
+            "Fields": "ProviderIds", "EnableUserData": "false", "EnableImages": "false", "EnableTotalRecordCount": "false"]))
+        return kidsSafe(page.items)
+    }
+
     func seasons(user: String, seriesID: String) async throws -> [BaseItem] {
-        let page: ItemsResponse = try await get("Shows/\(seriesID)/Seasons", query: listQuery(user))
+        let page: ItemsResponse = try await get("Shows/\(seriesID)/Seasons", query: listQuery(user, ["Fields": Self.listFields + ",LocalTrailerCount,SpecialFeatureCount"]))
         return page.items
     }
 
@@ -301,14 +391,22 @@ struct JellyfinClient: Sendable {
         return kidsSafe(page.items)
     }
 
+    /// "LocalTrailers" or "SpecialFeatures" of a film, series, season or episode (see `Extras`).
+    func extras(user: String, of id: String, _ kind: String) async throws -> [BaseItem] {
+        kidsSafe(try await get("Items/\(id)/\(kind)", legacy: "Users/\(user)/Items/\(id)/\(kind)", query: ["userId": user]))
+    }
+
     func setFavorite(user: String, id: String, _ favorite: Bool) async throws {
         _ = try await send("UserFavoriteItems/\(id)", legacy: "Users/\(user)/FavoriteItems/\(id)",
                            method: favorite ? "POST" : "DELETE", query: ["userId": user])
     }
 
-    func setPlayed(user: String, id: String, _ played: Bool) async throws {
+    /// `date`: when it was watched, if not just now.
+    func setPlayed(user: String, id: String, _ played: Bool, at date: Date? = nil) async throws {
+        var query = ["userId": user]
+        if let date { query["datePlayed"] = JellyDate.string(date) }
         _ = try await send("UserPlayedItems/\(id)", legacy: "Users/\(user)/PlayedItems/\(id)",
-                           method: played ? "POST" : "DELETE", query: ["userId": user])
+                           method: played ? "POST" : "DELETE", query: query)
     }
 
     // MARK: Images
@@ -468,6 +566,8 @@ struct JellyfinClient: Sendable {
         var audioIndex: Int?
         var subtitleIndex: Int?
         var playMethod = "DirectPlay"
+        /// Only ends the session; the server keeps the position it has.
+        var failed = false
     }
 
     enum ReportKind: String { case start = "", progress = "/Progress", stopped = "/Stopped" }
@@ -480,12 +580,41 @@ struct JellyfinClient: Sendable {
         if let id = report.playSessionID { body["PlaySessionId"] = id }
         if let index = report.audioIndex { body["AudioStreamIndex"] = index }
         body["SubtitleStreamIndex"] = report.subtitleIndex ?? -1
+        if report.failed { body["Failed"] = true }
         _ = try await send("Sessions/Playing\(kind.rawValue)", method: "POST", body: body)
     }
 }
 
+/// The server's clock, from the Date line of its answers. What several devices write down together is dated in the server's time: the one clock
+/// they share, and the one its own dates (`BaseItem.lastPlayed`) are in.
+enum ServerClock {
+    private static let offsets = OSAllocatedUnfairLock(initialState: [String: TimeInterval]())
+    private static let format: DateFormatter = {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.timeZone = TimeZone(identifier: "GMT")
+        format.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return format
+    }()
+
+    static func note(_ line: String?, from server: URL, at received: Date = Date()) {
+        guard let line, let date = format.date(from: line) else { return }
+        // The line has whole seconds.
+        offsets.withLock { $0[server.absoluteString] = date.timeIntervalSince(received) + 0.5 }
+    }
+
+    /// How far the server's clock is ahead of this device's.
+    static func offset(at server: URL) -> TimeInterval { offsets.withLock { $0[server.absoluteString] } ?? 0 }
+
+    /// This device's own time as long as the server hasn't answered.
+    static func now(at server: URL, _ here: Date = Date()) -> Date {
+        here.addingTimeInterval(offset(at: server))
+    }
+}
+
 /// Last answers for the start screen on disk, so it appears instantly at launch and refreshes moments later.
-/// Keyed by the full address, which contains the user, so profiles never see each other's rows.
+/// Keyed by the full address, which contains the user, so profiles never see each other's rows. Only the number of titles doesn't count in
+/// "Weiterschauen" and "Nächste Folgen": hiding the first title or bringing back the last one changes it, and the next start still finds its rows.
 enum ResponseCache {
     enum Mode: Sendable { case off, only, store }
 
@@ -493,8 +622,12 @@ enum ResponseCache {
         .appendingPathComponent("Responses", isDirectory: true)
 
     private static func file(_ url: URL) -> URL {
-        let hash = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        let hash = SHA256.hash(data: Data(name(url).utf8)).map { String(format: "%02x", $0) }.joined()
         return directory.appendingPathComponent(hash)
+    }
+
+    static func name(_ url: URL) -> String {
+        url.absoluteString.replacingOccurrences(of: "&Limit=\(ContinueRows.more)&", with: "&Limit=\(ContinueRows.usual)&")
     }
 
     static func read(_ url: URL) -> Data? { try? Data(contentsOf: file(url)) }
@@ -503,4 +636,6 @@ enum ResponseCache {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: file(url), options: .atomic)
     }
+
+    static func remove(_ url: URL) { try? FileManager.default.removeItem(at: file(url)) }
 }

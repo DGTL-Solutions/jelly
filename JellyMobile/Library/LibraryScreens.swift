@@ -97,11 +97,11 @@ private struct LibraryCapsuleButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .labelStyle(.titleAndIcon)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .modifier(LibraryButtonText())
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(minHeight: 48)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
             .foregroundStyle(prominent ? Color.black : Color.white)
             .background {
@@ -116,6 +116,18 @@ private struct LibraryCapsuleButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.75 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// One line, and with the very large text sizes as many as the title needs.
+private struct LibraryButtonText: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content
+            .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
+            .minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -147,6 +159,42 @@ struct LibraryCircleIcon: ViewModifier {
     }
 }
 
+/// A centred line of buttons that goes on in the next one where it is full.
+private struct LibraryWrap: Layout {
+    var spacing: CGFloat
+
+    private func lines(_ subviews: Subviews, _ width: CGFloat) -> [(range: Range<Int>, size: CGSize)] {
+        var lines: [(range: Range<Int>, size: CGSize)] = []
+        for (index, view) in subviews.enumerated() {
+            let size = view.sizeThatFits(.unspecified)
+            if let last = lines.last, last.size.width + spacing + size.width <= width {
+                lines[lines.count - 1] = (last.range.lowerBound..<index + 1, CGSize(width: last.size.width + spacing + size.width, height: max(last.size.height, size.height)))
+            } else {
+                lines.append((index..<index + 1, size))
+            }
+        }
+        return lines
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let lines = lines(subviews, proposal.width ?? .infinity)
+        return CGSize(width: lines.map(\.size.width).max() ?? 0, height: lines.map(\.size.height).reduce(0, +) + spacing * CGFloat(max(0, lines.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for line in lines(subviews, bounds.width) {
+            var x = bounds.midX - line.size.width / 2
+            for index in line.range {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += line.size.height + spacing
+        }
+    }
+}
+
 /// A titled, horizontally scrolling row; the title opens the whole list when there is one.
 private struct LibraryShelf<Items: RandomAccessCollection, Card: View>: View where Items.Element: Identifiable {
     let title: String
@@ -175,6 +223,7 @@ private struct LibraryShelf<Items: RandomAccessCollection, Card: View>: View whe
             }
             .font(.title3.weight(.bold))
             .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .accessibilityAddTraits(.isHeader)
             .padding(.horizontal, layout.edge)
 
@@ -483,8 +532,13 @@ private struct HomeLatestRow: Identifiable {
 
 struct HomeScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var myList: MyList
     @Environment(\.openMobileItem) private var openItem
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var featured: [BaseItem] = []
+    /// Whose large pictures these are: picked once per visit, but never kept past a change of profile or age limit.
+    @State private var featuredFor: String?
+    private var viewer: String { "\(model.session?.key ?? "")|\(model.kidsRating ?? "")" }
     @State private var resume: [BaseItem] = []
     @State private var nextUp: [BaseItem] = []
     @State private var libraries: [BaseItem] = []
@@ -496,6 +550,9 @@ struct HomeScreen: View {
     @State private var error: String?
     @State private var layout = LibraryLayout()
     @State private var scrolledDown = false
+    /// "Meine Liste" as it was when this page was entered (see `showsMyList`).
+    @State private var listed: [ListCard] = []
+    @State private var explained: ListCard?
     #if DEBUG
     @State private var debugPerson: Person?
     @State private var debugSearch = false
@@ -507,7 +564,7 @@ struct HomeScreen: View {
                 MobileErrorView(message: error) { Task { await load() } }
             } else if !loaded {
                 MobileLoadingView(text: String(localized: "Deine Mediathek wird geladen …"))
-            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty {
+            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty && listed.isEmpty {
                 ContentUnavailableView("Noch keine Inhalte", systemImage: "film.stack",
                                        description: Text("Sobald dein Server Filme oder Serien enthält, erscheinen sie hier."))
             } else {
@@ -519,7 +576,17 @@ struct HomeScreen: View {
         .measuringLayout($layout)
         .navigationTitle("Start")
         .toolbar(.hidden, for: .navigationBar)
+        // Another age limit or profile: nothing of before stays on the page while the new rows load.
+        .onChange(of: viewer) { loaded = false }
         .task(id: model.refreshID) { await load() }
+        .showsMyList($listed)
+        .explains($explained)
+        // A tile that was just hidden offers to come back for a few seconds, longer for someone who has to listen to it.
+        .task(id: model.justHidden) {
+            guard model.justHidden != nil else { return }
+            try? await Task.sleep(for: .seconds(voiceOver ? 20 : 6))
+            if !Task.isCancelled { model.finishHiding() }
+        }
         #if DEBUG
         .task(id: model.session?.key) { await openDebugRoute() }
         .navigationDestination(item: $debugPerson) { PersonScreen(person: $0) }
@@ -549,7 +616,7 @@ struct HomeScreen: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: layout.isWide ? 36 : 28) {
-                    if !featured.isEmpty {
+                    if !featured.isEmpty, featuredFor == viewer {
                         HomeHeroCarousel(items: featured, layout: layout)
                     } else {
                         Color.clear.frame(height: 60)
@@ -560,7 +627,11 @@ struct HomeScreen: View {
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
-            .refreshable { await load() }
+            .refreshable {
+                await load()
+                await myList.refresh()
+                withAnimation { listed = myList.cards }
+            }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 140 } action: { _, value in
                 withAnimation(.easeOut(duration: 0.2)) { scrolledDown = value }
             }
@@ -577,18 +648,28 @@ struct HomeScreen: View {
         }
     }
 
+    /// Without what was hidden since they were loaded.
+    private var shownResume: [BaseItem] { resume.filter(model.isShown) }
+    private var shownNextUp: [BaseItem] { nextUp.filter(model.isShown) }
+
     @ViewBuilder private var rows: some View {
-        if !resume.isEmpty {
-            LibraryShelf(title: String(localized: "Weiterschauen"), items: resume, layout: layout) { item in
-                WideCard(item: item, width: layout.wideCardWidth) { model.play(item) }
+        if !shownResume.isEmpty {
+            LibraryShelf(title: String(localized: "Weiterschauen"), items: shownResume, layout: layout) { item in
+                WideCard(item: item, width: layout.wideCardWidth, row: .resume) { model.play(item) }
             }
             .id("resume")
         }
-        if !nextUp.isEmpty {
-            LibraryShelf(title: String(localized: "Nächste Folgen"), items: nextUp, layout: layout) { item in
-                WideCard(item: item, width: layout.wideCardWidth) { model.play(item) }
+        if !shownNextUp.isEmpty {
+            LibraryShelf(title: String(localized: "Nächste Folgen"), items: shownNextUp, layout: layout) { item in
+                WideCard(item: item, width: layout.wideCardWidth, row: .nextUp) { model.play(item) }
             }
             .id("nextup")
+        }
+        if !listed.isEmpty {
+            LibraryShelf(title: MyList.title, items: ListCard.row(listed), layout: layout, action: { openItem(.myList) }) { card in
+                MobileListCard(card: card, width: layout.posterWidth, explained: $explained)
+            }
+            .id("mylist")
         }
         ForEach(latest) { row in
             LibraryShelf(title: String(localized: "Neu in \(row.library.name)", comment: "Shelf: recently added to <library name>"),
@@ -632,20 +713,22 @@ struct HomeScreen: View {
         fresh.cache = .store
         do {
             try await fetch(fresh, user: session.userID)
+            await model.bringBackWatchedSeries()
         } catch {
             if !loaded, !libraryIsCancellation(error) { self.error = libraryErrorText(error) }
         }
     }
 
     private func fetch(_ client: JellyfinClient, user: String) async throws {
+        // As they are while the question is asked.
+        let hidden = model.leftOut, profile = model.session?.key
         async let viewsRequest = client.views(user: user)
-        async let resumeRequest = try? client.resume(user: user)
-        async let nextUpRequest = try? client.nextUp(user: user)
+        async let continueRequest = client.continueRows(user: user, hidden: hidden)
         async let favoritesRequest = try? client.items(user: user, .init(types: ["Movie", "Series", "Episode"], sortBy: "SortName", filters: ["IsFavorite"], limit: 30))
         async let collectionsRequest = try? client.items(user: user, .init(types: ["BoxSet"], sortBy: "SortName", limit: 30))
         async let playlistsRequest = try? client.items(user: user, .init(types: ["Playlist"], sortBy: "SortName", limit: 30))
         let views = try await viewsRequest.filter { ["movies", "tvshows", "homevideos", "musicvideos", "boxsets", nil].contains($0.collectionType) }
-        let rows = await withTaskGroup(of: (Int, HomeLatestRow?).self) { group in
+        var rows = await withTaskGroup(of: (Int, HomeLatestRow?).self) { group in
             for (index, library) in views.enumerated() where library.collectionType != "boxsets" {
                 group.addTask {
                     let items = (try? await client.latest(user: user, parentID: library.id)) ?? []
@@ -656,12 +739,19 @@ struct HomeScreen: View {
             for await (index, row) in group { if let row { rows.append((index, row)) } }
             return rows.sorted { $0.0 < $1.0 }.map(\.1)
         }
-        let resume = await resumeRequest ?? []
-        let nextUp = await nextUpRequest ?? []
+        let continuing = await continueRequest, resume = continuing.resume
+        // Everything watched and nothing begun: the titles added last instead of an empty page.
+        if rows.isEmpty, resume.isEmpty {
+            for library in views where library.collectionType != "boxsets" {
+                let items = (try? await client.addedLast(user: user, parentID: library.id)) ?? []
+                if !items.isEmpty { rows.append(HomeLatestRow(library: library, items: items)) }
+            }
+        }
         let favorites = await favoritesRequest?.items ?? []
         let collections = await collectionsRequest?.items ?? []
         let playlists = await playlistsRequest?.items ?? []
         try Task.checkCancellation()
+        if let profile, client.cache == .store { model.bringBack(continuing.playedAgain, asked: hidden, in: profile) }
         withAnimation(.easeOut(duration: 0.35)) {
             self.libraries = views
             self.latest = rows
@@ -670,9 +760,10 @@ struct HomeScreen: View {
             self.collections = collections
             self.playlists = playlists
             // Episodes already in "Weiterschauen" don't need to show up twice.
-            self.nextUp = nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
-            if featured.isEmpty { featured = Self.pickFeatured(rows) }
-            loaded = true
+            self.nextUp = continuing.nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
+            if featured.isEmpty || featuredFor != viewer { featured = Self.pickFeatured(rows); featuredFor = viewer }
+            // Nothing saved yet says nothing about the library: then the server's answer decides.
+            if client.cache != .only || !rows.isEmpty || !resume.isEmpty { loaded = true }
             error = nil
         }
     }
@@ -692,6 +783,7 @@ struct HomeScreen: View {
 
 /// Full-width featured titles at the top of the start screen: swipe between them, they also turn by themselves.
 private struct HomeHeroCarousel: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let items: [BaseItem]
     let layout: LibraryLayout
     @EnvironmentObject private var model: AppModel
@@ -801,7 +893,9 @@ private struct HomeHeroCarousel: View {
                     .lineLimit(layout.size.height > 700 ? 3 : 2)
                     .frame(maxWidth: 540, alignment: .leading)
             }
-            HStack(spacing: 12) {
+            // Very large text: one below the other, each with its whole name.
+            let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            row {
                 Button {
                     if item.isSeries { Task { await model.playSeries(item) } } else { model.play(item) }
                 } label: {
@@ -913,6 +1007,7 @@ private struct LibraryPosterGrid<Header: View>: View {
     @State private var filter = LibraryFilters()
     @State private var genres: [String] = []
     @State private var layout = LibraryLayout(alignsWithTitle: true)
+    @State private var showsFilters = false
     @State private var showsInlineTitle = false
     @State private var measuredWidth: CGFloat = 0
     @State private var missing: [String] = []
@@ -962,6 +1057,8 @@ private struct LibraryPosterGrid<Header: View>: View {
                 header(layout)
                 titleRow
                 if !missing.isEmpty { MissingServers(names: missing).font(.footnote) }
+                // Titles from before are still there, but not for the filter that was just chosen.
+                if let error, !items.isEmpty { Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
                 grid
                 if let footer, loadedOnce, !loading, entries.loaded >= serverTotal { footer(layout) }
             }
@@ -1061,8 +1158,19 @@ private struct LibraryPosterGrid<Header: View>: View {
         }
     }
 
-    private var filterMenu: some View {
-        LibraryFilterMenu(filters: $filter, genres: genres, grouping: canGroup ? $groupsCollections : nil, allServers: canCombine ? $allServers : nil)
+    @ViewBuilder private var filterMenu: some View {
+        let grouping = canGroup ? $groupsCollections : nil, servers = canCombine ? $allServers : nil
+        #if os(iOS)
+        Button { showsFilters = true } label: {
+            Label("Filter", systemImage: filter.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+        }
+        .accessibilityLabel(filter.isEmpty ? Text("Filter") : Text("Filter (\(filter.count))"))
+        .popover(isPresented: $showsFilters) {
+            LibraryFilterPanel(filters: $filter, genres: genres, grouping: grouping, allServers: servers)
+        }
+        #else
+        LibraryFilterMenu(filters: $filter, genres: genres, grouping: grouping, allServers: servers)
+        #endif
     }
 
     private func loadMoreIfNeeded(after item: BaseItem) {
@@ -1158,6 +1266,8 @@ private struct LibraryCountSubtitle: ViewModifier {
 struct SearchScreen: View {
     @EnvironmentObject private var model: AppModel
     @State private var query = ""
+    /// With "Alle Server": those that didn't answer this search.
+    @State private var unreachable: [String] = []
     @State private var results: [BaseItem] = []
     @State private var searchedTerm = ""
     @State private var searching = false
@@ -1174,6 +1284,7 @@ struct SearchScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                if term.count >= 2, !unreachable.isEmpty { MissingServers(names: unreachable).font(.footnote).padding(.horizontal, layout.edge) }
                 if term.count < 2 {
                     idleContent
                 } else if results.isEmpty {
@@ -1251,6 +1362,8 @@ struct SearchScreen: View {
             }
             .frame(maxWidth: 700, alignment: .leading)
             .padding(.horizontal, layout.edge)
+            // The page's background is as wide as what it holds.
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -1279,6 +1392,7 @@ struct SearchScreen: View {
     private func search(_ term: String, debounce: Bool) async {
         guard term.count >= 2, model.session != nil else {
             results = []
+            unreachable = []
             failed = false
             searchedTerm = ""
             return
@@ -1294,13 +1408,15 @@ struct SearchScreen: View {
             let found = try await model.search(query)
             guard !Task.isCancelled, self.term == term else { return }
             withAnimation(.easeOut(duration: 0.2)) {
-                results = found
+                results = found.items
+                unreachable = found.missing
                 failed = false
                 searchedTerm = term
             }
         } catch {
             guard !Task.isCancelled, !libraryIsCancellation(error), self.term == term else { return }
             results = []
+            unreachable = []
             failed = true
             searchedTerm = term
         }
@@ -1317,7 +1433,9 @@ struct SearchScreen: View {
 
 struct ItemDetailScreen: View {
     let item: BaseItem
+    @Environment(\.dynamicTypeSize) private var textSize
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var myList: MyList
     @Environment(\.openMobileItem) private var openItem
     @State private var details: BaseItem?
     @State private var seasons: [BaseItem] = []
@@ -1326,6 +1444,8 @@ struct ItemDetailScreen: View {
     @State private var loadingEpisodes = false
     @State private var nextUp: BaseItem?
     @State private var similar: [BaseItem] = []
+    /// Trailers and bonus material from the server.
+    @State private var extras: [BaseItem] = []
     /// Jellyseerr's suggestions that aren't in the library, when that setting is on.
     @State private var wishes: [SeerrClient.Title] = []
     /// The films of this film's series that aren't in the library, and the series' name.
@@ -1348,6 +1468,12 @@ struct ItemDetailScreen: View {
         return item.related(id: seriesID, name: item.seriesName ?? item.name, type: "Series")
     }
     private var current: BaseItem { details ?? stub }
+    /// For "Meine Liste": the loaded title, with the copies on other servers that only its card knew.
+    private var kept: MyListSubject {
+        var title = current
+        title.copies = item.copies
+        return .item(title)
+    }
     private var source: MediaSource? {
         current.mediaSources?.first { $0.id == sourceID } ?? current.mediaSources?.first
     }
@@ -1378,6 +1504,12 @@ struct ItemDetailScreen: View {
                         summary
                         if current.isSeries && !seasons.isEmpty { seriesEpisodes.id("episodes") }
                         if current.isEpisode && episodes.count > 1 { seasonEpisodes.id("episodes") }
+                        if !extras.isEmpty {
+                            LibraryShelf(title: String(localized: "Extras"), items: extras, layout: layout) { extra in
+                                ExtraTile(extra: extra, title: current, width: wide ? 240 : 200)
+                            }
+                            .id("extras")
+                        }
                         cast.id("cast")
                         if !parts.isEmpty {
                             LibraryShelf(title: String(localized: "Fehlt noch: \(partsName)", comment: "Row title: films missing from a film series, e.g. Fehlt noch: Matrix Filmreihe"),
@@ -1443,6 +1575,9 @@ struct ItemDetailScreen: View {
         // Handoff: the same page opens on the iPad or Mac nearby; it also makes the title findable in Spotlight.
         .userActivity(ItemActivity.type, isActive: details != nil && item.origin == nil) { ItemActivity.fill($0, item: current, serverID: model.session?.serverID) }
         .task(id: selectedSeason) { await loadEpisodes() }
+        // On its own, so that slow or missing extras hold nothing up.
+        .task(id: Extras.key(extraOwners, model.refreshID)) { await loadExtras() }
+        .onChange(of: sourceID) { old, _ in if old != nil { Task { await load() } } }
     }
 
     // MARK: Header
@@ -1556,29 +1691,62 @@ struct ItemDetailScreen: View {
 
     @ViewBuilder private var actions: some View {
         let resumeItem: BaseItem? = current.isSeries ? nextUp : current
-        if wide {
+        if wide, !textSize.isAccessibilitySize {
             HStack(spacing: 12) {
                 playButtons
                 iconButtons
             }
         } else {
             VStack(spacing: 12) {
-                HStack(spacing: 12) { playButtons }
-                HStack(spacing: 12) {
+                // "Fortsetzen S1 · F3" needs the whole width.
+                let row = textSize.isAccessibilitySize || (current.isSeries && (nextUp?.progress ?? 0) > 0) ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                row { playButtons }
+                // Up to six buttons, and they grow with the text size: with the time left on one line, on their own, or on two lines.
+                ViewThatFits(in: .horizontal) {
                     if let resumeItem, let remaining = resumeItem.remainingText {
-                        remainingLabel(resumeItem, remaining)
-                        Spacer(minLength: 0)
+                        HStack(spacing: 12) {
+                            remainingLabel(resumeItem, remaining).fixedSize()
+                            Spacer(minLength: 0)
+                            iconButtons
+                        }
+                        VStack(spacing: 12) {
+                            HStack(spacing: 8) { iconButtons }
+                            remainingLabel(resumeItem, remaining)
+                        }
+                        VStack(spacing: 12) {
+                            LibraryWrap(spacing: 8) { iconButtons }
+                            remainingLabel(resumeItem, remaining)
+                        }
+                    } else {
+                        HStack(spacing: 12) { iconButtons }
+                        HStack(spacing: 8) { iconButtons }
+                        LibraryWrap(spacing: 8) { iconButtons }
                     }
-                    iconButtons
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        if wide, let resumeItem, let remaining = resumeItem.remainingText {
+        if wide, !textSize.isAccessibilitySize, let resumeItem, let remaining = resumeItem.remainingText {
             remainingLabel(resumeItem, remaining)
         }
         if let sources = current.mediaSources, sources.count > 1, let name = source?.name {
             Text(String(localized: "Version \(name)")).font(.caption).foregroundStyle(.secondary)
+        }
+        if let series = current.ruledSeries, let account = item.origin ?? model.session?.key, details != nil, !current.isSeries || !seasons.isEmpty {
+            SeriesTracksMenu(series: series, account: account,
+                             source: SeriesTracks.source(of: current, version: source, episodes: episodes, next: nextUp),
+                             begun: (resumeItem?.progress ?? 0) > 0) { rule in
+                HStack(spacing: 6) {
+                    Image(systemName: "captions.bubble")
+                    Text(rule.isAutomatic ? String(localized: "Ton und Untertitel: Automatisch") : rule.parts.joined(separator: " · "))
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                }
+                .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
         }
     }
 
@@ -1624,8 +1792,9 @@ struct ItemDetailScreen: View {
         }
         .buttonStyle(LibraryCircleButtonStyle(active: current.isFavorite))
         .accessibilityLabel(current.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten")
+        if MyList.canKeep(kept) { BookmarkButton(subject: kept).buttonStyle(LibraryCircleButtonStyle(active: myList.contains(kept))) }
         if current.isPlayable, details != nil {
-            DownloadStatusButton(item: current, style: LibraryCircleButtonStyle())
+            DownloadStatusButton(item: current, sourceID: sourceID, style: LibraryCircleButtonStyle())
         } else if current.isSeries, !seasonDownloads.isEmpty {
             Button {
                 let season = seasons.first { $0.id == selectedSeason }?.name ?? String(localized: "Staffel")
@@ -1813,10 +1982,11 @@ struct ItemDetailScreen: View {
         guard let (client, session) = model.account(item.origin) else { return }
         do {
             let full = try await client.item(user: session.userID, id: stub.id)
-            details = full
             if sourceID == nil || full.mediaSources?.contains(where: { $0.id == sourceID }) != true {
                 sourceID = full.mediaSources?.first?.id
             }
+            // The second version of a film may have a position of its own.
+            details = await client.standing(full, version: sourceID, user: session.userID)
             error = nil
             if full.isSeries {
                 async let seasonsRequest = client.seasons(user: session.userID, seriesID: full.id)
@@ -1872,6 +2042,16 @@ struct ItemDetailScreen: View {
         if let list = try? await client.episodes(user: session.userID, seriesID: seriesID, seasonID: seasonID), selectedSeason == seasonID {
             withAnimation(.easeOut(duration: 0.25)) { episodes = list }
         }
+    }
+
+    /// The titles whose extras this page shows: a series together with its open season. The server also keeps the trailer of a
+    /// single episode with its season.
+    private var extraOwners: [BaseItem] { [details, seasons.first { $0.id == selectedSeason }].compactMap { $0 } }
+
+    private func loadExtras() async {
+        guard details != nil, let (client, session) = model.account(item.origin),
+              let found = await Extras.load(for: extraOwners, client: client, user: session.userID), !Task.isCancelled, found != extras else { return }
+        withAnimation(.easeOut(duration: 0.25)) { extras = found }
     }
 
     /// Works out the intro of the episode the play button starts while the page is open, so "Intro überspringen"

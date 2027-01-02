@@ -6,6 +6,7 @@ import CoreImage.CIFilterBuiltins
 /// per period, the trial and what follows it, automatic renewal and how to cancel, plus the terms of use and the
 /// privacy policy.
 struct PaywallView: View {
+    @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var purchases: Purchases
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Choice?
@@ -28,14 +29,14 @@ struct PaywallView: View {
             VStack(spacing: 16) {
                 if offersPurchase {
                     Button { Task { await purchases.subscribe() } } label: {
-                        Label(subscribeTitle, systemImage: purchases.trialAvailable ? "gift" : "star").frame(width: 720)
+                        Label(subscribeTitle, systemImage: purchases.trialAvailable ? "gift" : "star").minimumScaleFactor(0.7).frame(width: 720)
                     }
                     .focused($focused, equals: .subscribe)
                 }
                 // Subscribers and trial users may switch to the one-time purchase too.
-                if purchases.offersLifetime, purchases.access != .lifetime, purchases.access != .unlocked {
+                if purchases.canBuyLifetime {
                     Button { Task { await purchases.buyLifetime() } } label: {
-                        Label(purchases.lifetimeTitle, systemImage: "infinity").frame(width: 720)
+                        Label(purchases.lifetimeTitle, systemImage: "infinity").minimumScaleFactor(0.7).frame(width: 720)
                     }
                     .focused($focused, equals: .lifetime)
                 }
@@ -72,6 +73,8 @@ struct PaywallView: View {
             .font(.caption)
         }
         .padding(60)
+        // The page can't scroll: larger text would push the price out of the buttons and the title off the screen.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             ZStack {
@@ -80,7 +83,10 @@ struct PaywallView: View {
             }
             .ignoresSafeArea()
         }
-        .defaultFocus($focused, purchases.access.isActive || purchases.access == .unlocked ? .later : .subscribe)
+        // What went wrong last time is no news any more.
+        .onAppear { purchases.message = nil }
+        .onDisappear { model.wantsLifetime = false }
+        .defaultFocus($focused, model.wantsLifetime ? .lifetime : purchases.access.isActive || purchases.access == .unlocked ? .later : .subscribe)
         .onChange(of: purchases.access) { _, access in
             // Bought (trial included): straight back to where the viewer was – unless a subscription still has to be
             // cancelled, which this page says.
@@ -186,6 +192,13 @@ struct QRCode: View {
     }
 }
 
+private struct FocusableColumn: ViewModifier {
+    let isActive: Bool
+    func body(content: Content) -> some View {
+        if isActive { content.focusable() } else { content }
+    }
+}
+
 /// "Jelly bewerten": the App Store's review page as a code for the phone. Shown on its own after a finished title,
 /// then with a button to close it. It has to win someone over in a few seconds, so it names what they just did with
 /// Jelly (their first credits, or how many by now) and lights five stars before it asks.
@@ -237,7 +250,8 @@ struct RateAppView: View {
             }
             .frame(maxWidth: 880, alignment: .leading)
             // Without its button the page has nothing else to focus: the focus went to the tab bar, where Back leaves the app.
-            .focusable(onClose == nil)
+            // Only then: switched off on the column, it would keep the focus from the button inside as well.
+            .modifier(FocusableColumn(isActive: onClose == nil))
             VStack(spacing: 28) {
                 QRCode(text: AppInfo.reviewURL).frame(width: 360, height: 360)
                     .shadow(color: Self.glow.opacity(0.35), radius: 60)

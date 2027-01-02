@@ -79,7 +79,7 @@ struct OnboardingFlow: View {
 
     /// Adding a server or profile can be abandoned from every step; the current profile stays.
     @ToolbarContentBuilder private var cancelButton: some ToolbarContent {
-        if model.addingAccount && model.session != nil {
+        if model.addingAccount && !model.accounts.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Abbrechen") { model.cancelAddingProfile() }
             }
@@ -418,7 +418,7 @@ private struct ProfileChoiceScreen: View {
 
 // MARK: - Sign in
 
-private struct PasswordScreen: View {
+struct PasswordScreen: View {
     let server: OnboardingServer
     let user: UserDto
     @EnvironmentObject private var model: AppModel

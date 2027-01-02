@@ -27,12 +27,17 @@ struct MainView: View {
         }
         .onChange(of: model.pendingOpen) { _, item in if item != nil { tab = 0 } }
         // Back from the home screen the line to the server (remote control, SyncPlay) may have dropped.
-        .onChange(of: scenePhase) { _, phase in if phase == .active { model.connectLink() } }
+        .onChange(of: scenePhase) { _, phase in 
+            if phase == .active { model.connectLink(); model.refreshLists(); model.appReturned() } else if phase == .background { model.appLeft() }
+        }
         .fullScreenCover(isPresented: $idle.screensaverActive) { CoverWallView().environmentObject(model) }
         .fullScreenCover(isPresented: $debugAnalysis) { ConnectionAnalysisView(autoStart: true).environmentObject(model) }
         .task(id: model.session?.key) {
+            // At once with the saved address; a second time in case only the one at home answers.
+            model.refreshLists()
             await model.preferHomeNetwork()
             model.connectLink()
+            model.refreshLists()
             await model.refreshAccount()
             #if DEBUG
             await model.runDebugActions()
@@ -56,6 +61,9 @@ struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openItem) private var openItem
     @State private var featured: [BaseItem] = []
+    /// Whose large pictures these are: picked once per visit, but never kept past a change of profile or age limit.
+    @State private var featuredFor: String?
+    private var viewer: String { "\(model.session?.key ?? "")|\(model.kidsRating ?? "")" }
     @State private var resume: [BaseItem] = []
     @State private var nextUp: [BaseItem] = []
     @State private var libraries: [BaseItem] = []
@@ -65,6 +73,9 @@ struct HomeView: View {
     @State private var playlists: [BaseItem] = []
     @State private var loaded = false
     @State private var error: String?
+    /// "Meine Liste" as it was when this page was entered (see `showsMyList`).
+    @State private var listed: [ListCard] = []
+    @State private var explained: ListCard?
 
     var body: some View {
         Group {
@@ -72,32 +83,52 @@ struct HomeView: View {
                 ErrorView(message: error) { Task { await load() } }
             } else if !loaded {
                 LoadingView(text: String(localized: "Deine Mediathek wird geladen …"))
-            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty {
+            } else if featured.isEmpty && resume.isEmpty && latest.isEmpty && listed.isEmpty {
                 ContentUnavailableView("Noch keine Inhalte", systemImage: "film.stack",
                                        description: Text("Sobald dein Server Filme oder Serien enthält, erscheinen sie hier."))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 content
             }
         }
         .background(Theme.background.ignoresSafeArea())
+        // Another age limit or profile: nothing of before stays on the page while the new rows load.
+        .onChange(of: viewer) { loaded = false }
         .task(id: model.refreshID) { await load() }
-        .onChange(of: model.pendingOpen) { _, item in
-            if let item { openItem(item); model.pendingOpen = nil }
+        .showsMyList($listed)
+        .explains($explained)
+        // Also one that was waiting already: from another tab, this page may only appear because of it.
+        .onChange(of: model.pendingOpen, initial: true) { _, item in
+            if let item { model.openedByLink = true; openItem(item); model.pendingOpen = nil }
         }
     }
+
+    /// Without what was hidden since they were loaded.
+    private var shownResume: [BaseItem] { resume.filter(model.isShown) }
+    private var shownNextUp: [BaseItem] { nextUp.filter(model.isShown) }
 
     private var content: some View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 56) {
-                if !featured.isEmpty { HeroCarousel(items: featured) }
-                if !resume.isEmpty {
-                    Shelf(title: String(localized: "Weiterschauen"), items: resume) { item in
-                        MediaCard(item: item, style: .landscape, width: 460) { model.play(item) }
+                if !featured.isEmpty, featuredFor == viewer { HeroCarousel(items: featured) }
+                if !shownResume.isEmpty {
+                    Shelf(title: String(localized: "Weiterschauen"), items: shownResume) { item in
+                        MediaCard(item: item, style: .landscape, width: 460, row: .resume) { model.play(item) }
                     }
                 }
-                if !nextUp.isEmpty {
-                    Shelf(title: String(localized: "Nächste Folgen"), items: nextUp) { item in
-                        MediaCard(item: item, style: .landscape, width: 460) { model.play(item) }
+                if !shownNextUp.isEmpty {
+                    Shelf(title: String(localized: "Nächste Folgen"), items: shownNextUp) { item in
+                        MediaCard(item: item, style: .landscape, width: 460, row: .nextUp) { model.play(item) }
+                    }
+                }
+                if !listed.isEmpty {
+                    Shelf(title: MyList.title, items: ListRowEntry.row(listed)) { entry in
+                        switch entry {
+                        case .card(let card): ListCardView(card: card, explained: $explained)
+                        case .all(let count):
+                            EndCard(title: String(localized: "Alle anzeigen", comment: "Last card of the row “Meine Liste”: opens the whole list"),
+                                    subtitle: String(localized: "\(count) Titel"), symbol: "bookmark.fill", width: 250) { openItem(.myList) }
+                        }
                     }
                 }
                 ForEach(latest) { row in
@@ -127,6 +158,8 @@ struct HomeView: View {
                     }
                 }
             }
+            // Without a large picture at the top, the first row starts below the tab bar.
+            .padding(.top, featured.isEmpty ? 170 : 0)
             .padding(.bottom, 80)
         }
         .scrollClipDisabled()
@@ -145,21 +178,23 @@ struct HomeView: View {
         fresh.cache = .store
         do {
             try await fetch(fresh, user: session.userID)
+            await model.bringBackWatchedSeries()
         } catch {
-            if !loaded { self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+            if !loaded, !Task.isCancelled { self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
         }
     }
 
     private func fetch(_ client: JellyfinClient, user: String) async throws {
+        // As they are while the question is asked.
+        let hidden = model.leftOut, profile = model.session?.key
         do {
             async let viewsRequest = client.views(user: user)
-            async let resumeRequest = try? client.resume(user: user)
-            async let nextUpRequest = try? client.nextUp(user: user)
+            async let continueRequest = client.continueRows(user: user, hidden: hidden)
             async let favoritesRequest = try? client.items(user: user, .init(types: ["Movie", "Series", "Episode"], sortBy: "SortName", filters: ["IsFavorite"], limit: 30))
             async let collectionsRequest = try? client.items(user: user, .init(types: ["BoxSet"], sortBy: "SortName", limit: 30))
             async let playlistsRequest = try? client.items(user: user, .init(types: ["Playlist"], sortBy: "SortName", limit: 30))
             let views = try await viewsRequest.filter { ["movies", "tvshows", "homevideos", "musicvideos", "boxsets", nil].contains($0.collectionType) }
-            let rows = await withTaskGroup(of: (Int, LatestRow?).self) { group in
+            var rows = await withTaskGroup(of: (Int, LatestRow?).self) { group in
                 for (index, library) in views.enumerated() where library.collectionType != "boxsets" {
                     group.addTask {
                         let items = (try? await client.latest(user: user, parentID: library.id)) ?? []
@@ -170,11 +205,22 @@ struct HomeView: View {
                 for await (index, row) in group { if let row { rows.append((index, row)) } }
                 return rows.sorted { $0.0 < $1.0 }.map(\.1)
             }
-            let resume = await resumeRequest ?? []
-            let nextUp = await nextUpRequest ?? []
+            let continuing = await continueRequest, resume = continuing.resume
+            // Everything watched and nothing begun: the titles added last instead of an empty page.
+            if rows.isEmpty, resume.isEmpty {
+                for library in views where library.collectionType != "boxsets" {
+                    let items = (try? await client.addedLast(user: user, parentID: library.id)) ?? []
+                    if !items.isEmpty { rows.append(LatestRow(library: library, items: items)) }
+                }
+            }
             let favorites = await favoritesRequest?.items ?? []
             let collections = await collectionsRequest?.items ?? []
             let playlists = await playlistsRequest?.items ?? []
+            // Behind a film nothing changes, also not while the player slides away: a card that goes meanwhile takes the focus
+            // along, and afterwards nothing on the page looks chosen.
+            while loaded, model.playback != nil || Self.isCovered { try await Task.sleep(for: .milliseconds(300)) }
+            try Task.checkCancellation()
+            if let profile, client.cache == .store { model.bringBack(continuing.playedAgain, asked: hidden, in: profile) }
             withAnimation(.easeOut(duration: 0.35)) {
                 self.libraries = views
                 self.latest = rows
@@ -183,12 +229,18 @@ struct HomeView: View {
                 self.collections = collections
                 self.playlists = playlists
                 // Episodes already in "Weiterschauen" don't need to show up twice.
-                self.nextUp = nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
-                if featured.isEmpty { featured = Self.pickFeatured(rows) }
-                loaded = true
+                self.nextUp = continuing.nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
+                if featured.isEmpty || featuredFor != viewer { featured = Self.pickFeatured(rows); featuredFor = viewer }
+                // Nothing saved yet says nothing about the library: then the server's answer decides.
+            if client.cache != .only || !rows.isEmpty || !resume.isEmpty { loaded = true }
                 error = nil
             }
         }
+    }
+
+    /// The player or another full page lies over this one, or is just leaving.
+    private static var isCovered: Bool {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.contains { $0.presentedViewController != nil }
     }
 
     private static func pickFeatured(_ rows: [LatestRow]) -> [BaseItem] {

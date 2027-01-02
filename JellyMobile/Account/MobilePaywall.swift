@@ -8,6 +8,7 @@ import StoreKit
 struct MobilePaywall: View {
     @EnvironmentObject private var purchases: Purchases
     @EnvironmentObject private var model: AppModel
+    @Environment(\.dynamicTypeSize) private var textSize
     private func dismiss() { model.showsPaywall = false }
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var managingSubscription = false
@@ -19,8 +20,11 @@ struct MobilePaywall: View {
             ScrollView {
                 VStack(spacing: 0) {
                     VStack(spacing: 18) {
-                        MobileAppMark(size: sizeClass == .regular ? 132 : 84)
-                            .padding(.bottom, 4)
+                        // On a low screen (a folded iPhone Duo, an iPhone SE) the buttons matter more.
+                        if proxy.size.height > 700 {
+                            MobileAppMark(size: sizeClass == .regular ? 132 : 84)
+                                .padding(.bottom, 4)
+                        }
                         Text(title)
                             .font(.largeTitle.bold())
                             .multilineTextAlignment(.center)
@@ -49,6 +53,8 @@ struct MobilePaywall: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(AccountBackground())
+        // What went wrong last time is no news any more.
+        .onAppear { purchases.message = nil }
         .onChange(of: purchases.access) { _, access in
             // Bought (trial included): straight back to where the viewer was – unless a subscription still has to be
             // cancelled, which this page says.
@@ -70,20 +76,14 @@ struct MobilePaywall: View {
                 .controlSize(.large)
             }
             // Subscribers and trial users may switch to the one-time purchase too.
-            if purchases.offersLifetime, purchases.access != .lifetime, purchases.access != .unlocked {
+            if purchases.canBuyLifetime {
                 Button { Task { await purchases.buyLifetime() } } label: {
                     offerLabel("infinity", String(localized: "Einmal kaufen"), String(localized: "\(purchases.lifetimePrice), für immer"))
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
             }
-            if offersPurchase {
-                Button { Task { await purchases.restore() } } label: {
-                    Label("Käufe wiederherstellen", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-            } else if purchases.access.isSubscription || purchases.subscriptionRenews {
+            if !offersPurchase, purchases.access.isSubscription || purchases.subscriptionRenews {
                 Button { managingSubscription = true } label: {
                     Label("Abo verwalten", systemImage: "creditcard").frame(maxWidth: .infinity)
                 }
@@ -111,8 +111,10 @@ struct MobilePaywall: View {
                 Text(title).font(.headline)
                 Text(detail).font(.footnote).opacity(0.85)
             }
-            .lineLimit(1)
+            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(0.75)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.leading)
         }
         // Both purchase buttons start at the same edge, so their symbols and texts line up under each other.
         .padding(.leading, 10)
@@ -149,6 +151,11 @@ struct MobilePaywall: View {
             .font(.footnote)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            // Restoring sits with the small print, as on Apple TV: so "Später" is in view without scrolling.
+            if offersPurchase {
+                Button("Käufe wiederherstellen") { Task { await purchases.restore() } }
+                    .font(.footnote.weight(.semibold)).disabled(purchases.busy)
+            }
             HStack(spacing: 24) {
                 if let terms = URL(string: AppInfo.termsURL) { Link("Nutzungsbedingungen", destination: terms) }
                 if let privacy = URL(string: AppInfo.localizedPrivacyURL) { Link("Datenschutz", destination: privacy) }
