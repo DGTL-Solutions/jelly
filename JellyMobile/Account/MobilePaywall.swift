@@ -20,8 +20,11 @@ struct MobilePaywall: View {
             ScrollView {
                 VStack(spacing: 0) {
                     VStack(spacing: 18) {
-                        MobileAppMark(size: sizeClass == .regular ? 132 : 84)
-                            .padding(.bottom, 4)
+                        // On a low screen (a folded iPhone Duo, an iPhone SE) the buttons matter more.
+                        if proxy.size.height > 700 {
+                            MobileAppMark(size: sizeClass == .regular ? 132 : 84)
+                                .padding(.bottom, 4)
+                        }
                         Text(title)
                             .font(.largeTitle.bold())
                             .multilineTextAlignment(.center)
