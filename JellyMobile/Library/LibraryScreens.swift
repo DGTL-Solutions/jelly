@@ -1164,6 +1164,7 @@ private struct LibraryPosterGrid<Header: View>: View {
         Button { showsFilters = true } label: {
             Label("Filter", systemImage: filter.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
         }
+        .accessibilityLabel(filter.isEmpty ? Text("Filter") : Text("Filter (\(filter.count))"))
         .popover(isPresented: $showsFilters) {
             LibraryFilterPanel(filters: $filter, genres: genres, grouping: grouping, allServers: servers)
         }
