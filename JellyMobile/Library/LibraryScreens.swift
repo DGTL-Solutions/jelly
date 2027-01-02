@@ -762,7 +762,8 @@ struct HomeScreen: View {
             // Episodes already in "Weiterschauen" don't need to show up twice.
             self.nextUp = continuing.nextUp.filter { episode in !resume.contains { $0.id == episode.id } }
             if featured.isEmpty || featuredFor != viewer { featured = Self.pickFeatured(rows); featuredFor = viewer }
-            loaded = true
+            // Nothing saved yet says nothing about the library: then the server's answer decides.
+            if client.cache != .only || !rows.isEmpty || !resume.isEmpty { loaded = true }
             error = nil
         }
     }
