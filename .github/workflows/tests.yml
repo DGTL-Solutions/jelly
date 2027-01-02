@@ -40,14 +40,20 @@ jobs:
       - run: xcodebuild build-for-testing $FLAGS -scheme ${{ matrix.scheme }} -destination '${{ matrix.destination }}' -quiet
       - run: which ffmpeg || brew install ffmpeg
       - run: python3 Scripts/test-server.py "$RUNNER_TEMP/jellyfin-test"
-      - run: >
-          xcodebuild test-without-building $FLAGS -scheme ${{ matrix.scheme }} -destination '${{ matrix.destination }}' ${{ matrix.only }}
-          -resultBundlePath Bericht.xcresult -retry-tests-on-failure -test-iterations 2 -parallel-testing-enabled NO
+      - name: Klicken
+        timeout-minutes: 50
+        # A test that hangs is ended after a few minutes, so the others still run and the report is kept.
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building $FLAGS -scheme ${{ matrix.scheme }} -destination '${{ matrix.destination }}' ${{ matrix.only }} \
+            -resultBundlePath Bericht.xcresult -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 150 -maximum-test-execution-time-allowance 150 | tee "$RUNNER_TEMP/klicktests.log"
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() || cancelled()
         with:
           name: Bericht ${{ matrix.name }}
           path: |
             Bericht.xcresult
+            ${{ runner.temp }}/klicktests.log
             ${{ runner.temp }}/jellyfin-test/server.log
           retention-days: 7
