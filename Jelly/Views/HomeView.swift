@@ -92,6 +92,8 @@ struct HomeView: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
+        // Another age limit or profile: nothing of before stays on the page while the new rows load.
+        .onChange(of: viewer) { loaded = false }
         .task(id: model.refreshID) { await load() }
         .showsMyList($listed)
         .explains($explained)

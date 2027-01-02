@@ -34,6 +34,42 @@ struct JellyMobileApp: App {
 
 #endif
 
+/// The player over everything else. Open or closed, not "for this item": another title picked by a remote replaces the
+/// running one inside the player. Bound to the item, the cover would close and open again while the player swaps, and both load it.
+private struct PlayerCover: ViewModifier {
+    @EnvironmentObject private var model: AppModel
+    @State private var shown = false
+    /// The last player is still sliding away.
+    @State private var leaving = false
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: Binding(get: { shown }, set: { if !$0 { close(); model.playback = nil } }), onDismiss: { leaving = false }) {
+                if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
+                    MobilePlayerScreen(request: request, client: client, session: session)
+                }
+            }
+            .onChange(of: model.playback == nil, initial: true) { _, closed in
+                if closed { close() } else { open() }
+            }
+    }
+
+    private func close() {
+        if shown { leaving = true }
+        shown = false
+    }
+
+    /// A title started while the last player still slides away waits for it: both at once would load it twice and show neither.
+    private func open() {
+        guard leaving else { shown = true; return }
+        Task {
+            for _ in 0..<40 where leaving { try? await Task.sleep(for: .milliseconds(50)) }
+            leaving = false
+            if model.playback != nil { shown = true }
+        }
+    }
+}
+
 struct MobileRootView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.requestReview) private var requestReview
@@ -59,13 +95,7 @@ struct MobileRootView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: model.showsOnboarding)
         .task(id: model.session?.key) { await model.offerTrialIfNeeded() }
-        // Open or closed, not "for this item": another title picked by a remote replaces the running one inside the player.
-        // Bound to the item, the cover would close and open again while the player swaps, and both load it.
-        .fullScreenCover(isPresented: Binding(get: { model.playback != nil }, set: { if !$0 { model.playback = nil } })) {
-            if let request = model.latestPlayback, let (client, session) = model.account(request.item.origin) {
-                MobilePlayerScreen(request: request, client: client, session: session)
-            }
-        }
+        .modifier(PlayerCover())
         .onOpenURL { url in Task { await model.open(url) } }
         // Siri and Shortcuts, and a title handed over from another device (Handoff) or found in Spotlight.
         .task { IntentRouter.attach { url in Task { await model.open(url) } } }

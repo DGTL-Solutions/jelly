@@ -434,7 +434,7 @@ struct PlayerDelayControl: View {
             }
             HStack(spacing: 14) {
                 stepButton("minus") { set(value - step) }
-                Text(String(format: "%+.2f s", value))
+                Text(String(format: "%+.2f s", locale: .current, value))
                     .font(.title3.monospacedDigit().weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .contentTransition(.numericText(value: value))
@@ -459,7 +459,7 @@ struct PlayerDelayControl: View {
                 .background(.white.opacity(0.12), in: Circle())
         }
         .buttonStyle(PlayerPressStyle())
-        .accessibilityLabel(Text(verbatim: "\(title) \(systemImage == "plus" ? "+" : "−")\(String(format: "%.2f", step)) s"))
+        .accessibilityLabel(Text(verbatim: "\(title) \(systemImage == "plus" ? "+" : "−")\(String(format: "%.2f", locale: .current, step)) s"))
     }
 }
 

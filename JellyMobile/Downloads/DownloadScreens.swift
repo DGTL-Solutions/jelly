@@ -347,7 +347,7 @@ private struct DownloadRow: View {
             if record.state == .failed {
                 Button { retry() } label: { Label("Erneut versuchen", systemImage: "arrow.clockwise") }.tint(Theme.accent)
             }
-            Button(role: .destructive) { downloads.remove(record) } label: { Label("Löschen", systemImage: "trash") }
+            Button(role: .destructive) { downloads.remove(record) } label: { Label("Löschen", systemImage: "trash") }.tint(.red)
         }
         .contextMenu {
             if record.state == .finished {

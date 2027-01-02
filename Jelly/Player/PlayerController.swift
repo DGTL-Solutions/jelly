@@ -1247,11 +1247,23 @@ final class PlayerController: ObservableObject {
         }
     }
 
+    private var hangs: [Date] = []
+
     /// Buffering that doesn't end: a slower line gets a fitting quality, otherwise the stream is opened again.
     private func recoverFromHang(at place: Double? = nil) async {
         guard !reconnecting, !stopped else { return }
         bufferingSince = nil
         Diagnostics.log("hang at \(Int(position))s")
+        // Stuck again and again although every way out was tried: the line can't carry even the smallest stream.
+        hangs.append(Date())
+        hangs.removeAll { Date().timeIntervalSince($0) > 240 }
+        if hangs.count > 3, let line = stats.throughput {
+            hangs.removeAll()
+            Diagnostics.log("gave up: line too slow")
+            aether?.pause()
+            phase = .failed(String(localized: "Netzwerk zu langsam: \(line / 1_000_000, specifier: "%.0f") von \(stats.required / 1_000_000, specifier: "%.0f") Mbit/s"))
+            return
+        }
         if pace > .normal {
             // Should normal speed not help either, the rest follows in twenty seconds.
             slowDown()
@@ -2261,27 +2273,28 @@ final class PlayerController: ObservableObject {
         watchPicture(now)
     }
 
-    /// The last new picture of the software decoder, and where the film was then.
-    private var lastPicture: (drawn: Int, date: Date, position: Double)?
+    /// What the software decoder had drawn over the last seconds, and where the film was.
+    private var pictures: [(drawn: Int, date: Date, position: Double)] = []
 
-    /// On a line far too slow for the file, the software decoder's clock runs on without a picture and nothing counts as
-    /// buffering. After twelve seconds that is a stuck stream too, and the film goes back to what was last seen.
+    /// On a line far too slow for the file, the software decoder goes on with a single picture every few seconds or none at all,
+    /// and nothing counts as buffering. Twelve seconds with hardly any pictures are a stuck stream too; the film goes back to
+    /// where that began.
     private func watchPicture(_ now: Date) {
         #if !os(macOS)
         guard lastRoute == .software, isPlaying, !isBuffering, streamStarted, phase == .playing, !restoring, !reconnecting, seeksUnderWay == 0,
               !inPictureInPicture, UIApplication.shared.applicationState == .active, let drawn = aether?.softwareHostFramesEnqueued else {
-            lastPicture = nil
+            pictures.removeAll()
             return
         }
-        guard let last = lastPicture, last.drawn == drawn else {
-            lastPicture = (drawn, now, position)
-            return
-        }
-        guard now.timeIntervalSince(last.date) > 12, now.timeIntervalSince(lastSeek) > 12 else { return }
-        lastPicture = nil
-        Diagnostics.log("no picture since \(Int(last.position))s, clock at \(Int(position))s")
-        position = last.position
-        Task { await recoverFromHang(at: last.position) }
+        if let last = pictures.last, drawn < last.drawn { pictures.removeAll() }
+        pictures.append((drawn, now, position))
+        pictures.removeAll { now.timeIntervalSince($0.date) > 13 }
+        guard let first = pictures.first, now.timeIntervalSince(first.date) > 12, now.timeIntervalSince(lastSeek) > 12 else { return }
+        let usual = Double(source?.video?.averageFrameRate ?? 24) * now.timeIntervalSince(first.date)
+        guard Double(drawn - first.drawn) < usual * 0.1 else { return }
+        pictures.removeAll()
+        Diagnostics.log("hardly a picture since \(Int(first.position))s (\(drawn - first.drawn)), clock at \(Int(position))s")
+        Task { await recoverFromHang(at: first.position) }
         #endif
     }
 

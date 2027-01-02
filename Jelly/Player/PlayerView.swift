@@ -7,6 +7,8 @@ struct PlayerView: View {
     let session: Session
     @EnvironmentObject private var model: AppModel
     @State private var request: PlaybackRequest
+    /// Closed: what starts from now on gets a player of its own.
+    @State private var closed = false
 
     init(request: PlaybackRequest, client: JellyfinClient, session: Session) {
         self.client = client
@@ -25,7 +27,8 @@ struct PlayerView: View {
             .id(request.id)
             // Remote control or the group picked another title while this one plays.
             .onChange(of: model.playback?.id) { _, _ in
-                guard let new = model.playback, new.id != request.id else { return }
+                if model.playback == nil { closed = true }
+                guard !closed, let new = model.playback, new.id != request.id else { return }
                 PlaybackHub.shared.player?.stop()
                 request = new
             }
@@ -825,7 +828,7 @@ struct PlaybackScreen: View {
             }
             .frame(width: 520, alignment: .leading)
             Button { set(value - step) } label: { Image(systemName: "minus") }.buttonBorderShape(.circle)
-            Text(String(format: "%+.2f %@", value, unit)).font(.callout.monospacedDigit()).frame(width: 180)
+            Text(String(format: "%+.2f %@", locale: .current, value, unit)).font(.callout.monospacedDigit()).frame(width: 180)
             Button { set(value + step) } label: { Image(systemName: "plus") }.buttonBorderShape(.circle)
             Button("Zurücksetzen") { set(0) }.disabled(value == 0)
         }
