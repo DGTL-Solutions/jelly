@@ -289,6 +289,10 @@ private struct PurchaseSettingsPage: View {
                                  : purchases.trialAvailable ? String(localized: "Kostenlos testen") : String(localized: "Jahresabo abschließen"),
                                  icon: purchases.access.isActive ? "doc.text" : "star", chevron: true)
             }
+            // By name: nobody looks for the one-time purchase behind "Abo, Nutzungsbedingungen & Datenschutz".
+            if purchases.canBuyLifetime {
+                Button { model.wantsLifetime = true; model.showsPaywall = true } label: { SettingsRowLabel(purchases.lifetimeTitle, icon: "infinity", chevron: true) }
+            }
             if !purchases.access.isActive {
                 Button { Task { await purchases.restore() } } label: {
                     SettingsRowLabel(String(localized: "Käufe wiederherstellen"), icon: "arrow.clockwise", value: purchases.busy ? "…" : nil)

@@ -71,7 +71,7 @@ struct MobilePaywall: View {
                 .controlSize(.large)
             }
             // Subscribers and trial users may switch to the one-time purchase too.
-            if purchases.offersLifetime, purchases.access != .lifetime, purchases.access != .unlocked {
+            if purchases.canBuyLifetime {
                 Button { Task { await purchases.buyLifetime() } } label: {
                     offerLabel("infinity", String(localized: "Einmal kaufen"), String(localized: "\(purchases.lifetimePrice), für immer"))
                 }

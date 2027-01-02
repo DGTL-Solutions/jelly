@@ -40,6 +40,8 @@ final class Purchases: ObservableObject {
     var lifetimePrice: String { lifetime?.displayPrice ?? Decimal(string: "49.99")!.formatted(.currency(code: "EUR")) }
     /// Only what the App Store really sells is offered.
     var offersLifetime: Bool { lifetime != nil || forcedForTesting }
+    /// Whoever doesn't own it may buy it at any time, subscribers and trial users too.
+    var canBuyLifetime: Bool { offersLifetime && access != .lifetime && access != .unlocked }
 
     init(bundleID: String = Bundle.main.bundleIdentifier ?? "net.dgtl24.jelly") {
         productID = "\(bundleID).yearly"
@@ -74,6 +76,13 @@ final class Purchases: ObservableObject {
             lifetime = products.first { $0.id == lifetimeID } ?? lifetime
         }
         await refresh()
+    }
+
+    /// Back in the app, which may have been open for days: the days left of the trial went down meanwhile, and a start
+    /// without the App Store left the one-time purchase out of the offer.
+    func appReturned() async {
+        guard isActive, !forcedForTesting else { return }
+        if product == nil || lifetime == nil { await load() } else { await refresh() }
     }
 
     /// Reads what Apple has verified for this Apple ID: the one-time purchase or an active subscription (refunded or

@@ -237,6 +237,10 @@ struct CoreChecks {
         precondition(Access.state(entitled: false, trialEnds: nil, everSubscribed: false, now: now) == .notSubscribed)
         precondition(Access.state(entitled: true, trialEnds: now.addingTimeInterval(14 * 86_400), everSubscribed: true, now: now) == .trial(daysLeft: 14))
         precondition(Access.state(entitled: true, trialEnds: now.addingTimeInterval(0.4 * 86_400), everSubscribed: true, now: now) == .trial(daysLeft: 1))
+        // In the night of 2 January a trial until the afternoon of the 4th has two days left, on its last day one.
+        func january(_ day: Int, _ hour: Int) -> Date { Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: day, hour: hour))! }
+        precondition(Access.state(entitled: true, trialEnds: january(4, 16), everSubscribed: true, now: january(2, 4)) == .trial(daysLeft: 2))
+        precondition(Access.state(entitled: true, trialEnds: january(4, 16), everSubscribed: true, now: january(4, 9)) == .trial(daysLeft: 1))
         precondition(Access.state(entitled: true, trialEnds: now.addingTimeInterval(-60), everSubscribed: true, now: now) == .subscribed)
         precondition(Access.state(entitled: true, trialEnds: nil, everSubscribed: true, now: now) == .subscribed)
         precondition(Access.state(entitled: false, trialEnds: nil, everSubscribed: true, now: now) == .expired)
