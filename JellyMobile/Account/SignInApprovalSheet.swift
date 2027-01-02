@@ -15,7 +15,8 @@ struct SignInApprovalSheet: View {
             Image(systemName: done ? "checkmark.circle.fill" : "appletv").font(.system(size: 64)).foregroundStyle(done ? .green : Theme.accent)
             Text(done ? "Apple TV angemeldet" : "Apple TV anmelden?").font(.title2.bold())
             if model.session == nil {
-                Text("Melde dich zuerst in Jelly auf diesem iPhone an.").multilineTextAlignment(.center).foregroundStyle(.secondary)
+                (UIDevice.current.userInterfaceIdiom == .pad ? Text("Melde dich zuerst in Jelly auf diesem iPad an.")
+                    : Text("Melde dich zuerst in Jelly auf diesem iPhone an.")).multilineTextAlignment(.center).foregroundStyle(.secondary)
             } else if !done {
                 VStack(spacing: 6) {
                     Text("Code \(link.code)").font(.title3.monospacedDigit().bold())

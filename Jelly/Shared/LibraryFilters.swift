@@ -67,7 +67,7 @@ struct LibraryFilters: Equatable {
     static let ratings = [8, 7, 6, 5]
 }
 
-/// The filter menu of a library on Apple TV, iPhone and iPad: toggles and submenus, nothing to open and close.
+/// The filter menu of a library on Apple TV and Mac: toggles and submenus. iPhone and iPad have `LibraryFilterPanel`.
 struct LibraryFilterMenu: View {
     @Binding var filters: LibraryFilters
     let genres: [String]
@@ -94,10 +94,6 @@ struct LibraryFilterMenu: View {
                         Toggle(genre, isOn: Binding(get: { filters.genres.contains(genre) },
                                                     set: { if $0 { filters.genres.insert(genre) } else { filters.genres.remove(genre) } }))
                     }
-                    #if os(iOS)
-                    // Several may be ticked: the menu stays open.
-                    .menuActionDismissBehavior(.disabled)
-                    #endif
                 } label: {
                     Label(filters.genres.isEmpty ? String(localized: "Genre") : filters.genres.sorted().joined(separator: ", "), systemImage: "theatermasks")
                 }
@@ -125,10 +121,6 @@ struct LibraryFilterMenu: View {
         } label: {
             Label(title, systemImage: filters.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
         }
-        #if os(iOS)
-        // Several filters in a row: every tick redraws the menu, so the whole one has to stay, not only its genres.
-        .menuActionDismissBehavior(.disabled)
-        #endif
         // tvOS doesn't name a menu after its label.
         .accessibilityLabel(title)
     }

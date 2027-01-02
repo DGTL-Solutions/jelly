@@ -83,6 +83,8 @@ struct PaywallView: View {
             }
             .ignoresSafeArea()
         }
+        // What went wrong last time is no news any more.
+        .onAppear { purchases.message = nil }
         .onDisappear { model.wantsLifetime = false }
         .defaultFocus($focused, model.wantsLifetime ? .lifetime : purchases.access.isActive || purchases.access == .unlocked ? .later : .subscribe)
         .onChange(of: purchases.access) { _, access in
