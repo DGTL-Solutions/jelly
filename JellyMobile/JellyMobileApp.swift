@@ -37,6 +37,7 @@ struct JellyMobileApp: App {
 struct MobileRootView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -101,10 +102,25 @@ struct MobileRootView: View {
             // The player reports how far it got when its screen is gone, which is after this change – so check later.
             Task {
                 try? await Task.sleep(for: .seconds(1.5))
-                guard model.playback == nil, !model.showsPaywall, ReviewPrompt.shouldAsk() else { return }
-                requestReview()
+                ask(.finished)
             }
         }
+        .onChange(of: model.remoteWasUsed) { _, _ in
+            Task { try? await Task.sleep(for: .seconds(1)); ask(.remote) }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            ReviewPrompt.noteOpened()
+            // Not in the face of somebody who opens Jelly to look for something.
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled, model.purchases.access.isActive { ask(.regular) }
+        }
+    }
+
+    private func ask(_ moment: ReviewPrompt.Moment) {
+        guard scenePhase == .active, model.playback == nil, !model.showsPaywall, !model.isKids, !model.showsOnboarding, !model.choosingProfile,
+              ReviewPrompt.shouldAsk(moment) else { return }
+        requestReview()
     }
 }
 

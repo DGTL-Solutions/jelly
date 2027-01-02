@@ -94,6 +94,8 @@ final class AppModel: ObservableObject {
     @Published var choosingOptionsFor: SeerrClient.Title.ID?
     /// The App Store version's trial and purchase (always unlocked in builds from source).
     let purchases = Purchases()
+    /// The remote was closed after it steered another device: a good moment for the rating question.
+    @Published var remoteWasUsed = 0
     /// The offer: trial, full version, restore.
     @Published var showsPaywall = false
     /// iPhone and iPad: a finished download of the item, played instead of streaming it.

@@ -1,8 +1,8 @@
 import Foundation
 
-/// Asks for an App Store rating right after the first film or episode that ran (almost) to the end – the moment someone
-/// has seen Jelly work with their own server –, at most once per app version; the system itself shows the request at
-/// most three times a year.
+/// Asks for an App Store rating once per device and never again, at a moment when Jelly has just proved useful: the first film
+/// or episode ran (almost) to the end, or, on iPhone and iPad, the remote steered another device, or somebody who has bought Jelly
+/// (or tries it) opens it on a third day. Most people watch on the Apple TV, where a rating takes the detour over the phone.
 enum ReviewPrompt {
     private static let watchedKey = "watchedToEnd"
     private static let askedVersionKey = "reviewAskedVersion"
@@ -19,16 +19,26 @@ enum ReviewPrompt {
     /// How many films and episodes ran to the end on this device; the Apple TV's page names the number.
     static var finishedTitles: Int { UserDefaults.standard.integer(forKey: watchedKey) }
 
-    /// Whether to ask now; remembers the version it asked in. The Apple TV has no system request, so Jelly shows its own
-    /// page there – only once ever, not with every update.
-    static func shouldAsk() -> Bool {
+    private static let daysKey = "daysOpened"
+
+    /// The app came to the front: counts the days, not the times.
+    static func noteOpened(now: Date = Date()) {
+        let defaults = UserDefaults.standard, day = Int(now.timeIntervalSince1970 / 86_400)
+        let days = defaults.array(forKey: daysKey) as? [Int] ?? []
+        if !days.contains(day), days.count < 3 { defaults.set(days + [day], forKey: daysKey) }
+    }
+
+    enum Moment { case finished, remote, regular }
+
+    /// Whether to ask now; remembers that it did. The key holds the version it asked in, from when that could happen once per version.
+    static func shouldAsk(_ moment: Moment = .finished) -> Bool {
         let defaults = UserDefaults.standard
-        #if os(tvOS)
-        let asked = defaults.string(forKey: askedVersionKey) != nil
-        #else
-        let asked = defaults.string(forKey: askedVersionKey) == JellyfinClient.version
-        #endif
-        guard lastFinished, defaults.integer(forKey: watchedKey) >= 1, !asked else { return false }
+        guard defaults.string(forKey: askedVersionKey) == nil else { return false }
+        switch moment {
+        case .finished: guard lastFinished else { return false }
+        case .remote: break
+        case .regular: guard (defaults.array(forKey: daysKey) ?? []).count >= 3 else { return false }
+        }
         defaults.set(JellyfinClient.version, forKey: askedVersionKey)
         return true
     }

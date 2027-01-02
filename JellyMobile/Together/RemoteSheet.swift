@@ -157,7 +157,7 @@ struct RemoteSheet: View {
 
     var body: some View {
         if let (client, account) = model.account(origin) {
-            RemoteScreen(remote: RemoteControl(session: session, client: client, userID: account.userID))
+            RemoteScreen(remote: RemoteControl(session: session, client: client, userID: account.userID)) { model.remoteWasUsed += 1 }
         }
     }
 }
@@ -168,7 +168,13 @@ private struct RemoteScreen: View {
     @State private var scrub: Double?
     @State private var presses = 0
 
-    init(remote: @autoclosure @escaping () -> RemoteControl) { _remote = StateObject(wrappedValue: remote()) }
+    /// Closed after it steered a film that plays.
+    let onUsed: () -> Void
+
+    init(remote: @autoclosure @escaping () -> RemoteControl, onUsed: @escaping () -> Void) {
+        _remote = StateObject(wrappedValue: remote())
+        self.onUsed = onUsed
+    }
 
     private var name: String { remote.session.title }
 
@@ -212,6 +218,7 @@ private struct RemoteScreen: View {
         .presentationDetents([.height(590), .large])
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.impact(weight: .light), trigger: presses)
+        .onDisappear { if presses > 0, remote.item != nil { onUsed() } }
         .task { await remote.run() }
     }
 
