@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ItemDetailView: View {
     let item: BaseItem
+    /// The season to begin with, when the page was opened for one.
+    var seasonID: String?
     @EnvironmentObject private var model: AppModel
     @Environment(\.openItem) private var openItem
     @State private var details: BaseItem?
@@ -302,7 +304,7 @@ struct ItemDetailView: View {
                 seasons = try await seasonsRequest
                 nextUp = await nextRequest?.first
                 if selectedSeason == nil {
-                    selectedSeason = nextUp?.seasonId ?? seasons.first { !$0.isWatched }?.id ?? seasons.first?.id
+                    selectedSeason = seasonID ?? nextUp?.seasonId ?? seasons.first { !$0.isWatched }?.id ?? seasons.first?.id
                 } else {
                     await loadEpisodes()
                 }

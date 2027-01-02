@@ -243,11 +243,11 @@ struct MobileItemActions: View {
         // "Weiterschauen" and "Als Nächstes": jump to the series to pick another season or episode.
         if item.isEpisode, let seriesID = item.seriesId {
             Button {
-                Task {
-                    guard let (client, session) = model.account(item.origin),
-                          let series = try? await client.item(user: session.userID, id: seriesID) else { return }
-                    openItem(series)
-                }
+                // With the season of this episode, not the one that would come next.
+                var season = item.related(id: item.seasonId ?? seriesID, name: item.seriesName ?? item.name, type: item.seasonId == nil ? "Series" : "Season")
+                season.seriesId = item.seasonId == nil ? nil : seriesID
+                season.seriesName = item.seriesName
+                openItem(season)
             } label: { Label("Staffel wählen", systemImage: "list.number") }
         }
         if let row { HideActions(item: item, row: row) }

@@ -141,7 +141,8 @@ extension JellyfinClient {
     /// with the chosen audio track and without subtitles (those are saved separately).
     func downloadURL(itemID: String, source: MediaSource, quality: DownloadQuality, audioIndex: Int?) -> URL {
         guard let videoBitrate = quality.videoBitrate, let maxWidth = quality.maxWidth, let maxHeight = quality.maxHeight else {
-            return url("Items/\(itemID)/Download", query: ["mediaSourceId": source.id])
+            // Every version has a number of its own, and only that one counts here: the server ignores `mediaSourceId`.
+            return url("Items/\(source.id)/Download")
         }
         var query = [
             "Static": "false", "MediaSourceId": source.id, "DeviceId": deviceID, "PlaySessionId": UUID().uuidString,

@@ -304,7 +304,7 @@ struct CoreChecks {
         precondition(converted.contains("Videos/9/stream.mp4") && converted.contains("MaxHeight=1080") && converted.contains("AudioStreamIndex=1")
             && converted.contains("SubtitleMethod=Drop") && !converted.contains("Static=true"))
         precondition(JellyfinClient(server: URL(string: "https://example.com")!, deviceID: "d")
-            .downloadURL(itemID: "9", source: film, quality: .original, audioIndex: nil).path == "/Items/9/Download")
+            .downloadURL(itemID: "9", source: film, quality: .original, audioIndex: nil).path == "/Items/\(film.id)/Download", "The chosen version, not the title's main one")
         // Connection failures name the server and what happened instead of the system's bare "request timed out".
         precondition(JellyError.connection(code: URLError.timedOut.rawValue, host: "192.168.1.10:8096", seconds: 20).errorDescription
             == "Der Server 192.168.1.10:8096 hat 20 Sekunden lang nicht geantwortet.")

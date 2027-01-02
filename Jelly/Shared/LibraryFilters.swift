@@ -125,6 +125,10 @@ struct LibraryFilterMenu: View {
         } label: {
             Label(title, systemImage: filters.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
         }
+        #if os(iOS)
+        // Several filters in a row: every tick redraws the menu, so the whole one has to stay, not only its genres.
+        .menuActionDismissBehavior(.disabled)
+        #endif
         // tvOS doesn't name a menu after its label.
         .accessibilityLabel(title)
     }

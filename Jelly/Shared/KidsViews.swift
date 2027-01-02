@@ -10,14 +10,20 @@ struct PINPad: View {
     @State private var digits = ""
     @State private var shake = 0
 
-    #if os(tvOS)
-    private let keySize: CGFloat = 110, spacing: CGFloat = 24
-    #else
-    private let keySize: CGFloat = 78, spacing: CGFloat = 16
-    #endif
-
     var body: some View {
-        VStack(spacing: 28) {
+        #if os(tvOS)
+        pad(key: 110, spacing: 24)
+        #else
+        // A phone held sideways has room for the small keys only.
+        ViewThatFits(in: .vertical) {
+            pad(key: 78, spacing: 16)
+            pad(key: 52, spacing: 8, tight: true)
+        }
+        #endif
+    }
+
+    private func pad(key keySize: CGFloat, spacing: CGFloat, tight: Bool = false) -> some View {
+        VStack(spacing: tight ? 10 : 28) {
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
             if let subtitle { Text(subtitle).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             HStack(spacing: 18) {
@@ -28,17 +34,17 @@ struct PINPad: View {
             .modifier(Shake(amount: CGFloat(shake)))
             VStack(spacing: spacing) {
                 ForEach([[1, 2, 3], [4, 5, 6], [7, 8, 9]], id: \.self) { row in
-                    HStack(spacing: spacing) { ForEach(row, id: \.self) { key(String($0)) } }
+                    HStack(spacing: spacing) { ForEach(row, id: \.self) { key(String($0), keySize) } }
                 }
                 HStack(spacing: spacing) {
                     if let onCancel {
-                        Button(action: onCancel) { label("xmark") }.accessibilityLabel(Text("Abbrechen"))
+                        Button(action: onCancel) { label("xmark", keySize) }.accessibilityLabel(Text("Abbrechen"))
                     } else {
                         // As wide as the other keys with everything the system adds around a button.
-                        Button {} label: { label("xmark") }.hidden().disabled(true)
+                        Button {} label: { label("xmark", keySize) }.hidden().disabled(true)
                     }
-                    key("0")
-                    Button { digits = String(digits.dropLast()) } label: { label("delete.left") }
+                    key("0", keySize)
+                    Button { digits = String(digits.dropLast()) } label: { label("delete.left", keySize) }
                         .accessibilityLabel(Text("Löschen"))
                 }
             }
@@ -46,15 +52,15 @@ struct PINPad: View {
             .buttonStyle(.plain)
             #endif
         }
-        .padding(30)
+        .padding(tight ? 10 : 30)
     }
 
-    private func label(_ symbol: String) -> some View {
+    private func label(_ symbol: String, _ keySize: CGFloat) -> some View {
         Image(systemName: symbol).font(.title2).frame(width: keySize, height: keySize)
             .background(.white.opacity(0.08), in: Circle())
     }
 
-    private func key(_ digit: String) -> some View {
+    private func key(_ digit: String, _ keySize: CGFloat) -> some View {
         Button { press(digit) } label: {
             Text(digit).font(.system(size: keySize * 0.4, weight: .medium, design: .rounded))
                 .frame(width: keySize, height: keySize).background(.white.opacity(0.08), in: Circle())

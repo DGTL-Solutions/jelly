@@ -101,6 +101,7 @@ private struct LibraryCapsuleButtonStyle: ButtonStyle {
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(minHeight: 48)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
             .foregroundStyle(prominent ? Color.black : Color.white)
             .background {
@@ -222,6 +223,7 @@ private struct LibraryShelf<Items: RandomAccessCollection, Card: View>: View whe
             }
             .font(.title3.weight(.bold))
             .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .accessibilityAddTraits(.isHeader)
             .padding(.horizontal, layout.edge)
 

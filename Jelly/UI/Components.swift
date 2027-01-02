@@ -16,6 +16,8 @@ extension EnvironmentValues {
 
 enum Route: Hashable {
     case item(BaseItem)
+    /// A series with one of its seasons selected.
+    case season(BaseItem, id: String)
     case library(BaseItem)
     case person(Person)
     /// A title of "Meine Liste" that isn't in the library yet, on its Jellyseerr page.
@@ -34,6 +36,7 @@ struct BrowseStack<Root: View>: View {
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .item(let item): ItemDetailView(item: item)
+                    case .season(let series, let id): ItemDetailView(item: series, seasonID: id)
                     case .library(let library): LibraryGridView(library: library)
                     case .person(let person): PersonView(person: person)
                     case .wish(let title): SeerrDetailView(title: title).toolbar(.hidden, for: .tabBar)
@@ -45,7 +48,7 @@ struct BrowseStack<Root: View>: View {
             if item.isFolder && item.type != "Season" {
                 path.append(.library(item))
             } else if item.type == "Season", let seriesID = item.seriesId {
-                path.append(.item(item.related(id: seriesID, name: item.seriesName ?? item.name, type: "Series")))
+                path.append(.season(item.related(id: seriesID, name: item.seriesName ?? item.name, type: "Series"), id: item.id))
             } else {
                 path.append(.item(item))
             }
@@ -177,11 +180,11 @@ struct ItemActions: View {
         // "Weiterschauen" and "Als Nächstes": jump to the series to pick another season or episode.
         if item.isEpisode, let seriesID = item.seriesId {
             Button {
-                Task {
-                    guard let (client, session) = model.account(item.origin),
-                          let series = try? await client.item(user: session.userID, id: seriesID) else { return }
-                    openItem(series)
-                }
+                // With the season of this episode, not the one that would come next.
+                var season = item.related(id: item.seasonId ?? seriesID, name: item.seriesName ?? item.name, type: item.seasonId == nil ? "Series" : "Season")
+                season.seriesId = item.seasonId == nil ? nil : seriesID
+                season.seriesName = item.seriesName
+                openItem(season)
             } label: { Label("Staffel wählen", systemImage: "list.number") }
         }
         if let row { HideActions(item: item, row: row) }

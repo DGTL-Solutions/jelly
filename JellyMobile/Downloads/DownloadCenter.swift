@@ -172,10 +172,8 @@ final class DownloadCenter: NSObject, ObservableObject {
     /// session. `audioLanguage` picks the track a converted copy keeps.
     func start(_ item: BaseItem, sourceID: String? = nil, quality: DownloadQuality, client: JellyfinClient, session: Session, audioLanguage: String?) async throws {
         let user = session.userID
-        if let existing = record(itemID: item.id, profileKey: session.key) {
-            guard existing.state == .failed else { return }
-            remove(existing)
-        }
+        let existing = record(itemID: item.id, profileKey: session.key)
+        if let existing, existing.state != .failed { return }
         let itemData = try await client.itemData(user: user, id: item.id)
         let full = try JSONDecoder.jellyfin.decode(BaseItem.self, from: itemData)
         let infoData = try await client.playbackInfoData(user: user, itemID: item.id, mediaSourceID: nil)
@@ -202,6 +200,8 @@ final class DownloadCenter: NSObject, ObservableObject {
             record.take(viewing)
             record.needsSync = true
         }
+        // Only now: a second attempt without a connection must not lose the entry.
+        if let existing { remove(existing) }
         records.append(record)
         persist()
 

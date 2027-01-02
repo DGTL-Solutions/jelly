@@ -317,6 +317,7 @@ private struct DiscoverHome: View {
             async let mine = try? client.myRequests(userID: account.userID)
             let loadingTitles = await titles(for: Self.loading(await approved ?? []), client: client)
             let wishedTitles = await titles(for: Array((await mine ?? []).prefix(12)), client: client)
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.35)) {
                 shelves = rest
                 loading = loadingTitles

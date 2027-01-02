@@ -344,11 +344,16 @@ private struct DownloadRow: View {
         }
         .buttonStyle(.plain)
         .swipeActions {
+            if record.state == .failed {
+                Button { retry() } label: { Label("Erneut versuchen", systemImage: "arrow.clockwise") }.tint(Theme.accent)
+            }
             Button(role: .destructive) { downloads.remove(record) } label: { Label("Löschen", systemImage: "trash") }
         }
         .contextMenu {
             if record.state == .finished {
                 Button { play() } label: { Label("Abspielen", systemImage: "play.fill") }
+            } else if record.state == .failed {
+                Button { retry() } label: { Label("Erneut versuchen", systemImage: "arrow.clockwise") }
             }
             Button(role: .destructive) { downloads.remove(record) } label: {
                 Label(record.state == .finished ? "Löschen" : "Abbrechen", systemImage: "trash")
@@ -377,6 +382,16 @@ private struct DownloadRow: View {
                 Text("\(DownloadPlanner.size(record.receivedBytes)) von \(record.quality == .original ? "" : "≈ ")\(DownloadPlanner.size(record.expectedBytes))")
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    /// The same version in the same quality again.
+    private func retry() {
+        let origin = record.profileKey == model.session?.key ? nil : record.profileKey
+        guard let item = downloads.item(record), let (client, session) = model.account(origin) else { return }
+        Task {
+            try? await downloads.start(item, sourceID: record.sourceID, quality: record.quality, client: client, session: session,
+                                       audioLanguage: model.languages(of: origin).audio)
         }
     }
 
