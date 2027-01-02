@@ -216,6 +216,9 @@ struct HomeView: View {
             let favorites = await favoritesRequest?.items ?? []
             let collections = await collectionsRequest?.items ?? []
             let playlists = await playlistsRequest?.items ?? []
+            // Behind a film nothing changes, also not while the player slides away: a card that goes meanwhile takes the focus
+            // along, and afterwards nothing on the page looks chosen.
+            while loaded, model.playback != nil || Self.isCovered { try await Task.sleep(for: .milliseconds(300)) }
             try Task.checkCancellation()
             if let profile, client.cache == .store { model.bringBack(continuing.playedAgain, asked: hidden, in: profile) }
             withAnimation(.easeOut(duration: 0.35)) {
@@ -233,6 +236,11 @@ struct HomeView: View {
                 error = nil
             }
         }
+    }
+
+    /// The player or another full page lies over this one, or is just leaving.
+    private static var isCovered: Bool {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.contains { $0.presentedViewController != nil }
     }
 
     private static func pickFeatured(_ rows: [LatestRow]) -> [BaseItem] {
