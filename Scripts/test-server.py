@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A throwaway Jellyfin with an invented library for the click tests (JellyUITests, JellyTVUITests).
 
-  Scripts/test-server.py <folder>    creates films with ffmpeg, starts Jellyfin from <folder>/jellyfin on port 18099, signs
-                                     up demo/demo and returns once the library is complete. Needs macOS and ffmpeg.
+  Scripts/test-server.py <folder>    creates films with ffmpeg, starts a fresh Jellyfin on port 18099, signs
+                                     up demo/demo and returns once the library is complete. Needs ffmpeg, on Linux also Docker.
 """
 import json, os, subprocess, sys, time, urllib.parse, urllib.request
 
@@ -70,19 +70,25 @@ for number, title in enumerate(EPISODES, 1):
 with open(f"{show}/tvshow.nfo", "w") as file:
     file.write(f"<tvshow><title>{SERIES}</title><year>2022</year><mpaa>FSK-6</mpaa></tvshow>")
 
-program = f"{ROOT}/jellyfin"
-if not os.path.exists(program):
-    os.makedirs(program)
-    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", f"{ROOT}/jellyfin.tar.xz", PACKAGE], check=True)
-    subprocess.run(["tar", "-xf", f"{ROOT}/jellyfin.tar.xz", "-C", program, "--strip-components", "1"], check=True)
-os.makedirs(f"{ROOT}/config", exist_ok=True)
-with open(f"{ROOT}/config/network.xml", "w") as file:
-    file.write(f"<NetworkConfiguration><InternalHttpPort>{PORT}</InternalHttpPort><PublicHttpPort>{PORT}</PublicHttpPort>"
-               "<AutoDiscovery>false</AutoDiscovery></NetworkConfiguration>")
-ffmpeg = subprocess.run(["which", "ffmpeg"], capture_output=True, text=True, check=True).stdout.strip()
-subprocess.Popen([f"{program}/jellyfin", "--datadir", f"{ROOT}/data", "--configdir", f"{ROOT}/config", "--cachedir", f"{ROOT}/cache",
-                  "--logdir", f"{ROOT}/log", "--webdir", f"{program}/jellyfin-web", "--ffmpeg", ffmpeg],
-                 stdout=open(f"{ROOT}/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+if sys.platform == "linux":
+    # In Docker, with the films under the same path, so the rest is the same for both.
+    subprocess.run(["docker", "rm", "-f", "jelly-klicktests"], capture_output=True)
+    subprocess.run(["docker", "run", "-d", "--rm", "--name", "jelly-klicktests", "-p", f"{PORT}:8096", "-v", f"{media}:{media}:ro", f"jellyfin/jellyfin:{VERSION}"],
+                   check=True, stdout=subprocess.DEVNULL)
+else:
+    program = f"{ROOT}/jellyfin"
+    if not os.path.exists(program):
+        os.makedirs(program)
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", f"{ROOT}/jellyfin.tar.xz", PACKAGE], check=True)
+        subprocess.run(["tar", "-xf", f"{ROOT}/jellyfin.tar.xz", "-C", program, "--strip-components", "1"], check=True)
+    os.makedirs(f"{ROOT}/config", exist_ok=True)
+    with open(f"{ROOT}/config/network.xml", "w") as file:
+        file.write(f"<NetworkConfiguration><InternalHttpPort>{PORT}</InternalHttpPort><PublicHttpPort>{PORT}</PublicHttpPort>"
+                   "<AutoDiscovery>false</AutoDiscovery></NetworkConfiguration>")
+    ffmpeg = subprocess.run(["which", "ffmpeg"], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.Popen([f"{program}/jellyfin", "--datadir", f"{ROOT}/data", "--configdir", f"{ROOT}/config", "--cachedir", f"{ROOT}/cache",
+                      "--logdir", f"{ROOT}/log", "--webdir", f"{program}/jellyfin-web", "--ffmpeg", ffmpeg],
+                     stdout=open(f"{ROOT}/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
 
 server = Server()
 wait("Jellyfin startet nicht", lambda: "StartupWizardCompleted" in server("GET", "/System/Info/Public"))

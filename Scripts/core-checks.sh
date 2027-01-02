@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Checks the core logic (Scripts/CoreChecks.swift) on the Mac, without a simulator. Used by hand and by GitHub Actions.
+# Checks the core logic (Scripts/CoreChecks.swift) on the Mac, without a simulator. Takes about a minute.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT

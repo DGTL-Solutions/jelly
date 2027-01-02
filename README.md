@@ -146,9 +146,9 @@ xcodebuild -project Jelly.xcodeproj -scheme Jelly -configuration Release -destin
 
 Drei Stufen:
 
-1. **Bei jeder Änderung** (`.github/workflows/tests.yml`, bei Pull Requests und auf `main`): Kernprüfungen und alle drei Apps bauen.
-2. **Ebenfalls automatisch:** rund 20 Klicktests mit iPhone und Apple TV im Simulator (`JellyUITests/ClickTests.swift`, `JellyTVUITests/RemoteTests.swift`) gegen einen Jellyfin-Server mit erfundener Mediathek (`Scripts/test-server.py`). Schlägt einer fehl, liegt der Bericht mit Bildern beim Lauf.
-3. **Nur bei großen Updates:** die vollständige Liste von Hand, jede Seite und jede Art von Medien auf jedem Gerät. Was Simulatoren nicht können (AirPlay, HDR, FaceTime, Käufe), auf echten Geräten.
+1. **Nach jeder Änderung:** `Scripts/core-checks.sh`, dann alle drei Apps bauen.
+2. **Vor jedem Zusammenführen:** rund 20 Klicktests auf iPhone und Apple TV (`JellyUITests/ClickTests.swift`, `JellyTVUITests/RemoteTests.swift`) gegen einen Jellyfin-Server mit erfundener Mediathek. `Scripts/test-server.py <Ordner>` startet ihn, `xcodebuild test -scheme JellyMobile -only-testing:JellyUITests/ClickTests` bzw. `-scheme Jelly` klickt durch.
+3. **Bei großen Updates:** die vollständige Liste von Hand, jede Seite und jede Art von Medien auf jedem Gerät. Was Simulatoren nicht können (AirPlay, HDR, FaceTime, Käufe), auf echten Geräten.
 
 **Auf dem Fernseher:** Einstellungen › Diagnose › Diagnose-Overlay zeigt im Player live Weg, Datei, tatsächliches Ausgabe-Bild und -Ton, ankommende Datenrate, gemessene Leitung, Bedarf, Puffer, Hänger, verlorene Bilder und A/V-Sync samt Klartext-Urteil. Dort gibt es auch das Protokoll; die ausführliche Verbindungsanalyse liegt unter Einstellungen › Verbindung.
 
