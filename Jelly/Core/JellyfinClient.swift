@@ -230,7 +230,8 @@ struct JellyfinClient: Sendable {
     }
 
     func nextUpPage(user: String, seriesID: String? = nil, start: Int = 0, limit: Int, fields: String? = nil) async throws -> Page {
-        var extra = ["EnableResumable": "false"]
+        // In the row, begun episodes stand in "Weiterschauen" already. Asked for one series, the begun episode is the answer.
+        var extra = ["EnableResumable": seriesID == nil ? "false" : "true"]
         if let seriesID { extra["SeriesId"] = seriesID }
         return try await page("Shows/NextUp", user: user, extra, start: start, limit: limit, fields: fields)
     }

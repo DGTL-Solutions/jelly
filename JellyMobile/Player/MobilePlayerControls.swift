@@ -133,7 +133,7 @@ struct PlayerControlsOverlay: View {
                     Text(chapter).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                PlayerReplayButton(named: horizontalSizeClass != .compact || verticalSizeClass == .compact,
+                PlayerReplayButton(wide: horizontalSizeClass != .compact || verticalSizeClass == .compact,
                                    active: player.replay != nil, together: player.isInGroup) { ui.whatWasSaid() }
                 PlayerGlassButton(systemImage: "captions.bubble", label: String(localized: "Untertitel")) {
                     ui.openPanel(.subtitles)
@@ -316,11 +316,13 @@ struct PlayerGlassButton: View {
 
 /// "Was wurde gesagt?" With its name where there is room, otherwise the speech bubble alone.
 struct PlayerReplayButton: View {
-    let named: Bool
+    let wide: Bool
     /// A replay is running.
     let active: Bool
     let together: Bool
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var named: Bool { wide && !textSize.isAccessibilitySize }
 
     var body: some View {
         Button(action: action) {

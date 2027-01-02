@@ -66,7 +66,7 @@ struct Replay: Equatable {
     mutating func follow(_ time: Double, lines: () -> [SpokenLine]) -> Bool {
         guard landed else {
             landed = time < mark - 0.5
-            return !landed && time > mark + 5
+            return !landed && time > mark + 20
         }
         if time < mark { return time < mark - 120 }
         let end = lines().filter { $0.start < mark && $0.end > mark }.map(\.end).max() ?? mark

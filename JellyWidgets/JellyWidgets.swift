@@ -124,10 +124,14 @@ private struct TileView: View {
 
     private var poster: some View {
         ZStack(alignment: .bottomLeading) {
+            // As an overlay: a wide picture on its own would make the stack wider than the widget and push the text out.
             Color.white.opacity(0.08)
-            if let data = tile.image, let image = UIImage(data: data) {
-                Image(uiImage: image).resizable().scaledToFill()
-            }
+                .overlay {
+                    if let data = tile.image, let image = UIImage(data: data) {
+                        Image(uiImage: image).resizable().scaledToFill()
+                    }
+                }
+                .clipped()
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
             labels.padding(10)
         }

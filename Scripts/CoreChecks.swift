@@ -693,7 +693,7 @@ extension CoreChecks {
         precondition(!replay.follow(200) { spoken } && !replay.follow(202.9) { spoken } && replay.follow(203) { spoken })
         precondition(replay.follow(200) { [] } && replay.follow(204) { [line(9, 198, 230, "Lied")] } && replay.follow(60) { [] })
         var missed = Replay(mark: 200)
-        precondition(!missed.follow(204.9) { [] } && missed.follow(205.1) { [] })
+        precondition(!missed.follow(219.9) { [] } && missed.follow(220.1) { [] })
         // The track to read along with: spoken language, the viewer's, any; never forced or signs; text before pictures.
         func sub(_ index: Int, _ language: String?, _ codec: String = "subrip", forced: Bool = false, title: String? = nil) -> MediaStream {
             MediaStream(type: "Subtitle", index: index, codec: codec, language: language, title: title, isForced: forced)

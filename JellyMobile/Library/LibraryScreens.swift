@@ -1389,6 +1389,7 @@ struct SearchScreen: View {
 
 struct ItemDetailScreen: View {
     let item: BaseItem
+    @Environment(\.dynamicTypeSize) private var textSize
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var myList: MyList
     @Environment(\.openMobileItem) private var openItem
@@ -1646,14 +1647,15 @@ struct ItemDetailScreen: View {
 
     @ViewBuilder private var actions: some View {
         let resumeItem: BaseItem? = current.isSeries ? nextUp : current
-        if wide {
+        if wide, !textSize.isAccessibilitySize {
             HStack(spacing: 12) {
                 playButtons
                 iconButtons
             }
         } else {
             VStack(spacing: 12) {
-                HStack(spacing: 12) { playButtons }
+                let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                row { playButtons }
                 // Up to six buttons, and they grow with the text size: with the time left on one line, on their own, or on two lines.
                 ViewThatFits(in: .horizontal) {
                     if let resumeItem, let remaining = resumeItem.remainingText {
