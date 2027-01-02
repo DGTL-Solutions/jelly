@@ -1654,7 +1654,8 @@ struct ItemDetailScreen: View {
             }
         } else {
             VStack(spacing: 12) {
-                let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                // "Fortsetzen S1 · F3" needs the whole width.
+                let row = textSize.isAccessibilitySize || (current.isSeries && (nextUp?.progress ?? 0) > 0) ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
                 row { playButtons }
                 // Up to six buttons, and they grow with the text size: with the time left on one line, on their own, or on two lines.
                 ViewThatFits(in: .horizontal) {

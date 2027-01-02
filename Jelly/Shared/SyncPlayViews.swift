@@ -48,6 +48,10 @@ struct SyncPlayGroupsView: View {
             .navigationTitle("Gemeinsam schauen")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fertig", action: onClose) } }
         }
+        #if os(tvOS)
+        // A full-screen cover is see-through there.
+        .background(Theme.background.ignoresSafeArea())
+        #endif
         .task {
             await syncPlay.refresh()
             // New groups of others appear while the list is open.

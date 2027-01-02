@@ -675,6 +675,7 @@ final class AppModel: ObservableObject {
         // (The detail page always names a version; for the others it is the title that counts.)
         // In a SyncPlay group the title starts for everyone; the server then tells each member – this device too – to open it.
         if item.origin == nil, syncPlay.group != nil {
+            groupVersion = mediaSourceID.map { (item.id, $0) }
             syncPlay.start(item, at: start)
             return
         }
@@ -700,11 +701,16 @@ final class AppModel: ObservableObject {
         playback = PlaybackRequest(item: item, fromBeginning: seconds == 0, startSeconds: seconds)
     }
 
+    private var groupVersion: (item: String, version: String)?
+
     /// The SyncPlay group picked a title: open it at the group's second and wait for the others.
     func playForGroup(itemID: String, seconds: Double) async {
         guard purchases.access.canPlay else { showsPaywall = true; return }
         guard let item = await linked(itemID) else { return }
-        playback = PlaybackRequest(item: item, startSeconds: seconds, startsPaused: true)
+        // Whoever picked the title watches the version picked; the others get the usual one.
+        let version = groupVersion?.item == itemID ? groupVersion?.version : nil
+        groupVersion = nil
+        playback = PlaybackRequest(item: item, mediaSourceID: version, startSeconds: seconds, startsPaused: true)
     }
 
     /// A group exists on this device, whether or not the title that plays belongs to it (`PlayerController.isInGroup`).

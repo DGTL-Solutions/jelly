@@ -954,7 +954,8 @@ final class PlayerController: ObservableObject {
     func groupPause(at seconds: Double? = nil) {
         followGroup()
         wants(false)
-        aether?.pause()
+        // The server answers every jump during a pause with another pause; the new picture may just be drawing.
+        if !restoring { aether?.pause() }
         if let seconds, abs(seconds - currentTime) > 1 { Task { await groupSeek(to: seconds) } }
     }
 
@@ -964,13 +965,16 @@ final class PlayerController: ObservableObject {
         position = target
         lastSeek = Date()
         agreed = nil
+        seeksUnderWay += 1
         await aether?.seek(to: target)
+        seeksUnderWay -= 1
         oldPicture = (aether?.softwareHostFramesEnqueued ?? 0, softwareClock)
         catchUpSubtitle()
         // A jump while the film runs is a short pause too until everyone is ready; only a real one needs the picture drawn.
         Task {
             try? await Task.sleep(for: .seconds(1.5))
-            if !wish, position == target { await showPausedPicture() }
+            // The clock lands a little beside the target, so "the same" means within a second.
+            if !wish, seeksUnderWay == 0, abs(position - target) < 1 { await showPausedPicture() }
         }
     }
 
