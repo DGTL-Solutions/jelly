@@ -137,13 +137,18 @@ Ziel `JellyMac`: die Bildschirme der iPhone- und iPad-App in einem Mac-Fenster. 
 ## Prüfen
 
 ```sh
-# Kernlogik ohne tvOS-Runtime
-xcrun swiftc -parse-as-library Jelly/Core/Models.swift Jelly/Core/JellyfinClient.swift Jelly/Core/PlaybackSupport.swift \
-  Jelly/Core/ServerDiscovery.swift Jelly/Core/IMDbRatings.swift Jelly/Core/NetworkProbe.swift Jelly/Core/Diagnostics.swift Jelly/Core/IntroDetector.swift Jelly/Core/Seerr.swift Jelly/Core/SeerrAdmin.swift Jelly/Core/Servarr.swift Jelly/Core/JellyfinAdmin.swift Jelly/Core/RemoteSubtitles.swift Jelly/Core/Access.swift Jelly/Core/Downloads.swift Jelly/Core/KidsPIN.swift Jelly/Core/SecureStore.swift Jelly/Core/EpisodeWatcher.swift Jelly/Core/Artwork.swift Jelly/Core/ServerMerge.swift Jelly/Core/RemoteTimeline.swift Jelly/Core/SyncDocument.swift Jelly/Core/SyncCenter.swift Jelly/Core/HiddenTitles.swift Jelly/Core/TrackRules.swift Jelly/Core/Replay.swift Jelly/Core/SubtitleLane.swift Jelly/Core/PreparedEpisode.swift Jelly/Core/OfflineViewings.swift Jelly/Core/Extras.swift Jelly/Core/Bookmark.swift Jelly/Core/PlaybackSpeed.swift Jelly/Shared/LibraryFilters.swift Scripts/CoreChecks.swift -o /tmp/jelly-core-checks && /tmp/jelly-core-checks
+# Kernlogik ohne Simulator
+Scripts/core-checks.sh
 
 # Gerätebuild ohne Signierung
 xcodebuild -project Jelly.xcodeproj -scheme Jelly -configuration Release -destination 'generic/platform=tvOS' CODE_SIGNING_ALLOWED=NO build
 ```
+
+Drei Stufen:
+
+1. **Nach jeder Änderung:** `Scripts/core-checks.sh`, dann alle drei Apps bauen.
+2. **Vor jedem Zusammenführen:** rund 20 Klicktests auf iPhone und Apple TV (`JellyUITests/ClickTests.swift`, `JellyTVUITests/RemoteTests.swift`) gegen einen Jellyfin-Server mit erfundener Mediathek. `Scripts/test-server.py <Ordner>` startet ihn, `xcodebuild test -scheme JellyMobile -only-testing:JellyUITests/ClickTests` bzw. `-scheme Jelly` klickt durch.
+3. **Bei großen Updates:** die vollständige Liste von Hand, jede Seite und jede Art von Medien auf jedem Gerät. Was Simulatoren nicht können (AirPlay, HDR, FaceTime, Käufe), auf echten Geräten.
 
 **Auf dem Fernseher:** Einstellungen › Diagnose › Diagnose-Overlay zeigt im Player live Weg, Datei, tatsächliches Ausgabe-Bild und -Ton, ankommende Datenrate, gemessene Leitung, Bedarf, Puffer, Hänger, verlorene Bilder und A/V-Sync samt Klartext-Urteil. Dort gibt es auch das Protokoll; die ausführliche Verbindungsanalyse liegt unter Einstellungen › Verbindung.
 

@@ -257,9 +257,19 @@ targets:
     type: bundle.ui-testing
     platform: iOS
     deploymentTarget: '18.0'
-    sources: [JellyUITests]
+    sources: [JellyUITests, UITestSupport]
     dependencies:
       - target: JellyMobile
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(JELLY_BUNDLE_ID).uitests
+  JellyTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources: [JellyTVUITests, UITestSupport]
+    dependencies:
+      - target: Jelly
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
@@ -271,6 +281,8 @@ schemes:
         JellyMobile: all
         JellyUITests: [test]
     test:
+      language: de
+      region: DE
       targets: [JellyUITests]
   JellyMac:
     build:
@@ -281,5 +293,8 @@ schemes:
       targets:
         Jelly: all
         JellyTests: [test]
+        JellyTVUITests: [test]
     test:
-      targets: [JellyTests]
+      language: de
+      region: DE
+      targets: [JellyTests, JellyTVUITests]
