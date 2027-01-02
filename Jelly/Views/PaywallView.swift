@@ -6,6 +6,7 @@ import CoreImage.CIFilterBuiltins
 /// per period, the trial and what follows it, automatic renewal and how to cancel, plus the terms of use and the
 /// privacy policy.
 struct PaywallView: View {
+    @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var purchases: Purchases
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Choice?
@@ -33,7 +34,7 @@ struct PaywallView: View {
                     .focused($focused, equals: .subscribe)
                 }
                 // Subscribers and trial users may switch to the one-time purchase too.
-                if purchases.offersLifetime, purchases.access != .lifetime, purchases.access != .unlocked {
+                if purchases.canBuyLifetime {
                     Button { Task { await purchases.buyLifetime() } } label: {
                         Label(purchases.lifetimeTitle, systemImage: "infinity").minimumScaleFactor(0.7).frame(width: 720)
                     }
@@ -82,7 +83,8 @@ struct PaywallView: View {
             }
             .ignoresSafeArea()
         }
-        .defaultFocus($focused, purchases.access.isActive || purchases.access == .unlocked ? .later : .subscribe)
+        .onDisappear { model.wantsLifetime = false }
+        .defaultFocus($focused, model.wantsLifetime ? .lifetime : purchases.access.isActive || purchases.access == .unlocked ? .later : .subscribe)
         .onChange(of: purchases.access) { _, access in
             // Bought (trial included): straight back to where the viewer was – unless a subscription still has to be
             // cancelled, which this page says.

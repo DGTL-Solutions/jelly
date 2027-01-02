@@ -21,11 +21,13 @@ enum Access: Equatable {
     /// `entitled`: StoreKit lists an active subscription (including a billing grace period); `trialEnds`: when that
     /// period ends, if it is the free introductory offer; `everSubscribed`: the Apple ID has used this subscription before;
     /// `lifetime`: the one-time purchase is owned, which outranks whatever the subscription says.
-    static func state(entitled: Bool, trialEnds: Date?, everSubscribed: Bool, lifetime: Bool = false, now: Date = Date()) -> Access {
+    static func state(entitled: Bool, trialEnds: Date?, everSubscribed: Bool, lifetime: Bool = false, now: Date = Date(), calendar: Calendar = .current) -> Access {
         if lifetime { return .lifetime }
         if entitled {
             guard let trialEnds, trialEnds > now else { return .subscribed }
-            return .trial(daysLeft: max(1, Int((trialEnds.timeIntervalSince(now) / 86_400).rounded(.up))))
+            // Counted by the calendar, so the number fits the date Apple names as the end.
+            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: trialEnds)).day ?? 1
+            return .trial(daysLeft: max(1, days))
         }
         return everSubscribed ? .expired : .notSubscribed
     }

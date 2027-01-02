@@ -100,6 +100,8 @@ final class AppModel: ObservableObject {
     @Published var remoteWasUsed = 0
     /// The offer: trial, full version, restore.
     @Published var showsPaywall = false
+    /// The offer was opened through "Einmal kaufen": on Apple TV the focus starts there, not on the subscription.
+    var wantsLifetime = false
     /// iPhone and iPad: a finished download of the item, played instead of streaming it.
     var offlineCopy: (BaseItem) -> OfflineMedia? = { _ in nil }
 
@@ -404,6 +406,7 @@ final class AppModel: ObservableObject {
     func appReturned() {
         let away = leftAt.map { Date().timeIntervalSince($0) } ?? 0
         leftAt = nil
+        Task { await purchases.appReturned() }
         guard playback == nil, session != nil else { return }
         if away > 60 { contentChanged() }
         Task { await refreshAccount() }

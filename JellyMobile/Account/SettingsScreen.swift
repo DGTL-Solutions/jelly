@@ -396,6 +396,10 @@ struct SettingsScreen: View {
                       : purchases.trialAvailable ? String(localized: "Kostenlos testen") : String(localized: "Jahresabo abschließen"),
                       systemImage: purchases.access.isActive ? "doc.text" : "star")
             }
+            // By name: nobody looks for the one-time purchase behind "Abo, Nutzungsbedingungen & Datenschutz".
+            if purchases.canBuyLifetime {
+                Button { model.showsPaywall = true } label: { Label(purchases.lifetimeTitle, systemImage: "infinity") }
+            }
             if purchases.access.isSubscription || purchases.access == .expired || purchases.subscriptionRenews {
                 Button { managingSubscription = true } label: { Label("Abo verwalten", systemImage: "creditcard") }
             }
