@@ -27,7 +27,7 @@ struct MainView: View {
         }
         .onChange(of: model.pendingOpen) { _, item in if item != nil { tab = 0 } }
         // Back from the home screen the line to the server (remote control, SyncPlay) may have dropped.
-        .onChange(of: scenePhase) { _, phase in if phase == .active { model.connectLink(); model.refreshLists() } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { model.connectLink(); model.refreshLists(); model.checkSignIn() } }
         .fullScreenCover(isPresented: $idle.screensaverActive) { CoverWallView().environmentObject(model) }
         .fullScreenCover(isPresented: $debugAnalysis) { ConnectionAnalysisView(autoStart: true).environmentObject(model) }
         .task(id: model.session?.key) {
@@ -90,8 +90,9 @@ struct HomeView: View {
         .task(id: model.refreshID) { await load() }
         .showsMyList($listed)
         .explains($explained)
-        .onChange(of: model.pendingOpen) { _, item in
-            if let item { openItem(item); model.pendingOpen = nil }
+        // Also one that was waiting already: from another tab, this page may only appear because of it.
+        .onChange(of: model.pendingOpen, initial: true) { _, item in
+            if let item { model.openedByLink = true; openItem(item); model.pendingOpen = nil }
         }
     }
 

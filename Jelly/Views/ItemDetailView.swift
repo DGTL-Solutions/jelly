@@ -95,6 +95,15 @@ struct ItemDetailView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .defaultFocus($focus, .play)
+        // Opened by a link, the focus may still be in the tab bar that just vanished.
+        .task {
+            guard model.openedByLink else { return }
+            model.openedByLink = false
+            for _ in 0..<8 where focus == nil && !Task.isCancelled {
+                focus = .play
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
         .sheet(isPresented: $showsOverview) { OverviewSheet(item: current) }
         .fullScreenCover(isPresented: $showsGroups) { SyncPlayGroupsView(onClose: { showsGroups = false }, syncPlay: model.syncPlay) }
         .onReceive(model.syncPlay.$group) { inGroup = $0 != nil }

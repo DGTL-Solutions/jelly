@@ -240,8 +240,12 @@ final class PlayerController: ObservableObject {
     private var stalling = false
     /// Whether the current stream has played at all; errors before that mean the file, after that the connection.
     private var streamStarted = false
+    /// Where the stream that is open now began.
+    private var openedAt = 0.0
     private var reconnectAttempts = 0
     private var reconnecting = false
+    /// Between the decision to reconnect and the answer of that attempt.
+    private var reopening = false
     private var stopped = false
     /// When the picture last ran, or the viewer moved it; nil while it never started. A player that stood paused for hours
     /// and is closed then wasn't watched at that moment.
@@ -489,6 +493,7 @@ final class PlayerController: ObservableObject {
         lastBytes = nil
         externalTracks = [:]
         streamStarted = false
+        openedAt = seconds
         if engineSpeed != .normal { engineSpeed = nil }
         tracksChangedMeanwhile = false
         loadedSecond = nil
@@ -689,9 +694,9 @@ final class PlayerController: ObservableObject {
             bufferingSince = nil
             let first = !streamStarted
             streamStarted = true
+            reconnectAttempts = 0
             if reconnecting {
                 reconnecting = false
-                reconnectAttempts = 0
                 notice = nil
                 Diagnostics.log("reconnected at \(Int(position))s")
             }
@@ -741,10 +746,17 @@ final class PlayerController: ObservableObject {
             }
             isPlaying = false
             isBuffering = false
+            // Over as soon as it began, far from its end: a broken file, not a film that was watched.
+            guard streamStarted, duration - position < 30 || position - openedAt > 5 else {
+                phase = .failed(String(localized: "Die Datei konnte nicht geöffnet werden."))
+                return
+            }
             phase = .ended
         case .error(let message):
             let kind = aether?.errorInfo.map { "\($0.kind)" } ?? "?"
             Diagnostics.log("player error \(kind) at \(Int(position))s started=\(streamStarted): \(message)")
+            // The attempt under way hears of this itself.
+            if reopening { return }
             if streamStarted || reconnecting {
                 // It played before, so the file is fine: the connection dropped.
                 Task { await reconnect() }
@@ -754,7 +766,9 @@ final class PlayerController: ObservableObject {
                 quality = 0
                 Task { try? await open(originalPlan, at: position, paused: !wish) }
             } else {
-                phase = .failed(String(localized: "Die Datei konnte nicht geöffnet werden."))
+                // It had played before this attempt, so it isn't the file.
+                phase = .failed(reconnectAttempts > 0 ? String(localized: "Die Verbindung zum Server ist abgebrochen.")
+                    : String(localized: "Die Datei konnte nicht geöffnet werden."))
             }
         case .idle:
             break
@@ -1209,7 +1223,7 @@ final class PlayerController: ObservableObject {
     /// A dropped connection mid-film: open the same stream again at the same second, up to three times
     /// with growing pauses, before showing an error.
     private func reconnect() async {
-        guard !stopped, let plan else { return }
+        guard !stopped, !reopening, let plan else { return }
         guard reconnectAttempts < 3 else {
             reconnecting = false
             Diagnostics.log("reconnect gave up at \(Int(position))s")
@@ -1218,14 +1232,17 @@ final class PlayerController: ObservableObject {
         }
         reconnectAttempts += 1
         reconnecting = true
+        reopening = true
         notice = String(localized: "Verbindung unterbrochen – Jelly verbindet neu …")
         Diagnostics.log("reconnect #\(reconnectAttempts) at \(Int(position))s")
         try? await Task.sleep(for: .seconds(Double(1 << reconnectAttempts)))
         guard !stopped else { return }
         do {
             try await open(plan, at: position, paused: !wish)
+            reopening = false
         } catch {
             Diagnostics.log("reconnect #\(reconnectAttempts) failed: \(error)")
+            reopening = false
             await reconnect()
         }
     }
@@ -2075,6 +2092,15 @@ final class PlayerController: ObservableObject {
         if let offline {
             // Saved with the download: no server needed for "Intro überspringen" and "Nächste Folge".
             nextEpisode = offline.nextEpisode
+            previousEpisode = offline.previousEpisode
+            // With a connection the episode that really comes next, downloaded or not. Nobody waits for that.
+            if let seriesID = item.seriesId, item.isEpisode {
+                Task { [weak self] in
+                    guard let self, let neighbours = try? await client.neighbours(user: userID, seriesID: seriesID, of: item.id), !stopped else { return }
+                    previousEpisode = neighbours.previous ?? previousEpisode
+                    nextEpisode = neighbours.next ?? nextEpisode
+                }
+            }
             intro = offline.intro
             creditsStart = offline.creditsStart
         } else if let seriesID = item.seriesId, item.isEpisode {

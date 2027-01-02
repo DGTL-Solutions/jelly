@@ -186,7 +186,13 @@ struct MainTabs: View {
         .sheet(isPresented: $showsDownloads) { DownloadsScreen().macSheet(width: 640, height: 560) }
         .sheet(item: $pick.current) { DownloadQualitySheet(pick: $0).macSheet() }
         // Links from outside (jelly://item/…) land on the home tab's stack.
-        .onChange(of: model.pendingOpen) { _, item in if item != nil { tab = .home } }
+        .onChange(of: model.pendingOpen) { _, item in
+            if item != nil { tab = .home; showsSettings = false; showsDownloads = false }
+        }
+        // Like the player, the offer can't open over a sheet.
+        .onChange(of: model.showsPaywall) { _, shows in
+            if shows { showsSettings = false; showsDownloads = false }
+        }
         .task {
             // At once with the saved address; a second time in case only the one at home answers.
             model.refreshLists()
@@ -209,6 +215,7 @@ struct MainTabs: View {
                     await model.preferHomeNetwork()
                     model.connectLink()
                     model.refreshLists()
+                    model.checkSignIn()
                     await syncDownloads()
                 }
             }

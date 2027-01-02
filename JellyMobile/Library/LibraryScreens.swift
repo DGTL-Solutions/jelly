@@ -97,8 +97,7 @@ private struct LibraryCapsuleButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .labelStyle(.titleAndIcon)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .modifier(LibraryButtonText())
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(minHeight: 48)
@@ -116,6 +115,18 @@ private struct LibraryCapsuleButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.75 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// One line, and with the very large text sizes as many as the title needs.
+private struct LibraryButtonText: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content
+            .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
+            .minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -1323,6 +1334,8 @@ struct SearchScreen: View {
             }
             .frame(maxWidth: 700, alignment: .leading)
             .padding(.horizontal, layout.edge)
+            // The page's background is as wide as what it holds.
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -1682,7 +1695,7 @@ struct ItemDetailScreen: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        if wide, let resumeItem, let remaining = resumeItem.remainingText {
+        if wide, !textSize.isAccessibilitySize, let resumeItem, let remaining = resumeItem.remainingText {
             remainingLabel(resumeItem, remaining)
         }
         if let sources = current.mediaSources, sources.count > 1, let name = source?.name {

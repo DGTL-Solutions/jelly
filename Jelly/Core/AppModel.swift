@@ -75,6 +75,8 @@ final class AppModel: ObservableObject {
     @Published var pendingSignIn: SignInLink?
     /// Detail page to open on the start tab (Top Shelf links, debug launch arguments).
     @Published var pendingOpen: BaseItem?
+    /// For the page it opens: no card was selected before, so that page brings the focus along (Apple TV).
+    var openedByLink = false
     /// Changes after playback or watched-state edits so screens reload resume positions.
     @Published private(set) var refreshID = UUID()
     /// What "Weiterschauen" and "Nächste Folgen" leave out for the active profile.
@@ -371,14 +373,18 @@ final class AppModel: ObservableObject {
             KnownServer(id: $0.serverID ?? $0.server.absoluteString, name: $0.serverName ?? $0.server.host() ?? $0.server.absoluteString,
                         url: $0.server, version: nil)
         }
+        addsFromChoice = choosingProfile
         withAnimation { addingAccount = true; choosingProfile = false }
     }
+
+    /// "Profil hinzufügen" was chosen on "Wer schaut gerade?", so giving up leads back there.
+    private var addsFromChoice = false
 
     func cancelAddingProfile() {
         withAnimation {
             addingAccount = false
             // After the sign-in of a kids profile ended there is no profile to go back to, only the choice.
-            if session == nil { choosingProfile = true }
+            if session == nil || addsFromChoice { choosingProfile = true }
         }
     }
 
@@ -388,6 +394,12 @@ final class AppModel: ObservableObject {
             endedKids = nil
             choosingProfile = true
         }
+    }
+
+    /// Back in the app: the sign-in may have been ended on the server meanwhile. A running film is left alone.
+    func checkSignIn() {
+        guard playback == nil else { return }
+        Task { await refreshAccount() }
     }
 
     /// Validates the stored token and loads the user's preferences.

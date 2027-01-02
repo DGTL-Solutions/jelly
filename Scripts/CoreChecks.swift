@@ -379,6 +379,13 @@ struct CoreChecks {
         try checkOffline()
         try checkExtras(client)
         checkSpeed()
+        // A kids profile sees a download only when its rating is known and within the limit.
+        KidsPIN.saveTable([ParentalRating(name: "FSK-6", value: 6), ParentalRating(name: "FSK-12", value: 12)])
+        defer { SecureStore.setData(nil, for: "kids-table") }
+        var copy = DownloadRecord(id: "1", profileKey: "p", itemID: "i", name: "n", runtime: 60, quality: .original, state: .finished, expectedBytes: 1, sourceID: "s")
+        precondition(copy.isAllowed(max: nil) && !copy.isAllowed(max: "FSK-6"), "A download from before without a known rating stays out of a kids profile")
+        copy.rating = "FSK-12"
+        precondition(!copy.isAllowed(max: "FSK-6") && copy.isAllowed(max: "FSK-12"), "The age limit counts for downloads")
         print("Core checks passed: address detection, URL building, token handling, decoding, engine selection, Dolby Vision routing, HDR badges, audio language, IMDb dataset, intro detection, Jellyseerr, download progress, subscription and trial, offline downloads, film series, lists on the server, hidden titles, tracks per series, the latest viewing, extras, the viewer's own list, playback speed.")
     }
 }

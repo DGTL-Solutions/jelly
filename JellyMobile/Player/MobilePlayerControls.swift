@@ -64,6 +64,7 @@ struct PlayerControlsOverlay: View {
                 .frame(width: 44, height: 44)
                 .playerGlass(Circle())
         }
+        .modifier(BesideWindowButtons())
     }
 
     // MARK: Middle
@@ -364,5 +365,16 @@ extension View {
         } else {
             background(.ultraThinMaterial, in: shape)
         }
+    }
+}
+
+/// In a window on the iPad the system's three window buttons lie over the top left corner: the player's bar starts beside them.
+private struct BesideWindowButtons: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 26.0, *) { content.containerCornerOffset(.leading, sizeToFit: true) } else { content }
+        #else
+        content
+        #endif
     }
 }

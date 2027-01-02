@@ -196,6 +196,25 @@ struct JellyfinClient: Sendable {
         return items.filter { KidsPIN.allows($0.officialRating, max: maxRating) }
     }
 
+    /// The same for a list that may hold episodes: those mostly carry no rating of their own, their series' counts.
+    func kidsSafeEpisodes(_ items: [BaseItem], user: String) async -> [BaseItem] {
+        let safe = kidsSafe(items)
+        let series = Set(safe.compactMap(\.seriesId))
+        guard maxRating != nil, !series.isEmpty else { return safe }
+        // Series have no series above them, so this asks once. No answer: rather a gap than a title above the limit.
+        let query = ItemQuery(types: ["Series"], limit: series.count, ids: series.sorted())
+        let allowed = Set(((try? await self.items(user: user, query).items) ?? []).map(\.id))
+        return safe.filter { $0.seriesId.map(allowed.contains) ?? true }
+    }
+
+    /// What an age limit compares: the title's rating, for an episode its series' one. Empty: there is none; nil: no answer.
+    func ageRating(of item: BaseItem, user: String) async -> String? {
+        if let own = item.officialRating, !own.isEmpty { return own }
+        guard let seriesID = item.seriesId else { return "" }
+        guard let series = try? await self.item(user: user, id: seriesID) else { return nil }
+        return series.officialRating ?? ""
+    }
+
     func listQueryForTesting(_ user: String) -> [String: String] { listQuery(user) }
 
     private func listQuery(_ user: String, _ extra: [String: String] = [:]) -> [String: String] {
@@ -244,12 +263,12 @@ struct JellyfinClient: Sendable {
         let answer: ItemsResponse
         if let legacy { answer = try await get(path, legacy: legacy, query: query) } else { answer = try await get(path, query: query) }
         // No server lists extras here today; should one ever do, a trailer is still nothing to go on with.
-        return Page(items: kidsSafe(answer.items.filter { !$0.isExtra }), isLast: answer.items.count < limit)
+        return Page(items: await kidsSafeEpisodes(answer.items.filter { !$0.isExtra }, user: user), isLast: answer.items.count < limit)
     }
 
     func latest(user: String, parentID: String, limit: Int = 20) async throws -> [BaseItem] {
-        kidsSafe(try await get("Items/Latest", legacy: "Users/\(user)/Items/Latest",
-                               query: listQuery(user, ["ParentId": parentID, "Limit": "\(limit)", "GroupItems": "true"])))
+        await kidsSafeEpisodes(try await get("Items/Latest", legacy: "Users/\(user)/Items/Latest",
+                                             query: listQuery(user, ["ParentId": parentID, "Limit": "\(limit)", "GroupItems": "true"])), user: user)
     }
 
     /// Added last, watched ones too: the server leaves those out of `latest`.
@@ -294,7 +313,7 @@ struct JellyfinClient: Sendable {
         if !q.ids.isEmpty { query["Ids"] = q.ids.joined(separator: ",") }
         if let fields = q.fields { query["Fields"] = fields }
         var page: ItemsResponse = try await get("Items", query: query)
-        page.items = kidsSafe(page.items)
+        page.items = await kidsSafeEpisodes(page.items, user: user)
         return page
     }
 

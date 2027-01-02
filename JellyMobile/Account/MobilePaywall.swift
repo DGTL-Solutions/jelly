@@ -8,6 +8,7 @@ import StoreKit
 struct MobilePaywall: View {
     @EnvironmentObject private var purchases: Purchases
     @EnvironmentObject private var model: AppModel
+    @Environment(\.dynamicTypeSize) private var textSize
     private func dismiss() { model.showsPaywall = false }
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var managingSubscription = false
@@ -111,8 +112,10 @@ struct MobilePaywall: View {
                 Text(title).font(.headline)
                 Text(detail).font(.footnote).opacity(0.85)
             }
-            .lineLimit(1)
+            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(0.75)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.leading)
         }
         // Both purchase buttons start at the same edge, so their symbols and texts line up under each other.
         .padding(.leading, 10)

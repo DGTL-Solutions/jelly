@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 #if canImport(UIKit)
 import UIKit
@@ -104,11 +105,11 @@ final class DownloadCenter: NSObject, ObservableObject {
         media.viewing = viewings[record.itemID, record.profileKey]
         if let seriesID = record.seriesID {
             let order = { (r: DownloadRecord) in (r.season ?? 0) * 10_000 + (r.episode ?? 0) }
-            let next = records(profileKey: profileKey)
-                .filter { $0.seriesID == seriesID && $0.state == .finished && order($0) > order(record) }
-                .min { order($0) < order($1) }
-            media.nextEpisode = next.flatMap(self.item)
+            let saved = records(profileKey: profileKey).filter { $0.seriesID == seriesID && $0.state == .finished }
+            media.nextEpisode = saved.filter { order($0) > order(record) }.min { order($0) < order($1) }.flatMap(self.item)
             media.nextEpisode?.origin = item.origin
+            media.previousEpisode = saved.filter { order($0) < order(record) }.max { order($0) < order($1) }.flatMap(self.item)
+            media.previousEpisode?.origin = item.origin
         }
         return media
     }
@@ -194,6 +195,7 @@ final class DownloadCenter: NSObject, ObservableObject {
                                     episode: full.indexNumber, runtime: max(full.runtimeSeconds, Ticks.seconds(source.runTimeTicks)),
                                     quality: option.quality, state: .preparing, expectedBytes: option.bytes, sourceID: source.id,
                                     audioIndex: option.quality == .original ? nil : audioIndex)
+        record.rating = await client.ageRating(of: full, user: user)
         record.take(WatchState(await client.standing(full, version: source.id, user: user).userData))
         // Deleted and loaded again before the server heard of the last viewing.
         if let viewing = viewings[full.id, session.key] {
@@ -345,6 +347,12 @@ final class DownloadCenter: NSObject, ObservableObject {
                 return told
             }
         }
+        for record in records(profileKey: session.key) where record.rating == nil {
+            guard let item = item(record), let rating = await client.ageRating(of: item, user: session.userID),
+                  var current = records.first(where: { $0.id == record.id }) else { continue }
+            current.rating = rating
+            update(current)
+        }
         // The rest may have been watched elsewhere meanwhile. What is on screen right now stays as it is.
         let open = PlaybackHub.shared.player?.item.id
         let rest = records(profileKey: session.key).filter {
@@ -475,6 +483,18 @@ final class DownloadCenter: NSObject, ObservableObject {
         if let index = records.firstIndex(where: { $0.id == id }) { records[index] = record }
     }
 
+    /// A copy the server converts has no length beforehand: where the line ends early, the system takes what came for the whole film.
+    fileprivate func check(_ id: String, file: URL, bytes: Int64) async {
+        guard let record = records.first(where: { $0.id == id }) else { return }
+        if record.quality != .original, record.runtime > 60, let duration = try? await AVURLAsset(url: file).load(.duration).seconds,
+           duration.isFinite, duration > 0, duration < record.runtime * 0.95 - 5 {
+            Diagnostics.log("download cut off at \(Int(duration))s of \(Int(record.runtime))s")
+            try? FileManager.default.removeItem(at: file)
+            return finished(id, bytes: nil, error: String(localized: "Die Verbindung zum Server ist abgebrochen."))
+        }
+        finished(id, bytes: bytes, error: nil)
+    }
+
     fileprivate func finished(_ id: String, bytes: Int64?, error: String?) {
         guard var record = records.first(where: { $0.id == id }) else { return }
         if let bytes {
@@ -518,7 +538,7 @@ extension DownloadCenter: URLSessionDownloadDelegate {
             try? FileManager.default.removeItem(at: destination)
             try FileManager.default.moveItem(at: location, to: destination)
             let size = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
-            Task { @MainActor in self.finished(id, bytes: size, error: nil) }
+            Task { await self.check(id, file: destination, bytes: size) }
         } catch {
             Task { @MainActor in self.finished(id, bytes: nil, error: error.localizedDescription) }
         }

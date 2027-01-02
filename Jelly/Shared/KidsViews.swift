@@ -174,7 +174,7 @@ struct KidsSetupView: View {
                 if let rating {
                     if KidsPIN.isSet {
                         // A PIN from another kids profile is reused after one confirmation.
-                        PINPad(title: String(localized: "Bestehenden PIN eingeben"), subtitle: String(localized: "Dieselbe PIN gilt für alle Kinderprofile auf diesem Gerät."),
+                        PINPad(title: String(localized: "Bestehenden PIN eingeben"), subtitle: String(localized: "Derselbe PIN gilt für alle Kinderprofile auf diesem Gerät."),
                                onComplete: { pin in
                             guard KidsPIN.matches(pin) else { return false }
                             finish(rating, pin)

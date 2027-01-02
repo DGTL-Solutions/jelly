@@ -254,7 +254,7 @@ struct DownloadRing: View {
 extension AppModel {
     /// The current profile's downloads, with "Alle Server anzeigen" also those from the other servers.
     var shownDownloads: [DownloadRecord] {
-        shownOrigins.flatMap { DownloadCenter.shared.records(profileKey: $0 ?? session?.key) }
+        shownOrigins.flatMap { DownloadCenter.shared.records(profileKey: $0 ?? session?.key) }.filter { $0.isAllowed(max: kidsRating) }
     }
 }
 

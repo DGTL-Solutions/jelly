@@ -490,6 +490,8 @@ private struct SeerrHome: View {
                 for await (shelf, items) in group { rows[shelf] = items }
                 return rows
             }
+            // Left meanwhile: the rows are empty because nobody waited for them. The next visit asks again.
+            guard !Task.isCancelled else { loadedFor = nil; return }
             async let approved = try? client.approvedRequests()
             async let mine = try? client.myRequests(userID: account.userID)
             let loadingTitles = await titles(for: Self.loading(await approved ?? []), client: client)

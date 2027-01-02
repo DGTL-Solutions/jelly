@@ -113,6 +113,7 @@ struct OfflineMedia: Equatable, Sendable {
     var intro: ClosedRange<Double>?
     var creditsStart: Double?
     var nextEpisode: BaseItem?
+    var previousEpisode: BaseItem?
     /// The original file keeps every track at Jellyfin's index; a converted copy holds only the track it was saved with.
     var keepsStreamIndexes = true
     /// Where this device knows the title to stand, and the viewing behind it if the server hasn't heard of it.
@@ -201,6 +202,15 @@ struct DownloadRecord: Codable, Identifiable, Equatable {
     var server: WatchState?
     var added = Date()
     var error: String?
+    /// The age rating, for an episode its series' one; empty: the server has none. nil: saved before Jelly 2.6 and not asked yet.
+    var rating: String?
+
+    /// Whether a profile with this age limit (nil: none) may see it.
+    func isAllowed(max limit: String?) -> Bool {
+        guard let limit else { return true }
+        guard let rating else { return false }
+        return KidsPIN.allows(rating, max: limit)
+    }
 
     var progress: Double {
         guard state != .finished else { return 1 }

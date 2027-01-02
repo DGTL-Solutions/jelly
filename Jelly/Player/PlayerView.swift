@@ -794,6 +794,8 @@ struct PlaybackScreen: View {
                     .font(.callout).frame(width: 600)
                 }
                 .buttonStyle(PanelRowStyle())
+                // As wide as the speeds above, so "down" from the last one finds it.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .focusSection()
             }
             Text(player.speedNote).font(.callout).foregroundStyle(.secondary)

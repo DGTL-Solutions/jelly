@@ -133,11 +133,7 @@ extension JellyfinClient {
             for id in ids { group.addTask { try? await get("Items/\(id)", query: ["userId": user]) } }
             return await group.reduce(into: [BaseItem]()) { if let item = $1 { $0.append(item) } }
         }
-        guard let maxRating else { return found }
         // An episode is rated like its series, which the server only tells when asked for that.
-        let series = Set(found.compactMap(\.seriesId))
-        let query = ItemQuery(types: ["Series"], limit: max(1, series.count), ids: Array(series))
-        let allowed = series.isEmpty ? [] : Set(((try? await items(user: user, query).items) ?? []).map(\.id))
-        return found.filter { KidsPIN.allows($0.officialRating, max: maxRating) && ($0.seriesId.map(allowed.contains) ?? true) }
+        return await kidsSafeEpisodes(found, user: user)
     }
 }
